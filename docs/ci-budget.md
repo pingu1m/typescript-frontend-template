@@ -7,13 +7,18 @@ files. The budget rules, caching and deferred-check machinery below apply as vol
 
 | Check | Local (Apple silicon) | CI job (ubuntu-latest) |
 |---|---:|---|
-| `pnpm gate`, all 11 gates | about 5 s | `gate`: CI_GATE |
-| of which ESLint (type-aware) | about 2 s | |
-| of which Vitest (87 tests, 2 projects) | about 1 s | |
-| `pnpm e2e`: build, serve, one journey with 3 axe scans | about 3 s | `e2e`: CI_E2E (most of it installing Chromium) |
-| Stryker on two changed core files | about 7 s | `mutants`: CI_MUTANTS |
+| `pnpm gate`, all 11 gates | about 5 s | `gate`: 33 s job; the gates themselves 16 s |
+| of which ESLint (type-aware) | about 2 s | 5 s |
+| of which Vitest (87 tests, 2 projects) | about 1 s | 4.5 s |
+| `pnpm e2e`: build, serve, one journey with 3 axe scans | about 3 s | `e2e`: 1 min 22 s job; 57 s installing Chromium and its system packages, 8 s the journey |
+| Stryker on two changed core files | about 7 s | `mutants`: PRs only; skipped when no source file changed |
 | Stryker on every source file | about 20 s | not run per PR |
 | After-edit hook / before-stop hook | 0.5 s / 4.5 s | — |
+
+The easiest CI saving left is the browser install: running the `e2e` job in Playwright's container
+image (`mcr.microsoft.com/playwright`, pinned to the same version as `@playwright/test`) skips the
+system packages and the download. It is not done here because the image must be bumped in step with
+the package, which is one more thing to keep in sync.
 
 The owner's limits for this template: the gate runs in seconds to a minute locally, and no CI job
 takes more than a few minutes. Keep it that way: a check that can't fit goes to a scheduled job,
