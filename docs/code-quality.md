@@ -56,6 +56,17 @@ valuable checks here. The whole lint runs in about 2 seconds on this template.
   constructors. Brands prevent mix-ups, not malicious casts; that is why `as` is banned.
 - **Discriminated unions** for states, commands, events, outcomes and errors, with exhaustive
   `switch` and a `never` check.
+- **Schemas speak Standard Schema.** Zod 3.24+, Valibot 1.0+ and ArkType 2.0+ all implement it, so
+  code that consumes a schema should accept the `~standard` interface rather than Zod types; the
+  validator can then change without touching callers. Standard Schema leaves out error formatting
+  and JSON Schema (a separate Standard JSON Schema spec covers that; Zod 4 and ArkType implement it
+  natively, Valibot needs an adapter). Zod 4 stays: no verified evidence ranks the libraries on
+  speed, and size (Valibot ~2 kB, Zod 4 ~14 kB gzipped) is secondary for small payloads.
+- **`as` and `!` are both banned.** `consistent-type-assertions: never` bans `as` (not `as const`);
+  `no-non-null-assertion` is in `strictTypeChecked`. `no-unsafe-type-assertion` would add nothing
+  on top.
+- **Do not set `allowDefaultCaseForExhaustiveSwitch: false`.** It would flag the `default:` that
+  holds the `never` check.
 - **`bigint` for amounts and counters** that may exceed 2^53 − 1; decimal strings on the wire.
 - **`readonly`** on every domain type and array.
 - **Stricter than strict:** `noUncheckedIndexedAccess` (index reads may be `undefined`),
