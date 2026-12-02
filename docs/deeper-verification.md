@@ -1,0 +1,83 @@
+# Deeper verification
+
+**Status:** every technique in [Running examples](#running-examples) is wired and runs in CI on the
+example ledger. The ones in [Not wired yet](#not-wired-yet) are described with the reason they are
+not in the template. Concentrate the expensive checks on small, stable, consequential parts; never
+on fast-moving glue.
+
+## Choose by risk
+
+| Tier | Obligations | Tools | Human authority |
+|---|---|---|---|
+| Routine UI | Existing contracts, models and journeys kept | The template's gates, component tests, the journey | Auto-merge inside approved envelopes |
+| Rules and parsing | Functional correctness of reducers, parsers, formatting, money | fast-check properties, spec-table checks, rejection fixtures, Stryker | Review new or weakened specs |
+| Consequential workflows | Destructive, irreversible, money or permission steps | XState models with generated paths and forbidden-transition assertions; a journey per workflow | Review new or changed models |
+| Concurrency and sync | Retries, optimistic updates, multi-tab and multi-device | Seeded simulation with a broken-implementation check; server-side atomic checks | Escalate outside validated envelopes |
+| Formally critical rules | Rules shared with a backend that must agree exactly | A Lean or Rust reference with a differential test (the Cedar pattern) | Review the model |
+
+## Running examples
+
+| Technique | Where | CI job | What it establishes |
+|---|---|---|---|
+| Strict types and brands | `tsconfig*.json`, `src/domain/money.ts` | `gate` | Raw arithmetic on amounts, unhandled variants and DOM use in the core don't compile |
+| Properties | `src/domain/properties.test.ts` (7 laws, fast-check) | `gate` | No counterexample in the samples; failures print a replayable seed |
+| Spec-table check | `src/domain/spec-table.test.ts` | `gate` | Every status × command at the boundary amounts matches the contract table |
+| Shared contract | `src/domain/contracts.test.ts` over `contracts/ledger/basic.scenario` | `gate` | The TypeScript core agrees with the same scenario file the Rust core passes |
+| Boundary parsing | `src/app/codec.ts`, `src/app/codec.test.ts` (11 rejection cases, round-trip property) | `gate` | Malformed stored data is refused, never replayed or overwritten |
+| Concurrency simulation | `src/app/simulation.test.ts` | `gate` | Under any interleaving of two clients the history replays, nothing reported applied is lost, nothing is stored twice; and the same property **fails** against a store without the version check and against spec version 1's id-order retry rule |
+| State model with generated paths | `src/ui/close-dialog.ts`, `src/ui/CloseAccount.test.tsx` (`xstate/graph`) | `gate` | Every transition of the model replayed against the rendered component; forbidden events have no reachable control; a double click closes once |
+| Component tests | `src/ui/*.test.tsx` (Testing Library, roles and names) | `gate` | The screens send the right commands and show the replayed state |
+| Browser journey with axe-core | `e2e/journey.spec.ts` (Playwright, Chromium) | `e2e` | The production build completes the lifecycle, survives a reload, and has no serious or critical axe violations on the main screen and the dialog |
+| Mutation testing | `stryker.config.json`, `pnpm mutants --mutate …` | `mutants` (PRs) | The tests notice deliberate breakage in the changed files (break threshold 75%) |
+
+## Not wired yet
+
+| Technique | Why not yet | Add it when |
+|---|---|---|
+| **Visual regression** (`toHaveScreenshot()` in a pinned container, or Chromatic, Percy, Lost Pixel) | It needs a pinned container (fonts, clock, locale, animations off) and a human-owned baseline workflow, or it produces noise. An observational study found visual-regression PRs drew 10 versus 1 median review comments and took 4.5 versus 1.2 days to resolve. Screenshots are a regression sensor, not an intent oracle, and this template has no design system to protect yet. | The app has stable screens whose look is approved. Run it in the Playwright container image, keep baselines in `e2e/**/*-snapshots/` (already deny-listed for agents and owned in CODEOWNERS), and route every new baseline to a human. |
+| **Lighthouse CI and a bundle budget** | Timing scores vary run to run and need three runs per route to be stable; a one-screen example app has nothing meaningful to budget. | There are real routes. Start with a deterministic byte budget (for example, at most 5 KiB gzip growth per route without approval) before timing scores. |
+| **Generated OpenAPI client** (`openapi-typescript`) | There is no backend. Generated types alone validate nothing; the client must still parse responses at runtime, as `codec.ts` does for storage. | A Rust or Python backend exists. Generate from the backend's real types, commit the output or regenerate and fail on drift, keep Zod parsing at the boundary, and test the classic mismatches: integers above 2^53, missing versus `null`, unknown enum values, time zones. |
+| **Storybook stories and Vitest browser mode** | jsdom covers this app's components; a real browser per component test adds a Playwright install to the `gate` job and minutes to CI. | Components need real layout, focus or CSS behavior that jsdom can't model. |
+| **Proofs** | TypeScript has no production-ready prover for application code. | A rule is critical enough: keep it in a Rust core (proved with Kani) or a Lean model, and run a differential test from TypeScript. |
+| **Effect (the library)** | The store is synchronous; there are no requests, cancellation or retries over time to manage. | Real async workflows appear. |
+
+## What building these taught us
+
+1. **Properties missed the classic boundary bug again.** A deliberately injected bug (rejecting a
+   withdrawal of exactly the balance) was caught by the contract scenario, the spec-table check, a
+   component test and the browser journey, but by none of the seven fast-check properties, in
+   repeated runs. fast-check biases toward small values and the bounds, yet two independent random
+   amounts are still almost never equal. The Rust template found the same with proptest. **Enumerate
+   the boundaries in a table; don't hope sampling finds them.**
+2. **The simulation needs to prove it can fail.** It runs the same property against a store without
+   the version check and against the version-1 retry rule, and asserts fast-check finds a
+   counterexample for both. A simulation that can't fail is decoration.
+3. **Generated paths can skip the transitions that matter.** `getSimplePaths` and
+   `getShortestPaths` never revisit a state, so in a two-state dialog they never take `confirm` or
+   `cancel` (both return to `idle`). Serializing each state together with the event that reached it
+   makes every transition its own vertex and the paths cover them all.
+4. **TypeScript 7 can't be used yet.** It is the latest release, but its native compiler doesn't
+   expose the JavaScript API typescript-eslint's type-aware rules need (typescript-eslint supports
+   TypeScript below 6.1). The template pins 6.0.
+5. **The release-age cooldown can split a package from its own dependency.** pnpm accepted a
+   `@playwright/test` older than a day whose exact dependency `playwright-core` was not, and the
+   install failed. Pin the previous patch.
+6. **A lint rule can call a needed assertion unnecessary.** XState 5 reads its event types from
+   `types: {} as {...}`; `no-unnecessary-type-assertion` reports the cast as redundant because the
+   field accepts `{}`, but removing it untypes every event. The one suppression in `close-dialog.ts`
+   names both rules and the reason.
+7. **Mutation testing found what the tests didn't check.** The first Stryker run on the core left
+   surviving mutants in `evolve`'s rejection of impossible events and `replay`'s early stop; nothing
+   tested corrupt histories. Two tests later, no mutant in the core survives. The remaining
+   uncovered mutants are the `never` branches, which can't be reached while the types hold.
+8. **Stryker skips the state model.** With `ignoreStatic`, the machine definition (module-level,
+   evaluated once) produces no mutants; the model is the oracle anyway, protected by ownership and
+   the path tests rather than by mutation.
+9. **Web Storage can't do compare-and-set.** The version check is exact inside one tab, but two
+   tabs can still race between read and write. That is written into the spec's assumptions rather
+   than papered over; a server-side store must make the check atomic.
+10. **JSON is a precision trap.** A balance near 2^64 − 1 written as a JSON number is already wrong
+    when `JSON.parse` returns, before any schema runs. Amounts are stored as decimal strings, and
+    the codec has a rejection test for numeric amounts.
+11. **Cost.** Gate about 5 s locally, the journey about 3 s, Stryker about 7 s on two changed files
+    and 20 s on everything; see [ci-budget.md](ci-budget.md) for the CI numbers.

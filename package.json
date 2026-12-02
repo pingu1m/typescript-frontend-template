@@ -1,0 +1,58 @@
+{
+  "name": "typescript-frontend-template",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=24.15.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "gate": "node scripts/gate.ts ci",
+    "evidence": "node scripts/gate.ts evidence",
+    "tidy": "node scripts/gate.ts tidy",
+    "spec-evidence": "node scripts/gate.ts spec-evidence",
+    "test": "vitest run",
+    "lint": "eslint --max-warnings 0 .",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && tsc -p tsconfig.domain.json",
+    "format": "prettier --write .",
+    "e2e": "playwright test",
+    "mutants": "stryker run"
+  },
+  "dependencies": {
+    "@xstate/react": "6.1.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "xstate": "5.33.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.1",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.13",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "dependency-cruiser": "18.9.0",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "fast-check": "4.11.0",
+    "globals": "17.15.0",
+    "jsdom": "31.0.1",
+    "knip": "6.49.0",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,111 @@
+name: ci
+
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Every gate, plus the evidence file bound to the exact commit (merge-queue candidate included).
+  # This is the job branch protection should require.
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: typos-cli
+      - name: Run every gate and write the evidence
+        run: pnpm evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence
+          path: target/evidence/evidence.json
+      # GitHub offers artifact attestations only on public repositories (or organization plans),
+      # so this step is skipped on private personal repos; the evidence artifact is still uploaded.
+      - name: Sign the evidence (Sigstore-backed artifact attestation)
+        if: >-
+          !github.event.repository.private &&
+          (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: target/evidence/evidence.json
+
+  # The one browser journey against the production build, with axe-core checks. Chromium only.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: pnpm e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+
+  # Mutation testing on the source files this PR changed: do the tests notice broken code?
+  mutants:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: List the changed source files
+        id: changed
+        run: |
+          files=$(git diff --name-only --diff-filter=AM "origin/${{ github.base_ref }}...HEAD" -- 'src/domain/*.ts' 'src/app/*.ts' 'src/ui/*.ts' 'src/ui/*.tsx' \
+            | grep -vE '\.test\.tsx?$|test-setup\.ts$' | paste -sd, -)
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        if: steps.changed.outputs.files != ''
+        with:
+          path: reports/stryker-incremental.json
+          key: stryker-${{ github.head_ref }}-${{ github.sha }}
+          restore-keys: stryker-${{ github.head_ref }}-
+      - name: Mutants on the changed files
+        if: steps.changed.outputs.files != ''
+        run: pnpm mutants --mutate "${{ steps.changed.outputs.files }}"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.changed.outputs.files != ''
+        with:
+          name: mutants
+          path: reports/mutation

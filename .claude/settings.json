@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(pnpm gate)",
+      "Bash(pnpm evidence)",
+      "Bash(pnpm tidy)",
+      "Bash(pnpm spec-evidence)",
+      "Bash(pnpm test:*)",
+      "Bash(pnpm lint:*)",
+      "Bash(pnpm typecheck)",
+      "Bash(pnpm format)",
+      "Bash(pnpm build)",
+      "Bash(pnpm e2e:*)",
+      "Bash(pnpm mutants:*)",
+      "Bash(pnpm install --frozen-lockfile)",
+      "Bash(pnpm exec vitest:*)",
+      "Bash(pnpm exec eslint:*)",
+      "Bash(pnpm exec tsc:*)",
+      "Bash(pnpm exec prettier:*)",
+      "Bash(pnpm exec playwright test:*)",
+      "Bash(pnpm exec stryker run:*)",
+      "Bash(pnpm exec depcruise:*)",
+      "Bash(pnpm exec knip:*)",
+      "Bash(node scripts/gate.ts:*)",
+      "Bash(typos:*)"
+    ],
+    "ask": [
+      "Bash(pnpm add:*)",
+      "Bash(pnpm update:*)",
+      "Bash(pnpm up:*)",
+      "Bash(pnpm remove:*)",
+      "Bash(pnpm install)",
+      "Bash(pnpm dlx:*)",
+      "Bash(npx:*)",
+      "Bash(pnpm exec playwright test --update-snapshots:*)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Edit(./contracts/**)",
+      "Write(./contracts/**)",
+      "Edit(./specs/**)",
+      "Write(./specs/**)",
+      "Edit(./src/ui/close-dialog.ts)",
+      "Edit(./package.json)",
+      "Edit(./scripts/**)",
+      "Write(./scripts/**)",
+      "Edit(./vite.config.ts)",
+      "Edit(./playwright.config.ts)",
+      "Edit(./stryker.config.json)",
+      "Edit(./.claude/**)",
+      "Write(./.claude/**)"
+    ],
+    "deny": [
+      "Bash(pnpm publish:*)",
+      "Bash(npm publish:*)",
+      "Bash(npm install:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(git add -A:*)",
+      "Bash(git add .:*)",
+      "Bash(git commit --no-verify:*)",
+      "Bash(gh pr merge:*)",
+      "Bash(gh repo edit:*)",
+      "Bash(gh ruleset:*)",
+      "Read(./.env*)",
+      "Edit(./.github/**)",
+      "Write(./.github/**)",
+      "Edit(./eslint.config.js)",
+      "Write(./eslint.config.js)",
+      "Edit(./tsconfig*.json)",
+      "Write(./tsconfig*.json)",
+      "Edit(./.dependency-cruiser.cjs)",
+      "Write(./.dependency-cruiser.cjs)",
+      "Edit(./pnpm-workspace.yaml)",
+      "Write(./pnpm-workspace.yaml)",
+      "Edit(./pnpm-lock.yaml)",
+      "Edit(./e2e/**/*-snapshots/**)",
+      "Write(./e2e/**/*-snapshots/**)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/after-edit.sh"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/before-stop.sh"
+          }
+        ]
+      }
+    ]
+  }
+}

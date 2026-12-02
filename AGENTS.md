@@ -1,0 +1,118 @@
+# AGENTS.md
+
+A TypeScript + React frontend built so that agent-written changes arrive with machine-checked
+evidence. The example domain is a small event-sourced ledger; the shape (pure core, thin shell,
+screens that render replayed state, human-owned intent) is the point. Read
+[ARCHITECTURE.md](ARCHITECTURE.md) for the codemap and [docs/README.md](docs/README.md) for the
+engineering manual (how changes are verified and merged).
+
+## The gate
+
+```bash
+pnpm gate        # every gate CI runs, about 5 s; must pass before you say "done"
+pnpm evidence    # the same gates, plus target/evidence/evidence.json
+pnpm e2e         # the browser journey with axe-core (needs `pnpm exec playwright install chromium` once)
+```
+
+Run the full gate once per feature or milestone, not after every edit. The hooks in `.claude/`
+already format and type-check after each edit, and run lint, types and tests before you stop.
+
+## While iterating
+
+```bash
+pnpm test                         # all Vitest projects (core, ui), about a second
+pnpm exec vitest run src/domain   # one folder
+pnpm exec vitest                  # watch mode
+pnpm lint
+pnpm typecheck
+```
+
+## After X, run Y
+
+| After you… | Run |
+|---|---|
+| change `src/domain` | `pnpm test`; then `pnpm mutants --mutate <changed files>` to see whether the tests notice breakage |
+| change a ledger rule | it's a spec change: update `specs/` and `contracts/` first (owner-approved), and keep the scenario format identical to `rust-template` |
+| change the store, ids or retries in `src/app` | the simulation in `src/app/simulation.test.ts` must still pass and must still catch the broken stores |
+| change parsing in `src/app/codec.ts` | add a rejection case to `src/app/codec.test.ts` for each new shape |
+| change a screen in `src/ui` | `pnpm test` and `pnpm e2e` |
+| change a consequential workflow (close, pay, delete) | its XState model is intent: owner-approved, like a spec |
+| need a new dependency | **stop and ask**: propose the package, its npm and repository links, its weekly downloads and why the platform or existing deps don't do |
+
+## Declare the relation of every change
+
+Every PR says which one it is (the PR template asks):
+
+- **equivalence**: a refactor; behavior must not change.
+- **same contract**: new implementation, same spec; properties, contracts, models and journeys must still pass.
+- **bug fix**: unchanged outside the defect; add a failing test first.
+- **new behavior**: needs a spec change in `specs/` and a contract change in `contracts/` (or a state model change), which only a human approves.
+
+## Rules the gate enforces
+
+- Types: `tsconfig.json` is `strict` plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`,
+  `noImplicitOverride`, `noFallthroughCasesInSwitch`, `erasableSyntaxOnly`. `src/domain` also
+  compiles alone without DOM or Node types (`tsconfig.domain.json`).
+- Lint: typescript-eslint `strictTypeChecked` (no `any`, no unsafe flows of `any`), React hooks v7
+  rules, exhaustive `switch`, no `as` assertions, naming rules, size limits; every warning fails.
+  An exception is `// eslint-disable-next-line rule -- reason`; a suppression that no longer
+  suppresses anything fails too. `@ts-ignore` is refused; `@ts-expect-error` needs a description.
+- Boundaries (dependency-cruiser): `src/domain` imports nothing outside itself; `src/app` never
+  imports `src/ui`; only tests import `src/testing`; no cycles.
+- Purity: `src/domain` may not use `Date`, `Math.random`, `throw`, or browser and Node globals.
+- Spec evidence: every invariant row in `specs/*.md` names a test title or path that exists, and
+  every spec has `replay-matches`.
+- Tidy: files at most 400 lines; suppressions give reasons; to-dos name an issue; constants have
+  a doc; no change-history comments; no commented-out code; the guard config is still there.
+- Dead code: knip (unused files, exports, dependencies). Spelling: typos.
+- Supply chain: pnpm only, exact versions, a one-day release-age cooldown, install scripts blocked
+  (`pnpm-workspace.yaml`).
+
+## Write code like this
+
+The why behind these rules: [docs/functional-patterns.md](docs/functional-patterns.md) and
+[docs/code-quality.md](docs/code-quality.md). Adding business logic? Load the `decider-core` skill
+(`.claude/skills/decider-core/`) first.
+
+- Every domain is event-sourced: state is a replay of events (required; this template is not for CRUD).
+- `src/domain` stays pure: `decide(state, command) -> Result<events>`, `evolve(state, event) -> Result<state>`.
+  Time, ids and randomness come in as inputs.
+- Make wrong states unrepresentable: discriminated unions for states, branded types for ids and
+  money, `bigint` for amounts, `readonly` everywhere.
+- Errors are values with stable codes. Never throw in the core; never `parse` untrusted data
+  without `safeParse` and a rejection test.
+- Screens derive state during render from the replayed history. No `useEffect` to compute or copy
+  state; Effects only sync with something outside React.
+- Test by role and accessible name. Assert outcomes, not that an element exists.
+- Small units: functions at most 70 lines, files at most 400.
+
+## Comments
+
+- No comment by default. A comment is for the local, non-obvious reason the code can't express.
+  Every other "why" has a checked home: specs, contracts, ADRs, commit messages, names, types, tests.
+- Describe the **end state**, never the journey: no "added", "changed", "previously", "now uses".
+- Exported functions in `src/domain` and `src/app` get a short `/** */` when the name doesn't say
+  it all: errors returned, invariants, units.
+- Never keep two values in sync with a comment ("same as X"); give the value one home and import it.
+- Never leave commented-out code; git keeps the history. `pnpm tidy` checks this.
+
+## Owner-approved zones
+
+- `contracts/`, `specs/` and `src/ui/close-dialog.ts` (the close workflow's model): draft changes
+  only for **new behavior**, and only after the owner approves the edit (the session asks). A
+  failing contract means the code changed behavior; fix the code, don't edit the contract.
+- Dependencies and tooling: `package.json`, `scripts/`, `vite.config.ts`, `playwright.config.ts`,
+  `stryker.config.json`, `.claude/`. Edits ask the owner first.
+
+## No-go zones (only a human changes these)
+
+- `eslint.config.js`, `tsconfig*.json`, `.dependency-cruiser.cjs`, `pnpm-workspace.yaml`,
+  `pnpm-lock.yaml` by hand, `.github/`, and screenshot baselines (`e2e/**/*-snapshots/`). An agent
+  never approves its own new baseline.
+- Merging PRs and changing repository settings (`gh pr merge`, `gh repo edit` are denied).
+- Never weaken a gate, a property, a contract, a model or a journey to make a change pass.
+
+## Git
+
+- Stage only the files you changed. Never `git add -A` or `git add .`, never force-push, never `--no-verify`.
+- Never delete a file you didn't create without asking.

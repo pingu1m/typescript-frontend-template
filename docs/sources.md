@@ -1,0 +1,83 @@
+# Sources
+
+The research behind this template (late 2026). Numbers are as reported by their sources; most
+industry figures are self-reported or observational, so treat them as directional.
+
+## Why review must change
+
+- **DORA 2025:** about 90% of developers use AI; adoption correlates with higher throughput but
+  lower delivery stability. https://cloud.google.com/blog/products/ai-machine-learning/announcing-the-2025-dora-report
+- **Faros AI 2026** (vendor, 22,000 developers): under high AI use, median review time +441%,
+  incidents per PR +243%. https://www.faros.ai/blog/ai-code-quality-senior-engineer-review-burden
+- **CR-Bench-v2** (Nov 2026): the best AI reviewers find about a third of known defects; AI review
+  is not a certificate. https://arxiv.org/html/2611.02566
+
+## Teams merging at volume
+
+- **Meta RADAR:** 60.31% of eligible diffs auto-approved (observational). https://arxiv.org/html/2605.30208
+- **Lauren Tan, Grok Bot:** 10,926 merges in October 2026, about 0.5% reverted; "turn every
+  correction into a deterministic check." https://ai.engineer/talks/O_zcc6Xl12g-all-code-is-slop-except-mine
+- **OpenAI harness engineering:** human review optional on one internal codebase; architecture
+  enforced by custom linters. https://openai.com/index/harness-engineering
+- **Claude Ship:** review, repair, approval and merge are separate roles. https://code.claude.com/docs/en/claude-ship
+
+## Frontend verification
+
+- **Intent mismatch and who supplies the expected result:** the frontend research report behind
+  this template (Dec 2026), summarized in [docs/README.md](README.md).
+- **XState graph paths** (`xstate/graph`; `@xstate/graph` is deprecated): https://stately.ai/docs/xstate/v5/graph
+  · model-based testing, and why path coverage is not rule completeness: https://stately.ai/docs/model-based-testing
+- **Testing web applications with state objects** (about 25 state objects, 75 scenarios, bugs in
+  caching, back button, permissions): https://cacm.acm.org/practice/testing-web-applications-with-state-objects
+- **Visual-regression review load** (10 vs 1 median comments, 4.5 vs 1.2 days; observational):
+  https://arxiv.org/html/2608.07020v1
+- **fast-check model-based testing:** https://fast-check.dev/docs/advanced/model-based-testing
+- **StrykerJS incremental mode:** https://stryker-mutator.io/docs/stryker-js/incremental
+- **Playwright visual comparisons:** https://playwright.dev/docs/test-snapshots · **Playwright MCP:**
+  https://playwright.dev/docs/getting-started-mcp
+- **axe-core:** https://github.com/dequelabs/axe-core · **Lighthouse CI:** https://github.com/GoogleChrome/lighthouse-ci
+- **Zod 4** (maintainer benchmarks: string parsing 14.7x faster than Zod 3): https://zod.dev/v4
+  · Valibot, the alternative: https://valibot.dev/
+- **OpenAPI TypeScript** (types only, no runtime validation): https://openapi-ts.dev/
+  · ts-rs serialization caveats: https://github.com/Aleph-Alpha/ts-rs
+- **Storybook component tests with Vitest:** https://storybook.js.org/blog/component-test-with-storybook-and-vitest/
+  · Vitest browser mode: https://vitest.dev/guide/browser
+- **pnpm dependency settings** (`minimumReleaseAge`, build-script policy): https://pnpm.io/settings
+
+## React and TypeScript code quality
+
+- **You Might Not Need an Effect:** https://react.dev/learn/you-might-not-need-an-effect
+- **eslint-plugin-react-hooks v7** (compiler-derived rules, no compiler needed): https://react.dev/reference/eslint-plugin-react-hooks
+  · `set-state-in-effect`: https://react.dev/reference/eslint-plugin-react-hooks/lints/set-state-in-effect
+  · React Compiler 1.0 and memoization: https://react.dev/blog/2025/10/07/react-compiler-1
+- **typescript-eslint configs** (`strictTypeChecked`, not semver-stable): https://typescript-eslint.io/users/configs
+  · avoiding `any` (why `noImplicitAny` is not enough): https://typescript-eslint.io/blog/avoiding-anys/
+  · naming-convention: https://typescript-eslint.io/rules/naming-convention/
+- **TSConfig reference:** `noUncheckedIndexedAccess` https://www.typescriptlang.org/tsconfig/noUncheckedIndexedAccess
+  · `exactOptionalPropertyTypes` https://www.typescriptlang.org/tsconfig/exactOptionalPropertyTypes.html
+- **Parse, don't validate** (Alexis King): https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/
+- **dependency-cruiser:** https://github.com/sverweij/dependency-cruiser · **knip:** https://knip.dev
+- **Ousterhout vs Martin on comments and function size** (no data settles it):
+  https://github.com/johnousterhout/aposd-vs-clean-code
+
+## AI-written code and comments
+
+- **Liu et al.** (302.6k AI commits, 6,299 repos): 89.3% of introduced issues are code smells;
+  22.7% survive. https://arxiv.org/abs/2603.28592
+- **GitClear** (vendor, correlational): cloned lines rose from 8.3% (2021) to 12.3% (2024).
+  https://www.gitclear.com/ai_assistant_code_quality_2025_research
+- **Kang et al.:** about one in five LLM-generated comments contained an inaccurate statement.
+  https://arxiv.org/abs/2406.14836
+- **Comment Traps** (FSE 2026): defective commented-out code gets copied into generated code.
+  https://arxiv.org/abs/2512.20334
+
+## Proofs, specifications and evidence
+
+- **Spec-Harness** (only 35.6% of verified LLM specs adequate): https://arxiv.org/html/2604.00280
+- **CLEVER** (two certificates): https://arxiv.org/html/2505.13938v4
+- **Cedar, verification-guided development** (Lean model as oracle): https://arxiv.org/pdf/2407.01688
+- **Proof-carrying code** (Necula): https://people.eecs.berkeley.edu/~necula/pcc.html
+- **SLSA, in-toto, Sigstore:** https://slsa.dev/ · https://github.com/in-toto/attestation · https://docs.sigstore.dev/
+- **OPA PR checks:** https://www.openpolicyagent.org/docs/cicd/pr-checks
+- **The Rust sibling,** with Kani proofs and a Lean model of the same ledger spec:
+  https://github.com/pingu1m/rust-template

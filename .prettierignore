@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+*.md
+contracts/
+dist/
+reports/
+target/
+playwright-report/
+test-results/
+.stryker-tmp/

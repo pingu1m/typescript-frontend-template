@@ -1,0 +1,17 @@
+# Supply-chain policy for every install (pnpm 10 reads its settings from this file).
+# Human-owned: agents may not edit it (.claude/settings.json), and CODEOWNERS requires review.
+
+# Never install a version published less than a day ago (minutes); most malicious releases are
+# caught and pulled within hours.
+minimumReleaseAge: 1440
+
+# Dependency install scripts run arbitrary code on the developer's machine and in CI. None run
+# unless listed here after review; an unlisted package that wants to build fails the install.
+onlyBuiltDependencies: []
+strictDepBuilds: true
+
+engineStrict: true
+
+# Exact versions in package.json; the lockfile pins the rest. Bumps are deliberate, reviewed PRs
+# (typescript-eslint's strict presets change in minor releases).
+savePrefix: ""

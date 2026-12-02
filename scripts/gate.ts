@@ -1,0 +1,125 @@
+/**
+ * `pnpm gate`: every check CI runs, in one list, so local runs and CI can't drift apart.
+ *
+ * - `ci` runs every gate in order and stops at the first failure. It must pass before anyone
+ *   says "done".
+ * - `evidence` runs every gate without stopping and writes `target/evidence/evidence.json`.
+ * - `tidy` and `spec-evidence` run one structural check on its own.
+ *
+ * Run directly by Node 24 (`node scripts/gate.ts`), which strips the types; no build step.
+ */
+import { spawnSync } from "node:child_process";
+import { delimiter, join } from "node:path";
+import { performance } from "node:perf_hooks";
+import { fileURLToPath } from "node:url";
+import { type GateResult, writeEvidence } from "./evidence.ts";
+import { checkSpecEvidence } from "./spec-evidence.ts";
+import { checkTidy } from "./tidy.ts";
+
+/** The repository root: the parent of this file's folder. */
+export const ROOT = fileURLToPath(new URL("..", import.meta.url));
+
+/** A program from `node_modules/.bin` (or `PATH`), or a check in this folder returning problems. */
+type Check = readonly string[] | ((root: string) => readonly string[]);
+
+/** Every gate, cheapest first, so a failing run stops early. CI runs exactly this list. */
+const GATES: readonly { readonly name: string; readonly check: Check }[] = [
+  { name: "format", check: ["prettier", "--check", "--log-level", "warn", "."] },
+  { name: "tidy", check: checkTidy },
+  { name: "spec-evidence", check: checkSpecEvidence },
+  { name: "typos", check: ["typos"] },
+  { name: "types", check: ["tsc", "-p", "tsconfig.json"] },
+  { name: "types-tooling", check: ["tsc", "-p", "tsconfig.node.json"] },
+  { name: "core-purity", check: ["tsc", "-p", "tsconfig.domain.json"] },
+  { name: "lint", check: ["eslint", "--max-warnings", "0", "."] },
+  { name: "boundaries", check: ["depcruise", "src"] },
+  { name: "knip", check: ["knip"] },
+  { name: "test", check: ["vitest", "run"] },
+];
+
+/** The usage text for `--help` and unknown commands. */
+const HELP = `usage: node scripts/gate.ts <command>
+
+commands:
+  ci             run every gate, stop at the first failure
+  evidence       run every gate, write target/evidence/evidence.json
+  spec-evidence  check every invariant in specs/ names evidence that exists
+  tidy           check file size, suppressions, to-do markers, comments and guard config
+`;
+
+function runProgram(root: string, [program = "", ...args]: readonly string[]): readonly string[] {
+  const path = [join(root, "node_modules", ".bin"), process.env["PATH"] ?? ""].join(delimiter);
+  const outcome = spawnSync(program, args, {
+    cwd: root,
+    stdio: "inherit",
+    env: { ...process.env, PATH: path, NO_COLOR: "1" },
+  });
+  if (outcome.error !== undefined) {
+    return [`could not start \`${program}\` (${outcome.error.message}); see README for tools`];
+  }
+  return outcome.status === 0
+    ? []
+    : [`\`${[program, ...args].join(" ")}\` exited with ${String(outcome.status)}`];
+}
+
+/** Runs the gates and returns the result of every gate that ran. */
+export function runGates(root: string, shouldStopAtFirstFailure: boolean): GateResult[] {
+  const results: GateResult[] = [];
+  for (const { name, check } of GATES) {
+    console.log(`== ${name}`);
+    const started = performance.now();
+    const problems = typeof check === "function" ? check(root) : runProgram(root, check);
+    const seconds = (performance.now() - started) / 1000;
+    problems.forEach((problem) => {
+      console.log(`!! ${problem}`);
+    });
+    results.push({ name, passed: problems.length === 0, seconds });
+    if (problems.length > 0 && shouldStopAtFirstFailure) break;
+  }
+  return results;
+}
+
+function report(results: readonly GateResult[]): number {
+  console.log(
+    results
+      .map((r) => `${r.passed ? "ok  " : "FAIL"} ${r.name} (${r.seconds.toFixed(1)}s)`)
+      .join("\n"),
+  );
+  const failed = results.filter((result) => !result.passed).map((result) => result.name);
+  if (failed.length > 0) {
+    console.error(`gate: failed gates: ${failed.join(", ")}`);
+    return 1;
+  }
+  return 0;
+}
+
+function single(problems: readonly string[], name: string): number {
+  problems.forEach((problem) => {
+    console.error(problem);
+  });
+  if (problems.length === 0) console.log(`${name}: ok`);
+  return problems.length === 0 ? 0 : 1;
+}
+
+function main(command: string): number {
+  switch (command) {
+    case "ci":
+      return report(runGates(ROOT, true));
+    case "evidence": {
+      const results = runGates(ROOT, false);
+      console.log(`evidence: wrote ${writeEvidence(ROOT, results)}`);
+      return report(results);
+    }
+    case "tidy":
+      return single(checkTidy(ROOT), "tidy");
+    case "spec-evidence":
+      return single(checkSpecEvidence(ROOT), "spec-evidence");
+    default:
+      console.log(HELP);
+      return command === "--help" ? 0 : 1;
+  }
+}
+
+if (import.meta.main) {
+  process.exitCode = main(process.argv[2] ?? "--help");
+}

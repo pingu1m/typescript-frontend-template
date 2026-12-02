@@ -1,0 +1,18 @@
+# Human-owned paths: any change here needs the owner's review, whoever (or whatever) wrote it.
+/contracts/                @pingu1m
+/specs/                    @pingu1m
+/src/ui/close-dialog.ts    @pingu1m
+/e2e/**/*-snapshots/       @pingu1m
+/package.json              @pingu1m
+/pnpm-workspace.yaml       @pingu1m
+/.claude/                  @pingu1m
+/.github/                  @pingu1m
+/AGENTS.md                 @pingu1m
+# The gates themselves: changing these could switch a guarantee off.
+/scripts/                  @pingu1m
+/eslint.config.js          @pingu1m
+/tsconfig*.json            @pingu1m
+/.dependency-cruiser.cjs   @pingu1m
+/vite.config.ts            @pingu1m
+/playwright.config.ts      @pingu1m
+/stryker.config.json       @pingu1m
