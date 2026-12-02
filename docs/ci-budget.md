@@ -44,6 +44,7 @@ Runner-minutes include parallel jobs and are not wall time.
 |---|---|---|
 | Exact reuse | pnpm store cache keyed by the lockfile; Playwright browser cache keyed by its version; `tsc --incremental` in hooks; Stryker's incremental file | None, if cache keys are complete and the producer is trusted |
 | Scoped work | Stryker only on changed files; one browser, one journey | Some: a test elsewhere may cover the change; run the full mutation set on a schedule |
+| Stale incremental mutation results | Stryker's incremental file is not invalidated by dev-dependency, environment or snapshot changes, nor by test changes for static mutants | Run `pnpm mutants --force` on a schedule or after toolchain changes (see [testing.md](testing.md)) |
 | Probabilistic omission | Predictive test selection; fewer property runs | Some; never in place of a required check |
 
 ## Never count these as merge evidence

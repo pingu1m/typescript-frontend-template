@@ -44,6 +44,24 @@ industry figures are self-reported or observational, so treat them as directiona
   · Vitest browser mode: https://vitest.dev/guide/browser
 - **pnpm dependency settings** (`minimumReleaseAge`, build-script policy): https://pnpm.io/settings
 
+## Testing
+
+Used by [testing.md](testing.md); research run of 2026-12-02 (23 of 25 claims confirmed, plus
+unverified follow-up searches). Mostly vendor documentation.
+
+- **Vitest:** why Browser Mode https://v3.vitest.dev/guide/browser/why · announcement
+  https://github.com/vitest-dev/vitest/discussions/5828 · 4.0 (stable Browser Mode,
+  `toMatchScreenshot`) https://vitest.dev/blog/vitest-4 · visual regression guide
+  https://vitest.dev/guide/browser/visual-regression-testing
+- **Testing Library query priority:** https://testing-library.com/docs/queries/about
+- **Storybook Vitest addon:** https://storybook.js.org/docs/writing-tests/integrations/vitest-addon
+- **Stryker:** incremental blog https://stryker-mutator.io/blog/announcing-incremental-mode/ ·
+  faster TypeScript checking https://stryker-mutator.io/blog/announcing-faster-typescript-checking/
+- **Playwright best practices:** https://playwright.dev/docs/best-practices
+- **LLM-written tests:** discarded bug-revealing tests (Python) https://arxiv.org/html/2412.14137v1 ·
+  test smells https://arxiv.org/abs/2410.10628 · survey https://arxiv.org/html/2511.21382v2 ·
+  fault detection vs coverage (Python, 2026) https://arxiv.org/html/2606.08588
+
 ## React and TypeScript code quality
 
 - **You Might Not Need an Effect:** https://react.dev/learn/you-might-not-need-an-effect

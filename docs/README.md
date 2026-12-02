@@ -14,6 +14,7 @@ Every page says what is **in the template today** and what you **build or config
 | [verification-stack.md](verification-stack.md) | The guardrail pyramid: every check, what it stops, when it runs, how it is enforced |
 | [functional-patterns.md](functional-patterns.md) | The eight functional techniques that make agent changes checkable, what enforces each, and the Effect rules for React |
 | [code-quality.md](code-quality.md) | Naming, lint presets, the typing policy, React and agent smells, comments |
+| [testing.md](testing.md) | Which test goes where, jsdom vs a real browser, query priority, Playwright, Stryker, deferred visual regression and Storybook, what LLM-written tests get wrong, with evidence grades |
 | [trusted-merge.md](trusted-merge.md) | How most PRs merge on evidence and only a few reach a human: lanes, merge controller, evidence, audits, metrics |
 | [spec-governance.md](spec-governance.md) | Humans own meaning: specs, contracts and workflow models, and why the spec is the weak point |
 | [repository-setup.md](repository-setup.md) | The GitHub and identity settings a new project must configure (not possible from inside the repo) |
