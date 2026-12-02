@@ -130,3 +130,43 @@ Rules:
 Files at most 400 lines (tidy), functions at most 70 lines (ESLint), at most 4 parameters, nesting
 at most 3, complexity at most 12. No source justified a particular number; they are prompts to look.
 When one is exceeded for a good reason, the suppression says the reason.
+
+## Component design and refactoring
+
+**Evidence level.** Verified by a 3-vote check: what Ousterhout and Martin each say, that
+`ts-morph` is type-aware and `jscodeshift` is not, and that codemods break on real-world variation.
+Everything else here is practitioner opinion (blogs, agent-skill rule sets) and is marked so.
+Nothing verified covers Stryker on changed code, characterization tests, Server Components,
+container/presentational after hooks, module size, or what agents get wrong when refactoring React.
+A claim that agents break prop APIs or produce god components was *refuted*, not confirmed, in the
+checks: do not cite it as fact.
+
+**Size: judge the interface, not the line count.** Ousterhout (*A Philosophy of Software Design*)
+calls 2 to 4 line methods shallow and entangled, and wants a lot of function behind a simple
+interface. Martin says *Clean Code* sets no absolute limits and would still err toward splitting.
+The dispute is partly whether the numbers are rules or illustrations. So the 70-line and 400-line
+limits stay prompts to look. A split is good when each part has a name and a small interface; it is
+bad when the parts only pass state to each other. (Mapping this to components and hooks is our
+inference.)
+
+**Composition over configuration (opinion).** Several independent rule sets agree: a boolean prop
+that changes behavior doubles the states; past 3 or 4 of them, use a union, explicit variant
+components, `children` or a compound component. Use a render prop only when the parent must pass
+runtime data into the slot. The numbers are heuristics.
+
+**Hooks (opinion).** A custom hook carries a domain job with a purpose name (`useCloseDialog`).
+A hook extracted only to move lines out of a component is a shallow wrapper: leave it inline.
+A claim that extraction always hides detail was refuted.
+
+**Safe refactoring (verified where marked).**
+
+- Type-aware tools beat syntax-only ones. `ts-morph` wraps the TypeScript type checker and can
+  rename a symbol across the project; `jscodeshift` and `recast` see syntax only (verified).
+- A codemod fails on styles, import aliases and unexpected shapes. Where it is unsure, it leaves a
+  `TODO` at the call site and a human or the gate decides (verified).
+- A split component plus extracted hook still shipped type mismatches in one case study (a prop
+  named `videos` read as `comments`, number ids against string ids). Type-check and test after
+  every step (verified, single study).
+- Test-first codemods and characterization tests are sound practice, but the "test-first" claim
+  split 1-2 and is opinion here. This template's way: the existing tests and `pnpm mutants` on the
+  changed files are the safety net, and the PR says **equivalence** (see AGENTS.md).
