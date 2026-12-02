@@ -36,6 +36,14 @@ industry figures are self-reported or observational, so treat them as directiona
 - **Playwright visual comparisons:** https://playwright.dev/docs/test-snapshots · **Playwright MCP:**
   https://playwright.dev/docs/getting-started-mcp
 - **axe-core:** https://github.com/dequelabs/axe-core · **Lighthouse CI:** https://github.com/GoogleChrome/lighthouse-ci
+- **Automated accessibility coverage** (Deque, vendor data, about 2021, WCAG 2.0/2.1):
+  https://www.deque.com/automated-accessibility-coverage-report/ · **ACT rule, no keyboard trap:**
+  https://www.w3.org/WAI/standards-guidelines/act/rules/80af7b/
+- **AI-generated UI accessibility** (small studies, 2024-2025 models):
+  https://iris.polito.it/retrieve/handle/11583/3008330/983056 · https://mintviz.usv.ro/publications/2025.W4A.3.pdf
+- **Lighthouse variability** (median of 5 is twice as stable as one run):
+  https://github.com/GoogleChrome/lighthouse/blob/master/docs/variability.md · **Lab vs field Core Web Vitals:**
+  https://web.dev/articles/lab-and-field-data-differences
 - **Zod 4** (maintainer benchmarks: string parsing 14.7x faster than Zod 3): https://zod.dev/v4
   · Valibot, the alternative: https://valibot.dev/
 - **OpenAPI TypeScript** (types only, no runtime validation): https://openapi-ts.dev/
