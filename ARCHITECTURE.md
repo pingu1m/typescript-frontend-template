@@ -16,6 +16,31 @@ Layers are enforced by dependency-cruiser (`.dependency-cruiser.cjs`); the core'
 its own tsconfig (`tsconfig.domain.json`, no DOM or Node types) and an ESLint block
 (`domain/purity`).
 
+## Enforcement choices
+
+Why layers, and why dependency-cruiser (research of 2026-12-02; *evidence* means a primary source
+was checked, *opinion* means it is our judgment):
+
+- **Layers (domain, app, ui), not Feature-Sliced Design.** Opinion. FSD's own docs and blogs say
+  it adds overhead on small projects, and no study measures FSD on defects, maintainability or
+  duplication. If features multiply, adopt FSD's one rule rather than its seven layers: imports go
+  down, features don't import each other, each feature exposes one public entry file.
+- **dependency-cruiser stays; no switch to eslint-plugin-boundaries or Nx.** Opinion. All three can
+  express "layer A may not import layer B". Evidence covers what each does (boundaries: element
+  patterns plus allow/disallow policies as ESLint errors; Nx: project tags, and it needs the Nx
+  project graph, with a permissive default until tags are added), but **no source compares their
+  speed or false positives**. Here `depcruise src` takes about 3 s and finds no false positives.
+  Rules are default-forbid by shape: the allowed direction is the only one left open.
+- **knip runs in its default mode.** Evidence: knip's docs say to fix configuration hints first,
+  then tune `entry` and `project`, and to avoid broad `ignore` (it hides reports without stopping
+  analysis). `knip --production` is *not* a replacement: on this template it flags 12 exports that
+  tests use. There is no `knip.json` on purpose; add one only for a real false positive, with a
+  narrow `ignore*` entry and a reason.
+- **No gate here is proven to reduce agent duplication.** Evidence: the only study (one Python
+  repository, a preprint) found agent pull requests add about 1.9 times the semantic redundancy of
+  human ones with no difference in size or complexity, and tested no gate. Duplication is therefore
+  watched, not blocked: see [docs/code-quality.md](docs/code-quality.md#duplication).
+
 ## Data flow
 
 ```

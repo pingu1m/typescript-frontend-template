@@ -93,12 +93,39 @@ items.
 | Comments that narrate the change ("added", "now uses", "previously") | history rots; it belongs in the commit | tidy (openings), review |
 | Unexplained suppressions, `as` casts | silence a check instead of fixing the cause | lint + tidy |
 | Dead exports, files and dependencies | grow the surface agents read and imitate | knip |
-| Duplication | the same rule in two places drifts apart; cloned lines rose sharply as assistants spread | review; add jscpd if it becomes a pattern |
+| Duplication | the same rule in two places drifts apart; cloned lines rose sharply as assistants spread | review; see [Duplication](#duplication) |
 | Tautological tests | a test that recomputes the expected value with the code's own logic proves nothing | review; tests assert outcomes written from the spec (`spec-table.test.ts` reads the table, not the code) |
 | Docs that narrate the design journey ("first we tried X, then…") | readers need the end state | review |
 | Weasel-word names (`Manager`, `Helper`, `Data`) | say nothing about the job | review |
 | Over-broad props and options objects "for flexibility" | untested combinations | review; `exactOptionalPropertyTypes` makes each one explicit |
 | "Verified in the browser" in a PR description | not evidence | only the journey's result counts |
+
+## Duplication
+
+**Status: not enforced.** The evidence is thin, so this is review guidance plus a measured option.
+
+- **Evidence.** One study of one Python repository (617 agent and human pull requests, a preprint)
+  found agent changes carry about 1.9 times the semantic redundancy (new functions similar to
+  existing ones) of human changes, while size and cyclomatic complexity looked the same. So size
+  and complexity limits do not catch it. No study tests whether lint, boundary, knip or clone
+  detectors reduce it; GitClear's rise in cloned lines is vendor data.
+- **Measured here (2026-12-02).** `jscpd@5.4.3 src --min-tokens 50 --min-lines 5`, tests excluded:
+  0 clones in 5,476 tokens, scan time 41 ms. It would cost a new dev dependency, which needs the
+  owner's approval (AGENTS.md).
+- **If approved**, add it as a **non-blocking** step first (report only, `--threshold 100`), exclude
+  `*.test.ts(x)`, and tighten `--threshold` only after a month of results. Tokens-based clone
+  detection finds copies; it will not find the same job written differently, which is what the
+  study measured. JSX false-positive rates and sensible thresholds are untested: this template has
+  only four `.tsx` files.
+- **Until then**, reviewers ask of every new helper: does a function for this already exist?
+  Agents should search `src/` before adding one.
+
+## Dead code
+
+knip runs in default mode (`pnpm gate`, about 5 s). Fix configuration hints before anything else;
+avoid broad `ignore` patterns (they hide reports, not analysis). Do not switch to `--production`:
+it reports exports that only tests use as unused. Any `knip.json` entry needs a narrow pattern and
+a reason.
 
 ## Comments
 
