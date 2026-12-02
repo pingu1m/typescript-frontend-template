@@ -84,6 +84,12 @@ The why behind these rules: [docs/functional-patterns.md](docs/functional-patter
 - Screens derive state during render from the replayed history. No `useEffect` to compute or copy
   state; Effects only sync with something outside React.
 - Test by role and accessible name. Assert outcomes, not that an element exists.
+- Every screen that loads or can fail renders its loading, error and empty states, and a test shows each.
+  No static rule checks this. Do not start a fetch inside an Effect; go through the store.
+- Before you add a component, prop or helper, search `src/` for one that already does the job.
+  Props are the smallest set the caller needs; no option "for flexibility".
+- The gate cannot see everything. After `pnpm gate`, reread your diff for casts you could avoid, comments
+  that narrate the change, and tests that restate the code instead of the spec.
 - Small units: functions at most 70 lines, files at most 400.
 
 ## Comments
