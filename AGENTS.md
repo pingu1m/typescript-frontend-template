@@ -86,6 +86,13 @@ The why behind these rules: [docs/functional-patterns.md](docs/functional-patter
 - Test by role and accessible name. Assert outcomes, not that an element exists.
 - Small units: functions at most 70 lines, files at most 400.
 
+## Naming
+
+- Components PascalCase, hooks `useX`, handler props `onX`, booleans `isX`/`hasX`/`canX` (the gate
+  checks booleans). Non-component files are kebab-case; components are named after their file.
+- Unions of string literals, not `enum`. `type` for data shapes. No `I` or `T` prefixes.
+- No `Manager`, `Helper`, `Util`, `Data`. Details and evidence: [docs/code-quality.md](docs/code-quality.md).
+
 ## Comments
 
 - No comment by default. A comment is for the local, non-obvious reason the code can't express.
@@ -94,6 +101,7 @@ The why behind these rules: [docs/functional-patterns.md](docs/functional-patter
 - Exported functions in `src/domain` and `src/app` get a short `/** */` when the name doesn't say
   it all: errors returned, invariants, units.
 - Never keep two values in sync with a comment ("same as X"); give the value one home and import it.
+- `/** */` is for users of the code; `//` is for implementation notes. No `{type}` in JSDoc.
 - Never leave commented-out code; git keeps the history. `pnpm tidy` checks this.
 
 ## Owner-approved zones
