@@ -81,3 +81,28 @@ industry figures are self-reported or observational, so treat them as directiona
 - **OPA PR checks:** https://www.openpolicyagent.org/docs/cicd/pr-checks
 - **The Rust sibling,** with Kani proofs and a Lean model of the same ledger spec:
   https://github.com/pingu1m/rust-template
+
+## Frontend state and effects
+
+Research run `ts-04-state-effects` (Dec 2026): 94 claims extracted, 25 verified by three votes each,
+17 confirmed. Only the Next.js docs and the react.dev lint pages are primary sources in the verified
+set; library rankings are blog opinion. Compiler and Effect points were read directly from vendor
+docs by one reader, not vote-verified.
+
+- Server state vs `use()`: https://nextjs.org/docs/app/guides/client-side-data-fetching
+- Hooks v7 rules: https://react.dev/reference/eslint-plugin-react-hooks and
+  https://react.dev/reference/eslint-plugin-react-hooks/lints/set-state-in-effect
+- Compiler and memoization: https://react.dev/learn/react-compiler/introduction and
+  https://react.dev/reference/react/useMemo
+- Effect Events: https://react.dev/reference/react/useEffectEvent
+- `useOptimistic` rules: https://react.dev/reference/react/useOptimistic
+- Effect library (vendor): https://effect.website/docs/error-management/retrying/ and
+  https://effect.website/docs/additional-resources/myths/
+- `useState` vs `useReducer`: https://kentcdodds.com/blog/should-i-usestate-or-usereducer
+- XState vs `useReducer` (vendor, 2021, single example):
+  https://stately.ai/blog/2021-07-28-usestate-vs-usereducer-vs-xstate-part-1-modals
+- **Refuted or unconfirmed:** that the agent-targeting claim for `set-state-in-effect` holds (1-2);
+  a fixed TanStack Query + `useActionState` split (1-2); a "Context first, Zustand at 5+ components"
+  rule (0-3); that a machine absorbs a new state more cleanly than a reducer (0-3).
+- **Not found:** a study of which `useEffect` mistakes agents make most, or any size threshold for
+  XState over `useReducer`.

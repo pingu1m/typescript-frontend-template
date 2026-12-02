@@ -123,10 +123,38 @@ an Effect is an escape hatch for syncing with a system outside React. In this te
 - **Lift state instead of syncing two copies.** The feedback message is the only piece of UI state
   in `App`, and it is set once, in the handler.
 - **The one Effect** is in `CloseAccount.tsx`: a subscription to the XState actor's emitted
-  `closeRequested` event, with a cleanup. That is the legitimate kind.
+  `closeRequested` event, with a cleanup. That is the legitimate kind. It reads the parent's
+  `onConfirm` through `useEffectEvent`, so a new callback each render doesn't restart the
+  subscription (react.dev, "Separating Events from Effects").
 - eslint-plugin-react-hooks v7's recommended preset machine-checks much of this
   (`set-state-in-effect`, `set-state-in-render`, `refs`, `purity`, `immutability`,
-  `static-components`), without React Compiler installed.
+  `static-components`), without React Compiler installed. It does **not** catch an Effect that
+  fetches without cancelling (a race when the input changes), an Effect that sends a command because
+  a flag changed, or an Effect that only tells a parent something happened. Those stay review items.
+- **No memoization by default.** Don't add `useMemo`, `useCallback` or `React.memo` without a measured
+  reason. React Compiler would handle it (react.dev's `useMemo` page says so), but this template
+  doesn't install the compiler, so the rule is "measure first", not "the compiler does it". If you
+  add the compiler later, leave existing manual memoization alone: `preserve-manual-memoization`
+  checks that the compiler keeps it working.
+
+## Where each kind of state lives
+
+Split state by what it is, not by which library is fashionable. Evidence level is in brackets;
+see [the research report](sources.md#frontend-state-and-effects).
+
+| Kind | Where | Why |
+|---|---|---|
+| Domain facts (the ledger) | The event log in `EventStore`; the screen replays it during render | One source of truth; no second copy to drift. [This template's design] |
+| Short-lived UI state (feedback text, an open field) | `useState` in the component that owns it; `useReducer` if one value's update depends on another | Local first. [react.dev, Dodds; opinion-level] |
+| Ordered workflows (confirm before a final action) | An XState machine, as in `close-dialog.ts` | The order is the requirement and paths can be enumerated by `xstate/graph`. No study gives a size threshold; "three or more boolean flags for one flow" is this template's rule of thumb. [opinion] |
+| Shareable view state (filters, search, page) | The URL, parsed with Zod like any other input | Bookmarkable, back-button aware. [mainstream practice, blog-level] |
+| Server data that other code owns (when the app gets a backend) | A cache library (TanStack Query or SWR); `use()` with a server-passed Promise for a read-once value | React 19's `use`, Actions and `useOptimistic` are not a shared client cache: no focus revalidation, polling or dedup. [Next.js docs, verified] |
+| Shared client state that is not domain data | Add Zustand or Jotai only when two distant components need it and lifting state gets awkward | Library rankings are blog opinion; none was verified against evidence. |
+
+Don't mirror the event log or a server response into a client store: that is the "two copies of the
+same state" smell with extra steps. `useOptimistic` must be called inside an Action or Transition,
+and its value reverts when the Action ends; here the log already updates synchronously, so it is
+not needed.
 
 ## How each technique is enforced
 
@@ -157,7 +185,11 @@ Add these when a project needs them.
 - **Injected facts:** time, exchange rates and permissions passed in as inputs. The ledger needs
   none yet; the purity rules already force this shape.
 - **Effect (the library)** for complex async workflows: requests, cancellation, retries, typed
-  errors. Worth it when the async complexity is real; this app's store is synchronous.
+  errors. Its docs give a minimum cost of about 25 kB gzipped (the vendor's own figure) and a
+  second error model beside `Result`; the docs also now have separate v3 and v4 lines, so pin the
+  major version. Worth it only at a real network boundary with retries, cancellation and several
+  concurrent requests; confine it to `src/app` and convert its errors to the closed `StoreError`
+  vocabulary at the edge. This app's store is synchronous, so it stays out.
 - **Relational checks between old and new code** for refactors that claim to change nothing: run
   both versions on the same generated inputs and compare.
 - **A Lean reference model as an oracle** (the Cedar pattern). `rust-template` has one for this

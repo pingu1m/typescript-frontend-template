@@ -36,7 +36,7 @@ short words.
 | `consistent-type-assertions: never` | `as` is how an agent silences a type error. Brands use type guards instead. `as const` is still allowed. |
 | `switch-exhaustiveness-check` with `considerDefaultExhaustiveForUnions: false` | A `default` must not stand in for a missing case. |
 | `explicit-module-boundary-types` | Exported functions state their types, so a change in the body can't change the interface silently. |
-| `eslint-plugin-react-hooks` **v7 recommended** | rules-of-hooks and exhaustive-deps, plus the compiler-derived rules: `set-state-in-effect` (derived state via an Effect), `set-state-in-render`, `refs`, `purity`, `immutability`, `globals`, `static-components`. They work without React Compiler installed. |
+| `eslint-plugin-react-hooks` **v7 recommended** | rules-of-hooks and exhaustive-deps, plus the compiler-derived rules: `set-state-in-effect` (synchronous setState in an Effect body, which forces a second render), `set-state-in-render`, `refs`, `purity`, `immutability`, `globals`, `static-components`, `component-hook-factories`, `error-boundaries`, `incompatible-library`, `preserve-manual-memoization`, `use-memo`, `unsupported-syntax`. react.dev says they work without React Compiler installed. No study shows which of these mistakes agents make most; the table below is ordered by cost, not frequency. |
 | `linterOptions.reportUnusedDisableDirectives: "error"` | A suppression that no longer suppresses anything fails. |
 | `max-lines-per-function` 70, `max-params` 4, `max-depth` 3, `complexity` 12 | Prompts to split, not evidence-backed numbers. Tests are exempt from the length limit. |
 | `no-console`, `eqeqeq`, `no-param-reassign` | Cheap, uncontroversial. |
@@ -76,6 +76,12 @@ valuable checks here. The whole lint runs in about 2 seconds on this template.
 | Component defined inside a component | define it at module level | react-hooks `static-components` |
 | Missing or extra Effect dependencies | fix the dependencies, or remove the Effect | react-hooks `exhaustive-deps` |
 | Sending a command from an Effect watching a flag | send it in the event handler | review + "You Might Not Need an Effect" |
+| Fetching in an Effect with no cancellation (a race when the input changes) | a cache library, `use()` with a Promise, or an `AbortController` in the cleanup | `no-floating-promises` catches only the unawaited call; the race is review |
+| An Effect that only tells a parent something happened | call the parent's callback in the handler | review |
+| Resetting state with an Effect when the identity changes | give the component a `key` | review |
+| A callback prop in an Effect's dependencies that restarts a subscription | `useEffectEvent` (see `CloseAccount.tsx`) | react-hooks `exhaustive-deps` (it checks Effect Event use) |
+| `useMemo`, `useCallback` or `React.memo` added by habit | leave them out until measured; with React Compiler installed, leave manual memoization as is | react-hooks `preserve-manual-memoization`, `use-memo` (compiler installed or not) |
+| Calling `useOptimistic`'s setter outside an Action or during render | call it inside the Action or Transition | runtime error; test it |
 | Two copies of the same state kept in sync | lift it up, or derive one from the other | review |
 | Boolean prop explosion (`isOpen`, `isClosing`, `isClosed`) | one union or a state machine | review; `close-dialog.ts` is the example |
 | God component | split by responsibility; the 70-line function limit is the prompt | `max-lines-per-function` |
