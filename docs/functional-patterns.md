@@ -132,10 +132,13 @@ an Effect is an escape hatch for syncing with a system outside React. In this te
   fetches without cancelling (a race when the input changes), an Effect that sends a command because
   a flag changed, or an Effect that only tells a parent something happened. Those stay review items.
 - **No memoization by default.** Don't add `useMemo`, `useCallback` or `React.memo` without a measured
-  reason. React Compiler would handle it (react.dev's `useMemo` page says so), but this template
-  doesn't install the compiler, so the rule is "measure first", not "the compiler does it". If you
-  add the compiler later, leave existing manual memoization alone: `preserve-manual-memoization`
-  checks that the compiler keeps it working.
+  reason. React Compiler 1.0 has been stable since October 2025 and the React team's guidance is to
+  leave memoization to it in new code, keeping `useMemo`/`useCallback` only for precise control (a
+  value used as an Effect dependency, say). This template doesn't install the compiler, so the rule
+  here is "measure first", not "the compiler does it". If you add it, leave existing manual
+  memoization in place or test carefully before removing it; `preserve-manual-memoization` checks
+  that the compiler keeps it working. Meta's reported speedups (up to 12% faster loads) are
+  vendor figures from one app, with no independent replication.
 
 ## Where each kind of state lives
 
@@ -146,7 +149,7 @@ see [the research report](sources.md#frontend-state-and-effects).
 |---|---|---|
 | Domain facts (the ledger) | The event log in `EventStore`; the screen replays it during render | One source of truth; no second copy to drift. [This template's design] |
 | Short-lived UI state (feedback text, an open field) | `useState` in the component that owns it; `useReducer` if one value's update depends on another | Local first. [react.dev, Dodds; opinion-level] |
-| Ordered workflows (confirm before a final action) | An XState machine, as in `close-dialog.ts` | The order is the requirement and paths can be enumerated by `xstate/graph`. No study gives a size threshold; "three or more boolean flags for one flow" is this template's rule of thumb. [opinion] |
+| Ordered workflows (confirm before a final action) | An XState machine, as in `close-dialog.ts` | The order is the requirement and paths can be enumerated by `xstate/graph`. Two research passes found no size threshold or case study; "three or more boolean flags for one flow" is this template's rule of thumb. [opinion] |
 | Shareable view state (filters, search, page) | The URL, parsed with Zod like any other input | Bookmarkable, back-button aware. [mainstream practice, blog-level] |
 | Server data that other code owns (when the app gets a backend) | A cache library (TanStack Query or SWR); `use()` with a server-passed Promise for a read-once value | React 19's `use`, Actions and `useOptimistic` are not a shared client cache: no focus revalidation, polling or dedup. [Next.js docs, verified] |
 | Shared client state that is not domain data | Add Zustand or Jotai only when two distant components need it and lifting state gets awkward | Library rankings are blog opinion; none was verified against evidence. |
@@ -185,8 +188,9 @@ Add these when a project needs them.
 - **Injected facts:** time, exchange rates and permissions passed in as inputs. The ledger needs
   none yet; the purity rules already force this shape.
 - **Effect (the library)** for complex async workflows: requests, cancellation, retries, typed
-  errors. Its docs give a minimum cost of about 25 kB gzipped (the vendor's own figure) and a
-  second error model beside `Result`; the docs also now have separate v3 and v4 lines, so pin the
+  errors. Its docs give a minimum cost of about 25 kB gzipped (the vendor's own figure); one 2024
+  blog measured about 50 kB net with react-query in the mix (anecdotal, no method). No source covers
+  its interop with TanStack Query or Suspense. It also adds a second error model beside `Result`; the docs also now have separate v3 and v4 lines, so pin the
   major version. Worth it only at a real network boundary with retries, cancellation and several
   concurrent requests; confine it to `src/app` and convert its errors to the closed `StoreError`
   vocabulary at the edge. This app's store is synchronous, so it stays out.
