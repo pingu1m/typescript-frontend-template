@@ -48,6 +48,20 @@ Every PR says which one it is (the PR template asks):
 - **bug fix**: unchanged outside the defect; add a failing test first.
 - **new behavior**: needs a spec change in `specs/` and a contract change in `contracts/` (or a state model change), which only a human approves.
 
+## Refactoring
+
+- A refactor is **equivalence**: change structure, never behavior. Make one move at a time, then run
+  `pnpm typecheck` and `pnpm test`; run `pnpm gate` at the end.
+- Don't change an exported component's props, a hook's return shape, or a file's exports in the
+  same step as moving its body. Do the rename or signature change alone, with the compiler's help.
+- Prefer a type-aware tool (the TypeScript language service, `ts-morph`) to find-and-replace for
+  renames across files. `jscodeshift` sees syntax only. Dependencies are owner-approved: ask first.
+- Split a component by responsibility, not to hit a line count. Don't extract a hook that only
+  moves lines; extract one that names a job. Replace piles of boolean props with a union or
+  `children`. Judgment guidance, not gate-enforced: [docs/code-quality.md](docs/code-quality.md).
+- Behavior you can't prove unchanged by existing tests: add a test that pins today's behavior
+  first, then refactor.
+
 ## Rules the gate enforces
 
 - Types: `tsconfig.json` is `strict` plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`,
