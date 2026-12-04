@@ -37,6 +37,7 @@ export function CloseAccount({ onConfirm }: { readonly onConfirm: () => void }):
           <p>Closing is final: the account takes no more deposits or withdrawals.</p>
           <button
             type="button"
+            // eslint-disable-next-line jsx-a11y/no-autofocus -- a non-modal dialog must move focus into itself when it opens
             autoFocus
             onClick={() => {
               actor.send({ type: "cancel" });

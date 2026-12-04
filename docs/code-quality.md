@@ -38,13 +38,24 @@ short words.
 | `explicit-module-boundary-types` | Exported functions state their types, so a change in the body can't change the interface silently. |
 | `eslint-plugin-react-hooks` **v7 recommended** | rules-of-hooks and exhaustive-deps, plus the compiler-derived rules: `set-state-in-effect` (synchronous setState in an Effect body, which forces a second render), `set-state-in-render`, `refs`, `purity`, `immutability`, `globals`, `static-components`, `component-hook-factories`, `error-boundaries`, `incompatible-library`, `preserve-manual-memoization`, `use-memo`, `unsupported-syntax`. react.dev says they work without React Compiler installed. No study or issue data shows which of these mistakes agents make most (two research passes found only anecdotes), and no source maps agent mistakes to specific rules, so the table below is this template's reading of the rules, ordered by cost, not frequency. |
 | `linterOptions.reportUnusedDisableDirectives: "error"` | A suppression that no longer suppresses anything fails. |
-| `max-lines-per-function` 70, `max-params` 4, `max-depth` 3, `complexity` 12 | Prompts to split, not evidence-backed numbers. Tests are exempt from the length limit. |
+| `max-lines-per-function` 70, `max-params` 4, `max-depth` 3, `complexity` 12 | Prompts to split, not evidence-backed numbers (see [Size limits](#size-limits)). Stricter than ESLint's own defaults of 20 and 50, which are off until enabled. Tests are exempt from the length limit. |
 | `no-console`, `eqeqeq`, `no-param-reassign` | Cheap, uncontroversial. |
 | dependency-cruiser, knip, typos, prettier | Layers, dead code and unused dependencies, spelling, formatting. |
 
-ESLint over Biome or oxlint: they are faster, but at the time of writing they do not carry the
-compiler-derived React hooks rules or the full type-aware `no-unsafe-*` set, which are the two most
-valuable checks here. The whole lint runs in about 2 seconds on this template.
+ESLint over Biome or oxlint, checked 2026-12-02 against their docs ([report](https://ok.home.velaai.app/#/research/2026-12-02-ts-01-smells-to-rules)):
+
+| | ESLint | Biome | Oxlint |
+|---|---|---|---|
+| Function length and complexity | opt-in rules (defaults 50 and 20) | `noExcessiveLinesPerFunction` opt-in, default 50; counts lines differently from ESLint | off by default (about 111 of 886 rules on) |
+| Compiler-derived react-hooks rules | all of v7 | none | a port of Rules of Hooks only, no parity claim |
+| Type-aware `no-unsafe-*` | yes | not verified | not verified |
+| Speed | the slow one | not verified | vendor claim: 50 to 100 times faster; no method published |
+| Hybrid | n/a | not verified | Oxlint first, then ESLint with `eslint-plugin-oxlint` turning off the overlap; ESLint still runs for the rest |
+
+The two rules that matter most here (compiler-derived hooks rules and the full `no-unsafe-*` set)
+only run in ESLint, so ESLint stays the one linter. The whole lint takes a few seconds on this
+template, so speed is not the constraint. Revisit a hybrid when lint time starts to matter and
+Oxlint's JS plugin support leaves alpha.
 
 ## The typing policy
 
@@ -87,6 +98,17 @@ valuable checks here. The whole lint runs in about 2 seconds on this template.
 | God component | split by responsibility; the 70-line function limit is the prompt | `max-lines-per-function` |
 | Querying by test id or class in tests | query by role and accessible name | review; the example tests show it |
 | Floating promises in handlers | `await` or `void` deliberately | `no-floating-promises`, `no-misused-promises` |
+
+The react-hooks `recommended` preset (7.1.1) sets `rules-of-hooks`, `static-components`, `use-memo`,
+`preserve-manual-memoization`, `immutability`, `globals`, `refs`, `set-state-in-effect`,
+`error-boundaries`, `purity`, `set-state-in-render`, `config` and `gating` to error, and
+`exhaustive-deps`, `incompatible-library` and `unsupported-syntax` to warn. The gate runs with
+`--max-warnings 0`, so the warnings fail too.
+
+**No verified rule** for prop drilling, boolean prop explosion, context overuse, or a god component
+that is large but not long. Those stay review items. No source measured a false-positive rate for
+any rule above; the react-hooks rules come from the React team's compiler analysis and are
+documented as errors, but how often they misfire is unknown.
 
 ## Agent smells
 
@@ -134,5 +156,15 @@ Rules:
 ## Size limits
 
 Files at most 400 lines (tidy), functions at most 70 lines (ESLint), at most 4 parameters, nesting
-at most 3, complexity at most 12. No source justified a particular number; they are prompts to look.
-When one is exceeded for a good reason, the suppression says the reason.
+at most 3, complexity at most 12.
+
+**None of these numbers has evidence behind it.** ESLint's own defaults (`complexity` 20,
+`max-lines-per-function` 50) are justified by style-guide convention, and its docs say to turn
+`complexity` off if you cannot justify a limit. Sonar's 15 and McCabe's 10 are conventions too. The
+one empirical result found (a mostly Java replication) says larger, more complex files are *more
+likely to contain a defect*, strongest for size. That supports "flag size and complexity as prompts
+to look". It does not support any particular number, and no study covers JavaScript or React.
+
+So keep the limits configurable, treat a hit as a reason to look, and when one is exceeded for a
+good reason, the suppression says the reason. Do not tighten or loosen them without data from this
+repository, such as how often agents have to suppress each one.
