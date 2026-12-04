@@ -24,6 +24,28 @@ evidence: they are prompts to look, not laws.
 | Discriminants | `kind` for variants, `code` for errors, lower-case kebab or camel strings | `{ kind: "open" }`, `"insufficient-funds"` | review |
 | Non-component files | kebab-case | `close-dialog.ts` | review |
 
+**What the lint can and cannot do.** Verified against the tool docs (2026-12-02):
+
+- `@typescript-eslint/naming-convention` is feature frozen (bug fixes and new TypeScript versions
+  only), so a policy it can't express needs another plugin, not a new option.
+- Its defaults apply only when no options are given. This repo sets its own options, so
+  `typeLike: PascalCase` and the rest are restated in `eslint.config.js`.
+- Boolean prefixes need `types: ["boolean"]`, which needs type-aware linting. That is why the rule is
+  limited to variables and parameters here. A prefix is trimmed before the format check, which is
+  why the boolean entry allows `PascalCase`.
+- `eslint-plugin-unicorn`'s `consistent-boolean-name` is a name-only alternative (its prefix list
+  adds `are`, `have`, `does`, `were`, `requires`). Not adopted: a new dependency, and the typed rule
+  already covers the same names.
+
+**Opinion, not evidence.** No study compares these conventions; they are style choices that keep
+agent-written code consistent. `onX` for props and `handleX` for the function that implements them
+is the usual React convention (the repo inlines handlers, so it rarely arises). Union literals
+(`"open" | "closed"`) over `enum` follow the TypeScript handbook's "you may not need an enum"; Google's
+style guide keeps plain enums, so the sources disagree. `interface` vs `type` is a coin flip (Google
+picks interface for object shapes); the repo uses `type` everywhere and has no `enum` or
+`interface`. Component and hook file names, `eslint-plugin-react`'s `jsx-handler-names` and
+`unicorn/filename-case` were **not verified**: the file rows above stay review items.
+
 **Weasel words.** Avoid names that say nothing: `Manager`, `Service`, `Helper`, `Util`, `Data`,
 `Info`, `handleStuff`. Name the job: `createEventStore`, not `StorageManager`. At most two or three
 short words.
@@ -202,6 +224,17 @@ Rules:
 - Never keep two values in sync with a comment ("same as X"); give the value one home and import it.
 - A comment that contradicts the code is worse than none. GPT-4 wrote an inaccurate statement in
   about one in five generated comments in one study, so treat agent-written comments as suspect.
+- Use `/** */` for what users of the code need, and `//` for implementation notes. TypeScript types
+  make JSDoc `{type}` annotations redundant; `@param` and `@returns` only when they add something.
+- TSDoc is a Microsoft proposal, not a ratified standard. Its linting (`eslint-plugin-tsdoc`) and
+  API Extractor matter for a published library. This template publishes no API, so neither is
+  installed. Add them if a package is ever published.
+- Evidence is thin. The studies found are Java and Python: a stale-comment detector (CoCC) reached
+  about 92% precision and 79% recall on 22 Java projects; 28.9% of the 1,000 most-starred GitHub
+  projects had an outdated code reference in README or wiki docs. Nothing verified covers JS/TS,
+  AI-written comments there, or whether docs on internal code pay off. Google's guide says to
+  document everything; this repo says no comment by default. That is a chosen position, not a
+  measured one.
 - Every module-level UPPER_CASE constant gets a `/** */` saying what it is and why it has that value
   (tidy enforces this).
 
