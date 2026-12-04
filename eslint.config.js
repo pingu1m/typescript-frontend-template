@@ -72,6 +72,8 @@ export default defineConfig(
           format: null,
         },
       ],
+      // Size and complexity limits are conventions: no study supports a particular number
+      // (docs/code-quality.md). A hit is a prompt to look; the suppression states the reason.
       "max-lines-per-function": ["error", { max: 70, skipBlankLines: true, skipComments: true }],
       "max-params": ["error", 4],
       "max-depth": ["error", 3],
