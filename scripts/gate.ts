@@ -13,6 +13,7 @@ import { delimiter, join } from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
 import { type GateResult, writeEvidence } from "./evidence.ts";
+import { checkBundleBudget } from "./bundle-budget.ts";
 import { checkSpecEvidence } from "./spec-evidence.ts";
 import { checkTidy } from "./tidy.ts";
 
@@ -35,6 +36,8 @@ const GATES: readonly { readonly name: string; readonly check: Check }[] = [
   { name: "boundaries", check: ["depcruise", "src"] },
   { name: "knip", check: ["knip"] },
   { name: "test", check: ["vitest", "run"] },
+  { name: "build", check: ["vite", "build", "--logLevel", "warn"] },
+  { name: "bundle-budget", check: checkBundleBudget },
 ];
 
 /** The usage text for `--help` and unknown commands. */
