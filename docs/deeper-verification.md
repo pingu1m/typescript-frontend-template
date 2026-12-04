@@ -27,19 +27,53 @@ on fast-moving glue.
 | Concurrency simulation | `src/app/simulation.test.ts` | `gate` | Under any interleaving of two clients the history replays, nothing reported applied is lost, nothing is stored twice; and the same property **fails** against a store without the version check and against spec version 1's id-order retry rule |
 | State model with generated paths | `src/ui/close-dialog.ts`, `src/ui/CloseAccount.test.tsx` (`xstate/graph`) | `gate` | Every transition of the model replayed against the rendered component; forbidden events have no reachable control; a double click closes once |
 | Component tests | `src/ui/*.test.tsx` (Testing Library, roles and names) | `gate` | The screens send the right commands and show the replayed state |
-| Browser journey with axe-core | `e2e/journey.spec.ts` (Playwright, Chromium) | `e2e` | The production build completes the lifecycle, survives a reload, and has no serious or critical axe violations on the main screen and the dialog |
+| Browser journey with axe-core | `e2e/journey.spec.ts` (Playwright, Chromium) | `e2e` | The production build completes the lifecycle, survives a reload, and has no axe violations at any impact level on the main screen and the dialog; a second test drives the close dialog by keyboard (focus lands inside, Tab and Shift+Tab move between its buttons, Enter activates) |
+| Accessibility lint | `eslint-plugin-jsx-a11y` strict preset on `src/ui` | `gate` | Static JSX mistakes (missing labels, bad roles, autofocus) fail. It says nothing about whether a label is meaningful |
+| Bundle budget | `scripts/bundle-budget.ts` | `gate` | The gzip size of the production build stays under 128 KiB (about 108 KiB today); byte counts are deterministic, so no flake |
 | Mutation testing | `stryker.config.json`, `pnpm mutants --mutate …` | `mutants` (PRs) | The tests notice deliberate breakage in the changed files (break threshold 75%) |
 
 ## Not wired yet
 
 | Technique | Why not yet | Add it when |
 |---|---|---|
-| **Visual regression** (`toHaveScreenshot()` in a pinned container, or Chromatic, Percy, Lost Pixel) | It needs a pinned container (fonts, clock, locale, animations off) and a human-owned baseline workflow, or it produces noise. An observational study found visual-regression PRs drew 10 versus 1 median review comments and took 4.5 versus 1.2 days to resolve. Screenshots are a regression sensor, not an intent oracle, and this template has no design system to protect yet. | The app has stable screens whose look is approved. Run it in the Playwright container image, keep baselines in `e2e/**/*-snapshots/` (already deny-listed for agents and owned in CODEOWNERS), and route every new baseline to a human. |
-| **Lighthouse CI and a bundle budget** | Timing scores vary run to run and need three runs per route to be stable; a one-screen example app has nothing meaningful to budget. | There are real routes. Start with a deterministic byte budget (for example, at most 5 KiB gzip growth per route without approval) before timing scores. |
+| **Visual regression** (`toHaveScreenshot()` in a pinned container, or Chromatic, Percy, Lost Pixel) | It needs a pinned container (fonts, clock, locale, animations off) and a human-owned baseline workflow, or it produces noise. An observational study found visual-regression PRs drew 10 versus 1 median review comments and took 4.5 versus 1.2 days to resolve. Screenshots are a regression sensor, not an intent oracle, and this template has no design system to protect yet. | The app has stable screens whose look is approved. Run it in the Playwright container image, keep baselines in `e2e/**/*-snapshots/` (already deny-listed for agents and owned in CODEOWNERS), and route every new baseline to a human. Bump the container tag in the same commit as `@playwright/test`. No neutral comparison of hosted services against pinned containers was found. |
+| **Lighthouse CI** | A single run is too noisy to gate on: the Lighthouse team says the median of 5 runs is twice as stable as one, DebugBear says at least 3, and shared CI runners add variance. Lab numbers also cannot stand in for field p75 Core Web Vitals (INP in particular). A one-screen app has nothing meaningful to time. | There are real routes and a dedicated runner. Median of 5 per route, as a warning first. Pair it with field data (CrUX or real-user monitoring) once there are users. |
 | **Generated OpenAPI client** (`openapi-typescript`) | There is no backend. Generated types alone validate nothing; the client must still parse responses at runtime, as `codec.ts` does for storage. | A Rust or Python backend exists. Generate from the backend's real types, commit the output or regenerate and fail on drift, keep Zod parsing at the boundary, and test the classic mismatches: integers above 2^53, missing versus `null`, unknown enum values, time zones. |
-| **Storybook stories and Vitest browser mode** | jsdom covers this app's components; a real browser per component test adds a Playwright install to the `gate` job and minutes to CI. | Components need real layout, focus or CSS behavior that jsdom can't model. |
+| **Storybook stories and Vitest browser mode** | jsdom covers this app's components; a real browser per component test adds a Playwright install to the `gate` job (about 57 s in CI). Browser Mode is stable since Vitest 4 and `@storybook/addon-vitest` runs stories on it, so the reason is cost, not maturity. No evidence found on Storybook's maintenance cost. | Components need real layout, focus or CSS behavior that jsdom can't model, or there is a design system whose states people review. See [testing.md](testing.md). |
 | **Proofs** | TypeScript has no production-ready prover for application code. | A rule is critical enough: keep it in a Rust core (proved with Kani) or a Lean model, and run a differential test from TypeScript. |
 | **Effect (the library)** | The store is synchronous; there are no requests, cancellation or retries over time to manage. | Real async workflows appear. |
+
+## Accessibility and performance gates: what is evidence and what is opinion
+
+Sources: [sources.md](sources.md). Evidence, with its limits:
+
+- Deque's audit data (vendor, about 2021, WCAG 2.0/2.1, not 2.2) has axe-core finding 57% of issues
+  by volume but touching only 16 of 50 AA criteria. Contrast is 83% automated; name/role/value 54%;
+  keyboard access 2.5%; focus order and focus visible 0%. About 43% of issues needed manual testing.
+  The "20-30%" folklore and the 57% measure different things.
+- No independent figure exists for WCAG 2.2-specific criteria, or for `eslint-plugin-jsx-a11y`.
+- Studies of AI-generated UIs (small, 2024-2025 models, partly judged by LLMs) report generic button
+  and link labels, weak ARIA and missing keyboard support. Those pass attribute checks, which is
+  why the journey drives the dialog by keyboard and tests query by role and accessible name.
+- A single Lighthouse run is too noisy to gate on (median of 3 to 5). Lab numbers do not replace
+  field p75 Core Web Vitals.
+
+Opinion, not evidence: the choice of gates below, accessible-name queries as design pressure, and
+the claim that Playwright keyboard tests fill the keyboard gap (the sources show the gap, not the fix).
+
+| Gate | Small app | Large app |
+|---|---|---|
+| jsx-a11y lint, axe in the journey, keyboard test, byte budget | yes: seconds each | yes, per route and state |
+| Lighthouse CI | no | key routes, median of 5, dedicated runner, warn first |
+| Field Core Web Vitals | no users yet | yes: ground truth for INP and CLS |
+| Manual screen-reader and zoom review | before release | standing practice |
+
+**Known gaps in the example app** (found by probing, left as is because the dialog's behavior is
+owner-approved): Escape does not close the non-modal dialog, and after "Keep it open" focus falls to
+`body` instead of returning to "Close account". Changing either is new behavior and needs approval.
+
+**Peer dependency:** `eslint-plugin-jsx-a11y` 6.10.2 declares ESLint up to 9; it installs with a
+warning on ESLint 10 and the rules run. Re-check on each ESLint bump.
 
 ## What building these taught us
 
@@ -79,5 +113,5 @@ on fast-moving glue.
 10. **JSON is a precision trap.** A balance near 2^64 − 1 written as a JSON number is already wrong
     when `JSON.parse` returns, before any schema runs. Amounts are stored as decimal strings, and
     the codec has a rejection test for numeric amounts.
-11. **Cost.** Gate about 5 s locally, the journey about 3 s, Stryker about 7 s on two changed files
+11. **Cost.** Gate about 6 s locally, the journey about 3 s, Stryker about 7 s on two changed files
     and 20 s on everything; see [ci-budget.md](ci-budget.md) for the CI numbers.

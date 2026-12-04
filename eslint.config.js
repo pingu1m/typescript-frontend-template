@@ -3,6 +3,7 @@
 import js from "@eslint/js";
 import { defineConfig } from "eslint/config";
 import reactHooks from "eslint-plugin-react-hooks";
+import jsxA11y from "eslint-plugin-jsx-a11y";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
@@ -71,6 +72,8 @@ export default defineConfig(
           format: null,
         },
       ],
+      // Size and complexity limits are conventions: no study supports a particular number
+      // (docs/code-quality.md). A hit is a prompt to look; the suppression states the reason.
       "max-lines-per-function": ["error", { max: 70, skipBlankLines: true, skipComments: true }],
       "max-params": ["error", 4],
       "max-depth": ["error", 3],
@@ -83,7 +86,7 @@ export default defineConfig(
   {
     name: "project/react",
     files: ["src/ui/**/*.{ts,tsx}"],
-    extends: [reactHooks.configs.flat.recommended],
+    extends: [reactHooks.configs.flat.recommended, jsxA11y.flatConfigs.strict],
     languageOptions: { globals: globals.browser },
   },
   {
