@@ -89,3 +89,36 @@ industry figures are self-reported or observational, so treat them as directiona
 - **OPA PR checks:** https://www.openpolicyagent.org/docs/cicd/pr-checks
 - **The Rust sibling,** with Kani proofs and a Lean model of the same ledger spec:
   https://github.com/pingu1m/rust-template
+
+## Frontend state and effects
+
+Research `ts-04-state-effects` (Dec 2026), two runs: 171 claims extracted, 50 verified by three
+votes each, 39 confirmed. The primary sources in the verified sets are the Next.js docs, the
+react.dev lint pages and the React team's compiler posts; library rankings are blog opinion. Compiler and Effect points were read directly from vendor
+docs by one reader, not vote-verified.
+
+- React Compiler 1.0 and memoization guidance: https://react.dev/blog/2025/10/07/react-compiler-1
+  · Meta's numbers (vendor): https://www.infoq.com/news/2025/12/react-compiler-meta
+- Effect cost, one anecdote (2024): https://dev.to/datner/the-effect-tax-3gn0
+- Agent `useEffect` fetch race, one anecdote (June 2026):
+  https://blog.logrocket.com/generating-the-feature-with-an-ai-coding-assistant/
+- Server state vs `use()`: https://nextjs.org/docs/app/guides/client-side-data-fetching
+- Hooks v7 rules: https://react.dev/reference/eslint-plugin-react-hooks and
+  https://react.dev/reference/eslint-plugin-react-hooks/lints/set-state-in-effect
+- Compiler and memoization: https://react.dev/learn/react-compiler/introduction and
+  https://react.dev/reference/react/useMemo
+- Effect Events: https://react.dev/reference/react/useEffectEvent
+- `useOptimistic` rules: https://react.dev/reference/react/useOptimistic
+- Effect library (vendor): https://effect.website/docs/error-management/retrying/ and
+  https://effect.website/docs/additional-resources/myths/
+- `useState` vs `useReducer`: https://kentcdodds.com/blog/should-i-usestate-or-usereducer
+- XState vs `useReducer` (vendor, 2021, single example):
+  https://stately.ai/blog/2021-07-28-usestate-vs-usereducer-vs-xstate-part-1-modals
+- **Refuted or unconfirmed:** that the agent-targeting claim for `set-state-in-effect` holds (1-2);
+  a fixed TanStack Query + `useActionState` split (1-2); a "Context first, Zustand at 5+ components"
+  rule (0-3); that a machine absorbs a new state more cleanly than a reducer (0-3, in both runs);
+  that Copilot commonly writes derived state as `useState` plus an Effect (0-3); that the compiler
+  lint rules replace `eslint-plugin-react-compiler` (0-3).
+- **Not found after two runs:** a study or issue data on which `useEffect` mistakes agents make
+  most; any size threshold or case study for XState over `useReducer`; Effect interop with TanStack
+  Query or Suspense; independent React Compiler performance numbers.
