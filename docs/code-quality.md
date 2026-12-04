@@ -67,8 +67,33 @@ Oxlint's JS plugin support leaves alpha.
   constructors. Brands prevent mix-ups, not malicious casts; that is why `as` is banned.
 - **Discriminated unions** for states, commands, events, outcomes and errors, with exhaustive
   `switch` and a `never` check.
+- **Schemas speak Standard Schema.** Zod 3.24+, Valibot 1.0+ and ArkType 2.0+ all implement it, so
+  code that consumes a schema should accept the `~standard` interface rather than Zod types; the
+  validator can then change without touching callers. Standard Schema leaves out error formatting
+  and JSON Schema (a separate Standard JSON Schema spec covers that; Zod 4 and ArkType implement it
+  natively, Valibot needs an adapter). Zod 4 stays: no verified evidence ranks the libraries on
+  speed, and size (Valibot ~2 kB, Zod 4 ~14 kB gzipped) is secondary for small payloads.
+- **`as` and `!` are both banned.** `consistent-type-assertions: never` bans `as` (not `as const`);
+  `no-non-null-assertion` is in `strictTypeChecked`. `no-unsafe-type-assertion` would add nothing
+  on top.
+- **Do not set `allowDefaultCaseForExhaustiveSwitch: false`.** It would flag the `default:` that
+  holds the `never` check.
 - **`bigint` for amounts and counters** that may exceed 2^53 − 1; decimal strings on the wire.
-- **`readonly`** on every domain type and array.
+- **`readonly`** on every domain type and array. No rule enforces this well:
+  `prefer-readonly-parameter-types` is the strict one for parameters, but tried on `src/domain` it
+  flagged every parameter of branded or union type (13 errors on code that is already readonly), so
+  it is not enabled. `prefer-readonly` only covers private class members. Review item.
+- **Brands cost nothing at runtime** (the type is erased; only the validating constructor runs) and
+  validate nothing: a brand does not prove a string is an email, and `as` mints one for free, which
+  is why `as` is banned. Zod, Valibot, Effect Schema and ArkType have brand operators; the
+  template's hand-written guards keep the domain free of imports.
+- **Generated clients carry types, not proof.** openapi-typescript emits types only; Hey API and
+  Orval can also generate Zod schemas. Parse every response through a schema anyway (opinion,
+  based on the "types alone never validate" rule above). Orval's default fetch client returns 4xx
+  and 5xx bodies instead of throwing, so check the status before trusting a body.
+- **`JSON.parse` rounds integers above 2^53 − 1 silently** (11344663589394136015 becomes
+  11344663589394135000). `lossless-json` keeps the digits (`parseNumberAndBigInt`); this template
+  avoids the problem by sending amounts as decimal strings.
 - **Stricter than strict:** `noUncheckedIndexedAccess` (index reads may be `undefined`),
   `exactOptionalPropertyTypes` (optional is not the same as `undefined`), `noImplicitOverride`,
   `noFallthroughCasesInSwitch`, `noImplicitReturns`, `noPropertyAccessFromIndexSignature`.
