@@ -10,7 +10,7 @@ mistake, turn it into a check lower in this list rather than another sentence in
    5  Agent harness     permissions (deny / ask) · hooks after every edit and before stopping
    4  Behavior evidence unit · component · properties · spec table · contracts · model paths · simulation · journey + axe · mutation · spec-evidence
    3  Runtime boundary  Zod parsing of stored data and input, with rejection tests
-   2  Lints + structure ESLint strictTypeChecked + react-hooks · dependency-cruiser · tidy · knip · typos · prettier
+   2  Lints + structure ESLint strictTypeChecked + react-hooks + jsx-a11y · dependency-cruiser · tidy · knip · typos · prettier · bundle budget
    1  Types + compiler  strict tsconfig · core compiled without DOM/Node · unions · brands · never checks
               ▼  strongest: impossible to get past
 ```
@@ -25,10 +25,10 @@ chosen set of boundary values.
 | Layer | Stops | Can it be bypassed? |
 |---|---|---|
 | 1. Types and compiler | DOM, storage, network or Node in the core; impossible states (unions); mixed-up ids and money, raw arithmetic on amounts (brands); unhandled variants (`never`); unchecked index reads; `undefined` passed as an optional | Only with `as` or `@ts-ignore`, which layer 2 refuses |
-| 2. Lints and structure | `any` and its unsafe flows; `as` assertions; unexplained or stale suppressions; non-exhaustive switches; floating promises; useEffect misuse, setState in render, impure render; bad names; functions over 70 lines; the core reaching outside itself, the shell importing the UI, cycles; `Date`, `Math.random`, `throw` in the core; files over 400 lines; to-dos without an issue; undocumented constants; change-history and commented-out code; guard config removed; dead files, exports and dependencies; typos | Only by editing the gate config, which is denied to agents and owner-reviewed |
+| 2. Lints and structure | `any` and its unsafe flows; `as` assertions; unexplained or stale suppressions; non-exhaustive switches; floating promises; useEffect misuse, setState in render, impure render; bad names; functions over 70 lines; the core reaching outside itself, the shell importing the UI, cycles; `Date`, `Math.random`, `throw` in the core; files over 400 lines; to-dos without an issue; undocumented constants; change-history and commented-out code; guard config removed; dead files, exports and dependencies; typos; static JSX accessibility mistakes (jsx-a11y strict); mocks in core tests and assertions that cannot fail; a production bundle over its gzip budget | Only by editing the gate config, which is denied to agents and owner-reviewed |
 | 3. Runtime boundary | Malformed stored history (wrong kind, extra field, number instead of decimal string, out-of-range amount) replayed or overwritten; malformed input reaching the core | Only by skipping the parser, which the codemap and review catch |
-| 4. Behavior evidence | Broken rules (unit tests); broken laws (properties); outcomes that differ from the spec table at the boundaries; changed behavior or error codes (contracts); screens that don't follow the workflow model, or offer a forbidden action; lost or duplicated commands under concurrency (simulation); a broken journey or serious accessibility violations (Playwright + axe); tests too weak to notice a mutated line (Stryker); spec invariants nothing checks (spec-evidence) | Only by weakening tests or specs |
-| 5. Agent harness | Destructive git, publishing, reading `.env`, merging PRs, changing repo settings, editing gate config or baselines; asks before dependencies, specs, contracts, models, scripts or agent config change; type-check after every edit; lint, types and tests before "done" | Only inside Claude Code; other agents rely on CI |
+| 4. Behavior evidence | Broken rules (unit tests); broken laws (properties); outcomes that differ from the spec table at the boundaries; changed behavior or error codes (contracts); screens that don't follow the workflow model, or offer a forbidden action; lost or duplicated commands under concurrency (simulation); a broken journey or accessibility violations of any impact (Playwright + axe); tests too weak to notice a mutated line (Stryker); spec invariants nothing checks (spec-evidence) | Only by weakening tests or specs |
+| 5. Agent harness | Destructive git, publishing, reading `.env`, merging PRs, changing repo settings, editing gate config or baselines; asks before dependencies, specs, contracts, models, the journey, scripts or agent config change; type-check and lint after every edit; lint, types and tests before "done" | Only inside Claude Code; other agents rely on CI |
 | 6. Human ownership | Behavior changes without the owner: specs, contracts, workflow models and screenshot baselines need the owner's approval in the session and CODEOWNERS review on the PR | **Yes, until branch protection is on** (see [repository-setup.md](repository-setup.md)) |
 | 7. Guidance | Steers agents to the right shape first | Yes: advisory |
 
@@ -36,10 +36,11 @@ chosen set of boundary values.
 
 | Moment | What runs | Typical time (this template) |
 |---|---|---|
-| Every edit (Claude Code hook) | prettier on the file, incremental `tsc` | about 0.5 s |
+| Every edit (Claude Code hook) | prettier on the file, incremental `tsc`, ESLint on the file | about 2 s |
 | Agent tries to stop (hook) | ESLint, `tsc` (two projects), Vitest | about 4.5 s |
-| End of a feature (developer or agent) | `pnpm gate`: all gates | about 5 s |
+| End of a feature (developer or agent) | `pnpm gate`: all gates | about 10 s |
 | Push or PR (CI) | `gate` (all gates + evidence file), `e2e` (build + Playwright + axe), `mutants` (PRs, changed files) | see [ci-budget.md](ci-budget.md) |
+| Weekly (CI schedule) | `mutants-full`: Stryker on every source file with `--force` | about 40 s locally |
 | Merge | CODEOWNERS review on protected paths; required checks; merge queue | human |
 | After merge (build it, see [trusted-merge.md](trusted-merge.md)) | random audits, runtime monitors, rollout metrics | async |
 
@@ -62,11 +63,14 @@ of change needs.
 
 `pnpm evidence` writes `target/evidence/evidence.json` (`ts-pr-evidence/v1-lite`): commit, tree,
 dirty flag, Node, pnpm and TypeScript versions, the `pnpm-lock.yaml` id, the git ids of
-`contracts/`, `specs/`, `eslint.config.js`, `.dependency-cruiser.cjs`, `tsconfig.json`,
-`tsconfig.domain.json`, `pnpm-workspace.yaml` and `package.json`, and every gate's result and time.
-CI uploads it and, on public repositories, signs it with a GitHub artifact attestation. A merge
-controller checks this file rather than trusting a green badge; see
-[trusted-merge.md](trusted-merge.md) for the full schema it grows into.
+`contracts/`, `specs/`, `e2e/`, `scripts/`, `eslint.config.js`, `.dependency-cruiser.cjs`, the three
+`tsconfig` files, the Vite, Playwright and Stryker configs, `.claude/settings.json`,
+`.github/workflows/`, `pnpm-workspace.yaml` and `package.json`, and the result and time of every
+gate in `pnpm gate`. The browser journey and mutation testing are separate CI jobs: their results
+are the `e2e` and `mutants` job outcomes and artifacts, not entries in this file. CI uploads it and,
+on public repositories, signs it with a GitHub artifact attestation. A merge controller checks this
+file rather than trusting a green badge; see [trusted-merge.md](trusted-merge.md) for the full
+schema it grows into.
 
 ## Known gaps
 

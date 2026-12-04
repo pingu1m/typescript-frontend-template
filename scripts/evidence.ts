@@ -13,14 +13,25 @@ export type GateResult = {
   readonly seconds: number;
 };
 
-/** Paths whose exact content the evidence records: intent, the gates' config and the supply chain. */
+/**
+ * Paths whose exact content the evidence records: intent, the gates and their config, the agent
+ * harness, CI and the supply chain.
+ */
 const POLICY_PATHS = [
   "contracts",
   "specs",
+  "e2e",
+  "scripts",
   "eslint.config.js",
   ".dependency-cruiser.cjs",
   "tsconfig.json",
   "tsconfig.domain.json",
+  "tsconfig.node.json",
+  "vite.config.ts",
+  "playwright.config.ts",
+  "stryker.config.json",
+  ".claude/settings.json",
+  ".github/workflows",
   "pnpm-workspace.yaml",
   "package.json",
 ];

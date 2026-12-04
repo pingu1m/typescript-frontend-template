@@ -9,13 +9,13 @@ engineering manual (how changes are verified and merged).
 ## The gate
 
 ```bash
-pnpm gate        # every gate CI runs, about 5 s; must pass before you say "done"
+pnpm gate        # every gate CI runs, about 10 s; must pass before you say "done"
 pnpm evidence    # the same gates, plus target/evidence/evidence.json
 pnpm e2e         # the browser journey with axe-core (needs `pnpm exec playwright install chromium` once)
 ```
 
 Run the full gate once per feature or milestone, not after every edit. The hooks in `.claude/`
-already format and type-check after each edit, and run lint, types and tests before you stop.
+already format, type-check and lint each edited file, and run lint, types and tests before you stop.
 
 ## While iterating
 
@@ -72,13 +72,17 @@ Every PR says which one it is (the PR template asks):
   An exception is `// eslint-disable-next-line rule -- reason`; a suppression that no longer
   suppresses anything fails too. `@ts-ignore` is refused; `@ts-expect-error` needs a description.
 - Boundaries (dependency-cruiser): `src/domain` imports nothing outside itself; `src/app` never
-  imports `src/ui`; only tests import `src/testing`; no cycles.
+  imports `src/ui`; only tests import `src/testing`; `scripts/` never imports `src/`; no cycles.
 - Purity: `src/domain` may not use `Date`, `Math.random`, `throw`, or browser and Node globals.
 - Spec evidence: every invariant row in `specs/*.md` names a test title or path that exists, and
   every spec has `replay-matches`.
-- Tidy: files at most 400 lines; suppressions give reasons; to-dos name an issue; constants have
-  a doc; no change-history comments; no commented-out code; the guard config is still there.
-- Accessibility: `jsx-a11y` strict rules on `src/ui`; the journey has axe-core (any impact) and a keyboard-only dialog test. A gzip budget on the production build (`scripts/bundle-budget.ts`).
+- Tidy: files at most 400 lines; suppressions give reasons and cover one line; to-dos name an
+  issue; constants have a doc; no change-history comments; no commented-out code; no `vi.mock`,
+  `vi.fn`, `vi.spyOn` or `vi.stubGlobal` in `src/domain` tests; no assertion that cannot fail
+  (`expect(x).toBe(x)`, `expect(true)…`); the guard config is still there.
+- Accessibility: `jsx-a11y` strict rules on `src/ui`; the journey has axe-core (any impact) and a
+  keyboard-only dialog test.
+- Bundle size: a gzip budget on the production build (`scripts/bundle-budget.ts`).
 - Dead code: knip (unused files, exports, dependencies). Spelling: typos.
 - Supply chain: pnpm only, exact versions, a one-day release-age cooldown, install scripts blocked
   (`pnpm-workspace.yaml`).
@@ -101,17 +105,24 @@ The why behind these rules: [docs/functional-patterns.md](docs/functional-patter
 - Test by role and accessible name. Assert outcomes, not that an element exists.
 - Every screen that loads or can fail renders its loading, error and empty states, and a test shows each.
   No static rule checks this. Do not start a fetch inside an Effect; go through the store.
-- Before you add a component, prop or helper, search `src/` for one that already does the job.
-  Props are the smallest set the caller needs; no option "for flexibility".
-- The gate cannot see everything. After `pnpm gate`, reread your diff for casts you could avoid, comments
-  that narrate the change, and tests that restate the code instead of the spec.
-- Small units: functions at most 70 lines, files at most 400.
+- Before you write a function, component, prop or helper, search `src/` for one that already does
+  it and reuse it. Props are the smallest set the caller needs; no option "for flexibility".
+- Don't refactor code the task doesn't need; keep the diff to the change asked for.
+- When a check fails, fix the code; never delete the behavior that triggered it.
+- The gate cannot see everything. After `pnpm gate` turns green, reread your diff for removed
+  behavior, casts you could avoid, comments that narrate the change, and tests that restate the
+  code instead of the spec. In one vendor study, one model deleted the feature in 44 of 125 runs
+  while repairing a flagged violation (arXiv 2611.29162).
+- Small units: functions at most 70 lines, files at most 400. Size limits are prompts to look, not
+  targets.
 
 ## Naming
 
 - Components PascalCase, hooks `useX`, handler props `onX`, booleans `isX`/`hasX`/`canX` (the gate
-  checks booleans). Non-component files are kebab-case; components are named after their file.
-- Unions of string literals, not `enum`. `type` for data shapes. No `I` or `T` prefixes.
+  checks boolean variables and parameters, not properties). Non-component files are kebab-case;
+  components are named after their file.
+- Unions of string literals, not `enum` (`erasableSyntaxOnly` refuses `enum`). `type` for data
+  shapes. No `I` or `T` prefixes (the gate checks type names).
 - No `Manager`, `Helper`, `Util`, `Data`. Details and evidence: [docs/code-quality.md](docs/code-quality.md).
 
 ## Comments
@@ -127,9 +138,10 @@ The why behind these rules: [docs/functional-patterns.md](docs/functional-patter
 
 ## Owner-approved zones
 
-- `contracts/`, `specs/` and `src/ui/close-dialog.ts` (the close workflow's model): draft changes
-  only for **new behavior**, and only after the owner approves the edit (the session asks). A
-  failing contract means the code changed behavior; fix the code, don't edit the contract.
+- `contracts/`, `specs/`, `e2e/` (the journey) and `src/ui/close-dialog.ts` (the close
+  workflow's model): draft changes only for **new behavior**, and only after the owner approves
+  the edit (the session asks). A failing contract means the code changed behavior; fix the code,
+  don't edit the contract.
 - Dependencies and tooling: `package.json`, `scripts/`, `vite.config.ts`, `playwright.config.ts`,
   `stryker.config.json`, `.claude/`. Edits ask the owner first.
 

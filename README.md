@@ -21,12 +21,12 @@ already has the whole setup:
   paths replayed against the component, one Playwright journey with axe-core, and Stryker mutation
   testing on changed files.
 - **One gate:** `pnpm gate` runs prettier, tidy, spec-evidence, typos, `tsc` (three projects),
-  ESLint (`strictTypeChecked`, react-hooks v7, zero warnings), dependency-cruiser, knip and Vitest,
-  in about 5 seconds.
+  ESLint (`strictTypeChecked`, react-hooks v7, jsx-a11y strict, zero warnings), dependency-cruiser,
+  knip, Vitest, the production build and a gzip bundle budget, in about 10 seconds.
 - **An evidence file:** `pnpm evidence` writes `target/evidence/evidence.json`, binding gate results
   to the commit, toolchain, lockfile and policy files.
 - **Agent setup:** `AGENTS.md`, `CLAUDE.md` (imports it), `.claude/settings.json` (permissions and
-  hooks: format and type-check after every edit, lint, types and tests before stopping), and a
+  hooks: format, type-check and lint after every edit, lint, types and tests before stopping), and a
   `decider-core` skill.
 - **Supply chain:** pnpm with exact versions, a one-day release-age cooldown, install scripts
   blocked unless reviewed, a frozen lockfile in CI.
@@ -90,6 +90,6 @@ decision record.
 
 ## Not included yet
 
-See [`docs/deeper-verification.md`](docs/deeper-verification.md): visual regression, Lighthouse CI
-and bundle budgets, a generated OpenAPI client, Storybook and Vitest browser mode are described with
-the reason they are not wired yet.
+See [`docs/deeper-verification.md`](docs/deeper-verification.md): visual regression, Lighthouse CI,
+a generated OpenAPI client, Storybook and Vitest browser mode are described with the reason they
+are not wired yet.

@@ -16,7 +16,8 @@ evidence: they are prompts to look, not laws.
 |---|---|---|---|
 | Components | PascalCase functions, one exported component per file, file named after it | `CloseAccount.tsx` | naming-convention (functions may be PascalCase) |
 | Other functions, variables, parameters | camelCase | `balanceOf`, `parseAmountInput` | naming-convention |
-| Types | PascalCase, no `I` or `T` prefixes | `LedgerEvent`, `StoreError` | naming-convention |
+| Types | PascalCase, no `I` or `T` prefixes | `LedgerEvent`, `StoreError` | naming-convention (a custom `^[IT][A-Z]` regex on interfaces and type aliases) |
+| String unions, not `enum` | `"open" \| "closed"` | `AccountStatus` | `erasableSyntaxOnly` (an `enum` does not compile) |
 | Module constants | UPPER_CASE with a doc comment | `MAX_AMOUNT_UNITS` | naming-convention + tidy |
 | Booleans | a verb prefix: `is`, `has`, `can`, `should`, `did`, `will`, `was` | `isConfirming`, `isFirstAttempt` | naming-convention (type-aware `types: ["boolean"]`) |
 | Event handler props | `on` + what happened | `onConfirm`, `onMove` | review |
@@ -31,7 +32,8 @@ evidence: they are prompts to look, not laws.
 - Its defaults apply only when no options are given. This repo sets its own options, so
   `typeLike: PascalCase` and the rest are restated in `eslint.config.js`.
 - Boolean prefixes need `types: ["boolean"]`, which needs type-aware linting. That is why the rule is
-  limited to variables and parameters here. A prefix is trimmed before the format check, which is
+  limited to variables and parameters here: a boolean property (`isOpen` on an object type) is a
+  review item. A prefix is trimmed before the format check, which is
   why the boolean entry allows `PascalCase`.
 - `eslint-plugin-unicorn`'s `consistent-boolean-name` is a name-only alternative (its prefix list
   adds `are`, `have`, `does`, `were`, `requires`). Not adopted: a new dependency, and the typed rule
@@ -58,9 +60,9 @@ short words.
 | `consistent-type-assertions: never` | `as` is how an agent silences a type error. Brands use type guards instead. `as const` is still allowed. |
 | `switch-exhaustiveness-check` with `considerDefaultExhaustiveForUnions: false` | A `default` must not stand in for a missing case. |
 | `explicit-module-boundary-types` | Exported functions state their types, so a change in the body can't change the interface silently. |
-| `eslint-plugin-react-hooks` **v7 recommended** | rules-of-hooks and exhaustive-deps, plus the compiler-derived rules: `set-state-in-effect` (synchronous setState in an Effect body, which forces a second render), `set-state-in-render`, `refs`, `purity`, `immutability`, `globals`, `static-components`, `component-hook-factories`, `error-boundaries`, `incompatible-library`, `preserve-manual-memoization`, `use-memo`, `unsupported-syntax`. react.dev says they work without React Compiler installed. No study or issue data shows which of these mistakes agents make most (two research passes found only anecdotes), and no source maps agent mistakes to specific rules, so the table below is this template's reading of the rules, ordered by cost, not frequency. |
+| `eslint-plugin-react-hooks` **v7 recommended** | rules-of-hooks and exhaustive-deps, plus the compiler-derived rules such as `set-state-in-effect` (synchronous setState in an Effect body, which forces a second render); the full list is [under the smells table](#the-react-hooks-preset). react.dev says they work without React Compiler installed. No study or issue data shows which of these mistakes agents make most (two research passes found only anecdotes), and no source maps agent mistakes to specific rules, so the table below is this template's reading of the rules, ordered by cost, not frequency. |
 | `linterOptions.reportUnusedDisableDirectives: "error"` | A suppression that no longer suppresses anything fails. |
-| `max-lines-per-function` 70, `max-params` 4, `max-depth` 3, `complexity` 12 | Prompts to split, not evidence-backed numbers (see [Size limits](#size-limits)). Stricter than ESLint's own defaults of 20 and 50, which are off until enabled. Tests are exempt from the length limit. |
+| `max-lines-per-function` 70, `max-params` 4, `max-depth` 3, `complexity` 12 | Prompts to split, not evidence-backed numbers (see [Size limits](#size-limits)). ESLint's own defaults, used only once a rule is enabled, are `complexity` 20 and `max-lines-per-function` 50: complexity 12 is stricter, 70 lines is looser. Tests are exempt from the length limit. |
 | `no-console`, `eqeqeq`, `no-param-reassign` | Cheap, uncontroversial. |
 | dependency-cruiser, knip, typos, prettier | Layers, dead code and unused dependencies, spelling, formatting. |
 
@@ -86,7 +88,10 @@ Oxlint's JS plugin support leaves alpha.
   are parsed with Zod (`safeParse`) into domain types in `src/app/codec.ts`. Every malformed shape
   has a rejection test. Generated or declared types alone never validate data.
 - **Branded types** for ids, money and anything with a range or format, made only by smart
-  constructors. Brands prevent mix-ups, not malicious casts; that is why `as` is banned.
+  constructors. A brand costs nothing at runtime (the type is erased; only the validating
+  constructor runs) and validates nothing: it prevents mix-ups, not malicious casts, since `as`
+  would mint one for free. That is why `as` is banned. Zod, Valibot, Effect Schema and ArkType have
+  brand operators; the template's hand-written guards keep the domain free of imports.
 - **Discriminated unions** for states, commands, events, outcomes and errors, with exhaustive
   `switch` and a `never` check.
 - **Schemas speak Standard Schema.** Zod 3.24+, Valibot 1.0+ and ArkType 2.0+ all implement it, so
@@ -105,10 +110,6 @@ Oxlint's JS plugin support leaves alpha.
   `prefer-readonly-parameter-types` is the strict one for parameters, but tried on `src/domain` it
   flagged every parameter of branded or union type (13 errors on code that is already readonly), so
   it is not enabled. `prefer-readonly` only covers private class members. Review item.
-- **Brands cost nothing at runtime** (the type is erased; only the validating constructor runs) and
-  validate nothing: a brand does not prove a string is an email, and `as` mints one for free, which
-  is why `as` is banned. Zod, Valibot, Effect Schema and ArkType have brand operators; the
-  template's hand-written guards keep the domain free of imports.
 - **Generated clients carry types, not proof.** openapi-typescript emits types only; Hey API and
   Orval can also generate Zod schemas. Parse every response through a schema anyway (opinion,
   based on the "types alone never validate" rule above). Orval's default fetch client returns 4xx
@@ -146,6 +147,8 @@ Oxlint's JS plugin support leaves alpha.
 | Querying by test id or class in tests | query by role and accessible name | review; the example tests show it |
 | Floating promises in handlers | `await` or `void` deliberately | `no-floating-promises`, `no-misused-promises` |
 
+### The react-hooks preset
+
 The react-hooks `recommended` preset (7.1.1) sets `rules-of-hooks`, `static-components`, `use-memo`,
 `preserve-manual-memoization`, `immutability`, `globals`, `refs`, `set-state-in-effect`,
 `error-boundaries`, `purity`, `set-state-in-render`, `config` and `gating` to error, and
@@ -159,12 +162,15 @@ documented as errors, but how often they misfire is unknown.
 
 ## Agent smells
 
-What agents add most often, and which check sees it. **Evidence is thin**: the one measured TypeScript
-result is that agents added `any` about 9 times as often as humans (545 agent vs 269 human PRs, one
-preprint, arXiv 2602.17955; Cursor and Codex worst, Copilot net-removed it). Duplication and churn
-studies are Python-only or measure no TS or React smell. The React smells below are documented only as
-anecdotes. **No study shows that any gate here reduces agent defects**; the gates are aimed at the
-debt agents are known to add. Full run: `research/2026-12-02-ts-09-agent-smells` in the docs stack.
+What agents add most often, and which check sees it. **Evidence is thin**: the one measured
+TypeScript result is that agents added `any` about 9 times as often as humans (545 agent vs 269
+human PRs, one preprint, arXiv 2602.17955; Cursor and Codex worst, Copilot net-removed it).
+Duplication and churn studies are Python-only or measure no TS or React smell: agent PRs showed
+lower retention and higher churn (arXiv 2604.00917), and 1,210 merged agent bug-fix PRs in 206
+Python repositories had no human baseline and tested no linter or rules file (arXiv 2601.20109). The
+React smells below are documented only as anecdotes. **No study shows that any gate here reduces
+agent defects**; the gates are aimed at the debt agents are known to add. Full run:
+`research/2026-12-02-ts-09-agent-smells` in the docs stack.
 
 | Smell | Why it hurts | Caught by | Lint misses it? |
 |---|---|---|---|
@@ -180,7 +186,8 @@ debt agents are known to add. Full run: `research/2026-12-02-ts-09-agent-smells`
 | Duplicated components and rules | the same rule in two places drifts apart; cloned lines rose as assistants spread (vendor data) | review; see [Duplication](#duplication) | **yes** |
 | Over-broad props and options objects "for flexibility" | untested combinations | `exactOptionalPropertyTypes` makes each one explicit; review | **yes** |
 | Accessibility gaps | not verified for agents; axe finds a subset only | axe in `pnpm e2e`; role and name queries in tests | **yes** |
-| Tautological or weak tests | a test that recomputes the expected value with the code's own logic proves nothing; coverage cannot see it | Stryker on `src/domain`; tests assert outcomes written from the spec (`spec-table.test.ts` reads the table, not the code) | **yes** |
+| Tautological or weak tests | a test that recomputes the expected value with the code's own logic proves nothing; coverage cannot see it (guideline M-TAUTOLOGICAL-TESTS) | tidy refuses assertions that cannot fail (`expect(x).toBe(x)`, `expect(true)…`); Stryker on `src/domain`; tests assert outcomes written from the spec (`spec-table.test.ts` reads the table, not the code) | partly |
+| Mocks in tests of the pure core | agents add mocks in 36% of test-changing commits vs 26% for humans (Hora and Robbes, MSR 2026, correlational, no fault detection measured); the core needs none | tidy refuses `vi.mock`, `vi.fn`, `vi.spyOn`, `vi.stubGlobal` in `src/domain` tests | no |
 | Docs that narrate the design journey ("first we tried X, then…") | readers need the end state | review | **yes** |
 | Weasel-word names (`Manager`, `Helper`, `Data`) | say nothing about the job | review | **yes** |
 | "Verified in the browser" in a PR description | not evidence | only the journey's result counts | n/a |
@@ -192,33 +199,37 @@ spec-evidence gate). Stryker's mutation score is a stronger signal than line cov
 (20 npm libraries, one model); it is not peer reviewed.
 
 **Opinion, not evidence:** that these particular gates reduce agent defects; the exact smell list
-(only `any` is measured); and rule files. The one controlled test of a rules file (Claude Code,
-58 SWE-bench tasks) found gains that were not significant, and it measured task success, not quality.
-Keep AGENTS.md short and put the rule in a gate whenever a gate can hold it.
+(only `any` is measured); and rule files. The one controlled test of a rules file (arXiv 2604.11088:
+Claude Code, 58 SWE-bench Verified tasks): every rule set beat no rules by 6.9–13.8 points, but no
+rule set beat another significantly (p = 0.697), so the study can't rank curated against random
+rules; removing "don't refactor unrelated code" cost about 20 points (p = .016). It measured task
+success, not quality. Keep AGENTS.md short and put the rule in a gate whenever a gate can hold it.
 
 ## Duplication
 
-**Status: not enforced.** The evidence is thin, so this is review guidance plus a measured option.
+**Status: not enforced.** No clone detector runs in the gate. The evidence is thin, so this is
+review guidance plus a measured option.
 
-- **Evidence.** One study of one Python repository (617 agent and human pull requests, a preprint)
-  found agent changes carry about 1.9 times the semantic redundancy (new functions similar to
-  existing ones) of human changes, while size and cyclomatic complexity looked the same. So size
-  and complexity limits do not catch it. No study tests whether lint, boundary, knip or clone
-  detectors reduce it; GitClear's rise in cloned lines is vendor data.
+- **Evidence.** One study of one Python repository (crewAI, 617 agent and human pull requests, a
+  preprint, arXiv 2601.21276) found agent changes carry 1.87 times the semantic redundancy (new
+  functions similar to existing ones, by embedding similarity) of human changes, while size and
+  cyclomatic complexity looked the same. So size and complexity limits do not catch it. No study
+  tests whether lint, boundary, knip or clone detectors reduce it; GitClear's rise in cloned lines
+  is vendor data.
 - **Measured here (2026-12-02).** `jscpd@5.4.3 src --min-tokens 50 --min-lines 5`, tests excluded:
   0 clones in 5,476 tokens, scan time 41 ms. It would cost a new dev dependency, which needs the
   owner's approval (AGENTS.md).
 - **If approved**, add it as a **non-blocking** step first (report only, `--threshold 100`), exclude
-  `*.test.ts(x)`, and tighten `--threshold` only after a month of results. Tokens-based clone
-  detection finds copies; it will not find the same job written differently, which is what the
-  study measured. JSX false-positive rates and sensible thresholds are untested: this template has
-  only four `.tsx` files.
+  `*.test.ts(x)`, and tighten `--threshold` only after a month of results. Token-based clone
+  detectors find copies; the study's authors argue (they did not show) that they miss the same
+  logic written differently, which is what the study measured. JSX false-positive rates and
+  sensible thresholds are untested: this template has only four `.tsx` files.
 - **Until then**, reviewers ask of every new helper: does a function for this already exist?
   Agents should search `src/` before adding one.
 
 ## Dead code
 
-knip runs in default mode (`pnpm gate`, about 5 s). Fix configuration hints before anything else;
+knip runs in default mode (`pnpm gate`, about 3 s). Fix configuration hints before anything else;
 avoid broad `ignore` patterns (they hide reports, not analysis). Do not switch to `--production`:
 it reports exports that only tests use as unused. Any `knip.json` entry needs a narrow pattern and
 a reason.
@@ -264,12 +275,17 @@ Rules:
 Files at most 400 lines (tidy), functions at most 70 lines (ESLint), at most 4 parameters, nesting
 at most 3, complexity at most 12.
 
-**None of these numbers has evidence behind it.** ESLint's own defaults (`complexity` 20,
+**None of these numbers has evidence behind it:** they are conventions, and no study supports a
+particular number. ESLint's own defaults (`complexity` 20,
 `max-lines-per-function` 50) are justified by style-guide convention, and its docs say to turn
 `complexity` off if you cannot justify a limit. Sonar's 15 and McCabe's 10 are conventions too. The
 one empirical result found (a mostly Java replication) says larger, more complex files are *more
 likely to contain a defect*, strongest for size. That supports "flag size and complexity as prompts
 to look". It does not support any particular number, and no study covers JavaScript or React.
+
+Cognitive complexity (`eslint-plugin-sonarjs`'s `cognitive-complexity`, S3776, in its recommended
+config) is another option; its docs give no threshold evidence or false-positive data, and it would
+be a new dependency, so it is not installed.
 
 So keep the limits configurable, treat a hit as a reason to look, and when one is exceeded for a
 good reason, the suppression says the reason. Do not tighten or loosen them without data from this

@@ -83,6 +83,20 @@ unverified follow-up searches). Mostly vendor documentation.
   · `exactOptionalPropertyTypes` https://www.typescriptlang.org/tsconfig/exactOptionalPropertyTypes.html
 - **Parse, don't validate** (Alexis King): https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/
 - **dependency-cruiser:** https://github.com/sverweij/dependency-cruiser · **knip:** https://knip.dev
+- **ESLint size rules** (defaults 20 and 50, both off until enabled; convention, not a study):
+  https://eslint.org/docs/rules/complexity · https://eslint.org/docs/rules/max-lines-per-function
+- **Oxlint:** https://oxc.rs/docs/guide/usage/linter · its hooks rule
+  https://oxc.rs/docs/guide/usage/linter/rules/react/hooks · **Biome** `noExcessiveLinesPerFunction`:
+  https://biomejs.dev/linter/rules/noExcessiveLinesPerFunction
+- **eslint-plugin-sonarjs** (cognitive complexity, S3776; no threshold evidence):
+  https://github.com/SonarSource/eslint-plugin-sonarjs
+- **Size and defects replication** (mostly Java; larger, more complex files are more likely to
+  contain a defect): https://arxiv.org/pdf/2103.11442v3
+- **Codemods for API refactoring** (one practitioner write-up):
+  https://martinfowler.com/articles/codemods-api-refactoring.html
+- **Standard Schema** (one `~standard` interface; Zod 3.24+, Valibot 1.0+, ArkType 2.0+):
+  https://standardschema.dev · **lossless-json** (keeps integers above 2^53 − 1):
+  https://github.com/josdejong/lossless-json
 - **Ousterhout vs Martin on comments and function size** (no data settles it):
   https://github.com/johnousterhout/aposd-vs-clean-code
 
@@ -96,6 +110,30 @@ unverified follow-up searches). Mostly vendor documentation.
   https://arxiv.org/abs/2406.14836
 - **Comment Traps** (FSE 2026): defective commented-out code gets copied into generated code.
   https://arxiv.org/abs/2512.20334
+- **Semantic redundancy** (one Python repository, crewAI, 617 PRs; embedding similarity): agent PRs
+  carry 1.87 times the redundancy of human ones; the authors argue, without a benchmark, that
+  token clone detectors miss it. https://arxiv.org/html/2601.21276v1
+- **`any` in agent PRs** (545 agent vs 269 human TypeScript PRs; regex detector, accuracy 0.74):
+  https://arxiv.org/html/2602.17955
+- **Agent PR churn** (lower retention, higher churn; no TS or React smell measured):
+  https://arxiv.org/html/2604.00917v1
+- **Agent bug-fix PRs** (1,210 merged PRs, 206 Python repositories, no human baseline):
+  https://arxiv.org/html/2601.20109v1
+- **Rules-file experiment** (Claude Code, 58 SWE-bench Verified tasks; no rule set beat another
+  significantly): https://arxiv.org/html/2604.11088
+- **Located findings and deleted features** (vendor study; the checker is the author's product):
+  https://arxiv.org/pdf/2611.29162
+- **Stale comments:** CoCC (92.1% precision, 78.9% recall, 22 Java projects)
+  https://arxiv.org/pdf/2403.00251 · DOCER (28.9% of the 1,000 most-starred projects had an
+  outdated code reference in README or wiki docs) https://arxiv.org/pdf/2307.04291
+- **Mocks in agent tests** (Hora and Robbes, MSR 2026; 2,168 TS/JS/Python repositories; 36% of
+  agent test-changing commits add mocks vs 26% of human ones; correlational):
+  https://arxiv.org/abs/2602.00409
+- **Tautological tests** (Microsoft Pragmatic Rust Guidelines, M-TAUTOLOGICAL-TESTS, a guideline):
+  https://microsoft.github.io/rust-guidelines/agents/all.txt
+- **Stryker feedback for agent-written tests** (unreviewed University of Twente Master's thesis,
+  20 npm libraries, one model; project-wide Stryker feedback +8.4 points mutation score; no URL
+  recorded in the research run).
 
 ## Proofs, specifications and evidence
 

@@ -1,7 +1,7 @@
 /**
  * The one browser journey: the whole account lifecycle in a real browser against the production
- * build, with axe-core checks (any impact level) on the main screen and the open dialog. Everything else is cheaper
- * to check in component and core tests.
+ * build, with axe-core checks (any impact level) on the main screen and the open dialog.
+ * Everything else is cheaper to check in component and core tests.
  */
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";

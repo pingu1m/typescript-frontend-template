@@ -13,7 +13,7 @@ claims are vendor documentation: they show what a tool does, not that it is the 
 | Does the screen send the right command and show replayed state? | Testing Library (`src/ui/*.test.tsx`) | Vitest `ui`, jsdom |
 | Does the workflow model match the screen? | XState generated paths (`CloseAccount.test.tsx`) | Vitest `ui` |
 | Does a user journey work in a real browser, accessibly? | Playwright + axe (`e2e/`) | CI `e2e` |
-| Do the tests notice broken code? | Stryker on changed files | CI `mutants` |
+| Do the tests notice broken code? | Stryker on changed files; every file weekly | CI `mutants`, `mutants-full` |
 
 ## DOM environment: jsdom now, real browser when needed
 
@@ -33,8 +33,8 @@ claims are vendor documentation: they show what a tool does, not that it is the 
 
 Official priority (**verified**): `getByRole` with `name` → `ByLabelText` → `ByPlaceholderText`,
 `ByText`, `ByDisplayValue` → `ByAltText`, `ByTitle` → `getByTestId` last, only when role or text
-can't work. This repo uses `getByRole` (31 calls) and `getByText` (8, for status lines), and no
-`getByTestId`.
+can't work. This repo uses `getByRole` (32 calls: 15 in component tests, 17 in the journey),
+`queryByRole` (4) and `getByText` (8, for status lines), and no `getByTestId`.
 
 A role query that fails usually means the screen has an accessibility defect, which is the point.
 Playwright says the same for the journey: user-facing locators over CSS or XPath, web-first
@@ -70,8 +70,8 @@ assertions that wait (`await expect(locator).toBeVisible()`), never
   still writes a full report (**verified**). One example reused 94% of results; no timing was given.
 - It does **not** notice changes to dev dependencies, environment variables, snapshots or other
   files outside the mutated and test files, nor test changes for static mutants (**verified**). So a
-  cached result can be stale: run `pnpm mutants --force` on a schedule or after changing the
-  toolchain, and keep the break threshold at 75%.
+  cached result can be stale: CI's weekly `mutants-full` job runs `pnpm mutants --force`; run it
+  by hand after changing the toolchain. The break threshold stays at 75%.
 - Equivalent mutants (changes that don't alter behavior) can't be killed. No verified rate for
   TypeScript; treat a survivor as "read it", not "write a test" (**opinion**).
 - The TypeScript checker groups mutants since Stryker 6.4, up to 50% faster with 99.1% accuracy on
@@ -105,7 +105,9 @@ the review checklist they imply.
 | Current behavior becomes the oracle; failing tests are discarded, so bugs get locked in | One Python preprint: generators discarded 470 and 400 bug-revealing tests on 287 buggy submissions (**verified**, single study) | A failing test is information. Never delete or weaken one to pass; a bug fix starts with a failing test |
 | Tests recompute the expected value with the code's own logic | Microsoft agent guideline; practitioner observation (**opinion**) | Expected values come from the spec, the contract or a literal |
 | Many asserts in one test (Assertion Roulette), weak or wrong assertions | Java studies: 23.8–61.3% of LLM tests; incorrect assertions over 85% of failures in some benchmarks (**search**) | One behavior per test; assert outcomes, not that an element exists |
-| High coverage, little fault detection | 2026 Python study: 69% vs 17.2% fault detection at near-equal coverage (**search**) | Use Stryker, not coverage, to judge test strength |
+| Coverage doesn't predict fault detection | 2026 Python study: LLM tests given retrieval context caught faults in 69% of cases vs 17.2% for general human-written tests, at near-equal coverage (arXiv 2606.08588; **search**) | Use Stryker, not coverage, to judge test strength |
+| Assertions that cannot fail (`expect(x).toBe(x)`) | Microsoft agent guideline M-TAUTOLOGICAL-TESTS (**opinion**, guideline) | tidy refuses them in every test file |
+| Mocks where none are needed | Agents add mocks in 36% of test-changing commits vs 26% for humans (Hora and Robbes, MSR 2026, correlational) | tidy refuses test doubles in `src/domain` tests |
 | Flaky waits and sleeps | No LLM-specific study; Playwright guidance (**verified**) | Web-first assertions; no fixed timeouts |
 
 ## Sources

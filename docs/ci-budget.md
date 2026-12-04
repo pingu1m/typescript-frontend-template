@@ -7,13 +7,13 @@ files. The budget rules, caching and deferred-check machinery below apply as vol
 
 | Check | Local (Apple silicon) | CI job (ubuntu-latest) |
 |---|---:|---|
-| `pnpm gate`, all 13 gates | about 5 s | `gate`: 33 s job; the gates themselves 16 s |
-| of which ESLint (type-aware) | about 2 s | 5 s |
-| of which Vitest (87 tests, 2 projects) | about 1 s | 4.5 s |
+| `pnpm gate`, all 13 gates | about 10 s | `gate`: 33 s job; the gates themselves 16 s |
+| of which ESLint (type-aware) | about 5 s | 5 s |
+| of which Vitest (125 tests, 2 projects) | about 2 s | 4.5 s |
 | `pnpm e2e`: build, serve, one journey with 3 axe scans | about 3 s | `e2e`: 1 min 22 s job; 57 s installing Chromium and its system packages, 8 s the journey |
 | Stryker on two changed core files | about 7 s | `mutants`: PRs only; skipped when no source file changed |
-| Stryker on every source file | about 20 s | not run per PR |
-| After-edit hook / before-stop hook | 0.5 s / 4.5 s | — |
+| Stryker on every source file | about 40 s | `mutants-full`: weekly schedule, not per PR |
+| After-edit hook / before-stop hook | 2 s / 4.5 s | — |
 
 The easiest CI saving left is the browser install: running the `e2e` job in Playwright's container
 image (`mcr.microsoft.com/playwright`, pinned to the same version as `@playwright/test`) skips the
@@ -43,8 +43,8 @@ Runner-minutes include parallel jobs and are not wall time.
 | Kind | Examples | Assurance lost |
 |---|---|---|
 | Exact reuse | pnpm store cache keyed by the lockfile; Playwright browser cache keyed by its version; `tsc --incremental` in hooks; Stryker's incremental file | None, if cache keys are complete and the producer is trusted |
-| Scoped work | Stryker only on changed files; one browser, one journey | Some: a test elsewhere may cover the change; run the full mutation set on a schedule |
-| Stale incremental mutation results | Stryker's incremental file is not invalidated by dev-dependency, environment or snapshot changes, nor by test changes for static mutants | Run `pnpm mutants --force` on a schedule or after toolchain changes (see [testing.md](testing.md)) |
+| Scoped work | Stryker only on changed files; one browser, one journey | Some: a test elsewhere may cover the change; the weekly `mutants-full` job runs the full set |
+| Stale incremental mutation results | Stryker's incremental file is not invalidated by dev-dependency, environment or snapshot changes, nor by test changes for static mutants | The weekly `mutants-full` job runs `pnpm mutants --force`; run it by hand after toolchain changes (see [testing.md](testing.md)) |
 | Probabilistic omission | Predictive test selection; fewer property runs | Some; never in place of a required check |
 
 ## Never count these as merge evidence
