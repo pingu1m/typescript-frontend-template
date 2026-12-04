@@ -36,6 +36,14 @@ industry figures are self-reported or observational, so treat them as directiona
 - **Playwright visual comparisons:** https://playwright.dev/docs/test-snapshots · **Playwright MCP:**
   https://playwright.dev/docs/getting-started-mcp
 - **axe-core:** https://github.com/dequelabs/axe-core · **Lighthouse CI:** https://github.com/GoogleChrome/lighthouse-ci
+- **Automated accessibility coverage** (Deque, vendor data, about 2021, WCAG 2.0/2.1):
+  https://www.deque.com/automated-accessibility-coverage-report/ · **ACT rule, no keyboard trap:**
+  https://www.w3.org/WAI/standards-guidelines/act/rules/80af7b/
+- **AI-generated UI accessibility** (small studies, 2024-2025 models):
+  https://iris.polito.it/retrieve/handle/11583/3008330/983056 · https://mintviz.usv.ro/publications/2025.W4A.3.pdf
+- **Lighthouse variability** (median of 5 is twice as stable as one run):
+  https://github.com/GoogleChrome/lighthouse/blob/master/docs/variability.md · **Lab vs field Core Web Vitals:**
+  https://web.dev/articles/lab-and-field-data-differences
 - **Zod 4** (maintainer benchmarks: string parsing 14.7x faster than Zod 3): https://zod.dev/v4
   · Valibot, the alternative: https://valibot.dev/
 - **OpenAPI TypeScript** (types only, no runtime validation): https://openapi-ts.dev/
@@ -99,3 +107,36 @@ unverified follow-up searches). Mostly vendor documentation.
 - **OPA PR checks:** https://www.openpolicyagent.org/docs/cicd/pr-checks
 - **The Rust sibling,** with Kani proofs and a Lean model of the same ledger spec:
   https://github.com/pingu1m/rust-template
+
+## Frontend state and effects
+
+Research `ts-04-state-effects` (Dec 2026), two runs: 171 claims extracted, 50 verified by three
+votes each, 39 confirmed. The primary sources in the verified sets are the Next.js docs, the
+react.dev lint pages and the React team's compiler posts; library rankings are blog opinion. Compiler and Effect points were read directly from vendor
+docs by one reader, not vote-verified.
+
+- React Compiler 1.0 and memoization guidance: https://react.dev/blog/2025/10/07/react-compiler-1
+  · Meta's numbers (vendor): https://www.infoq.com/news/2025/12/react-compiler-meta
+- Effect cost, one anecdote (2024): https://dev.to/datner/the-effect-tax-3gn0
+- Agent `useEffect` fetch race, one anecdote (June 2026):
+  https://blog.logrocket.com/generating-the-feature-with-an-ai-coding-assistant/
+- Server state vs `use()`: https://nextjs.org/docs/app/guides/client-side-data-fetching
+- Hooks v7 rules: https://react.dev/reference/eslint-plugin-react-hooks and
+  https://react.dev/reference/eslint-plugin-react-hooks/lints/set-state-in-effect
+- Compiler and memoization: https://react.dev/learn/react-compiler/introduction and
+  https://react.dev/reference/react/useMemo
+- Effect Events: https://react.dev/reference/react/useEffectEvent
+- `useOptimistic` rules: https://react.dev/reference/react/useOptimistic
+- Effect library (vendor): https://effect.website/docs/error-management/retrying/ and
+  https://effect.website/docs/additional-resources/myths/
+- `useState` vs `useReducer`: https://kentcdodds.com/blog/should-i-usestate-or-usereducer
+- XState vs `useReducer` (vendor, 2021, single example):
+  https://stately.ai/blog/2021-07-28-usestate-vs-usereducer-vs-xstate-part-1-modals
+- **Refuted or unconfirmed:** that the agent-targeting claim for `set-state-in-effect` holds (1-2);
+  a fixed TanStack Query + `useActionState` split (1-2); a "Context first, Zustand at 5+ components"
+  rule (0-3); that a machine absorbs a new state more cleanly than a reducer (0-3, in both runs);
+  that Copilot commonly writes derived state as `useState` plus an Effect (0-3); that the compiler
+  lint rules replace `eslint-plugin-react-compiler` (0-3).
+- **Not found after two runs:** a study or issue data on which `useEffect` mistakes agents make
+  most; any size threshold or case study for XState over `useReducer`; Effect interop with TanStack
+  Query or Suspense; independent React Compiler performance numbers.

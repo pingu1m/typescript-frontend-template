@@ -7,7 +7,7 @@ files. The budget rules, caching and deferred-check machinery below apply as vol
 
 | Check | Local (Apple silicon) | CI job (ubuntu-latest) |
 |---|---:|---|
-| `pnpm gate`, all 11 gates | about 5 s | `gate`: 33 s job; the gates themselves 16 s |
+| `pnpm gate`, all 13 gates | about 5 s | `gate`: 33 s job; the gates themselves 16 s |
 | of which ESLint (type-aware) | about 2 s | 5 s |
 | of which Vitest (87 tests, 2 projects) | about 1 s | 4.5 s |
 | `pnpm e2e`: build, serve, one journey with 3 axe scans | about 3 s | `e2e`: 1 min 22 s job; 57 s installing Chromium and its system packages, 8 s the journey |

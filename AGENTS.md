@@ -64,6 +64,7 @@ Every PR says which one it is (the PR template asks):
   every spec has `replay-matches`.
 - Tidy: files at most 400 lines; suppressions give reasons; to-dos name an issue; constants have
   a doc; no change-history comments; no commented-out code; the guard config is still there.
+- Accessibility: `jsx-a11y` strict rules on `src/ui`; the journey has axe-core (any impact) and a keyboard-only dialog test. A gzip budget on the production build (`scripts/bundle-budget.ts`).
 - Dead code: knip (unused files, exports, dependencies). Spelling: typos.
 - Supply chain: pnpm only, exact versions, a one-day release-age cooldown, install scripts blocked
   (`pnpm-workspace.yaml`).
@@ -86,6 +87,13 @@ The why behind these rules: [docs/functional-patterns.md](docs/functional-patter
 - Test by role and accessible name. Assert outcomes, not that an element exists.
 - Small units: functions at most 70 lines, files at most 400.
 
+## Naming
+
+- Components PascalCase, hooks `useX`, handler props `onX`, booleans `isX`/`hasX`/`canX` (the gate
+  checks booleans). Non-component files are kebab-case; components are named after their file.
+- Unions of string literals, not `enum`. `type` for data shapes. No `I` or `T` prefixes.
+- No `Manager`, `Helper`, `Util`, `Data`. Details and evidence: [docs/code-quality.md](docs/code-quality.md).
+
 ## Comments
 
 - No comment by default. A comment is for the local, non-obvious reason the code can't express.
@@ -94,6 +102,7 @@ The why behind these rules: [docs/functional-patterns.md](docs/functional-patter
 - Exported functions in `src/domain` and `src/app` get a short `/** */` when the name doesn't say
   it all: errors returned, invariants, units.
 - Never keep two values in sync with a comment ("same as X"); give the value one home and import it.
+- `/** */` is for users of the code; `//` is for implementation notes. No `{type}` in JSDoc.
 - Never leave commented-out code; git keeps the history. `pnpm tidy` checks this.
 
 ## Owner-approved zones
