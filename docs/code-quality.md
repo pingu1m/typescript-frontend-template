@@ -159,21 +159,42 @@ documented as errors, but how often they misfire is unknown.
 
 ## Agent smells
 
-These are what agents add most often. The first four are caught mechanically; the rest are review
-items.
+What agents add most often, and which check sees it. **Evidence is thin**: the one measured TypeScript
+result is that agents added `any` about 9 times as often as humans (545 agent vs 269 human PRs, one
+preprint, arXiv 2602.17955; Cursor and Codex worst, Copilot net-removed it). Duplication and churn
+studies are Python-only or measure no TS or React smell. The React smells below are documented only as
+anecdotes. **No study shows that any gate here reduces agent defects**; the gates are aimed at the
+debt agents are known to add. Full run: `research/2026-12-02-ts-09-agent-smells` in the docs stack.
 
-| Smell | Why it hurts | Caught by |
-|---|---|---|
-| Commented-out code | AI tools copy defective commented-out code into new code (FSE 2026, "Comment Traps") | tidy |
-| Comments that narrate the change ("added", "now uses", "previously") | history rots; it belongs in the commit | tidy (openings), review |
-| Unexplained suppressions, `as` casts | silence a check instead of fixing the cause | lint + tidy |
-| Dead exports, files and dependencies | grow the surface agents read and imitate | knip |
-| Duplication | the same rule in two places drifts apart; cloned lines rose sharply as assistants spread | review; see [Duplication](#duplication) |
-| Tautological tests | a test that recomputes the expected value with the code's own logic proves nothing | review; tests assert outcomes written from the spec (`spec-table.test.ts` reads the table, not the code) |
-| Docs that narrate the design journey ("first we tried X, then…") | readers need the end state | review |
-| Weasel-word names (`Manager`, `Helper`, `Data`) | say nothing about the job | review |
-| Over-broad props and options objects "for flexibility" | untested combinations | review; `exactOptionalPropertyTypes` makes each one explicit |
-| "Verified in the browser" in a PR description | not evidence | only the journey's result counts |
+| Smell | Why it hurts | Caught by | Lint misses it? |
+|---|---|---|---|
+| `any`, unsafe casts, non-null `!` | the measured one; silences the type checker | `strictTypeChecked`, `consistent-type-assertions: never` | no |
+| Commented-out code | AI tools copy defective commented-out code into new code (FSE 2026, "Comment Traps") | tidy | no |
+| Comments that narrate the change ("added", "now uses", "previously") | history rots; it belongs in the commit | tidy (openings), review | partly |
+| Unexplained suppressions | silence a check instead of fixing the cause | lint + tidy | no |
+| Dead exports, files and dependencies | grow the surface agents read and imitate | knip | yes (per-file lint cannot see it) |
+| Dead code inside a function | clutter | `noUnusedLocals`, `noUnusedParameters` | no |
+| Derived state mirrored by an Effect | extra renders, drift | react-hooks `set-state-in-effect` (narrow: exempts some patterns) | partly |
+| Fetch in an Effect with no cleanup | a slow old response overwrites a new one | nothing in the gate; fetch through the store, not in an Effect; review | **yes** |
+| No loading, error or empty state | the screen shows a blank or wrong thing | nothing static; a test or journey must render each state | **yes** |
+| Duplicated components and rules | the same rule in two places drifts apart; cloned lines rose as assistants spread (vendor data) | review; see [Duplication](#duplication) | **yes** |
+| Over-broad props and options objects "for flexibility" | untested combinations | `exactOptionalPropertyTypes` makes each one explicit; review | **yes** |
+| Accessibility gaps | not verified for agents; axe finds a subset only | axe in `pnpm e2e`; role and name queries in tests | **yes** |
+| Tautological or weak tests | a test that recomputes the expected value with the code's own logic proves nothing; coverage cannot see it | Stryker on `src/domain`; tests assert outcomes written from the spec (`spec-table.test.ts` reads the table, not the code) | **yes** |
+| Docs that narrate the design journey ("first we tried X, then…") | readers need the end state | review | **yes** |
+| Weasel-word names (`Manager`, `Helper`, `Data`) | say nothing about the job | review | **yes** |
+| "Verified in the browser" in a PR description | not evidence | only the journey's result counts | n/a |
+
+**What lint cannot see** needs a different check: whole-project dead code and dependencies (knip),
+test strength (Stryker, with project-wide feedback; per-test feedback did not help in the one
+unreviewed thesis found), runtime states and accessibility (journey tests with axe), spec drift (the
+spec-evidence gate). Stryker's mutation score is a stronger signal than line coverage in that thesis
+(20 npm libraries, one model); it is not peer reviewed.
+
+**Opinion, not evidence:** that these particular gates reduce agent defects; the exact smell list
+(only `any` is measured); and rule files. The one controlled test of a rules file (Claude Code,
+58 SWE-bench tasks) found gains that were not significant, and it measured task success, not quality.
+Keep AGENTS.md short and put the rule in a gate whenever a gate can hold it.
 
 ## Duplication
 
