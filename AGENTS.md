@@ -64,6 +64,7 @@ Every PR says which one it is (the PR template asks):
   every spec has `replay-matches`.
 - Tidy: files at most 400 lines; suppressions give reasons; to-dos name an issue; constants have
   a doc; no change-history comments; no commented-out code; the guard config is still there.
+- Accessibility: `jsx-a11y` strict rules on `src/ui`; the journey has axe-core (any impact) and a keyboard-only dialog test. A gzip budget on the production build (`scripts/bundle-budget.ts`).
 - Dead code: knip (unused files, exports, dependencies). Spelling: typos.
 - Supply chain: pnpm only, exact versions, a one-day release-age cooldown, install scripts blocked
   (`pnpm-workspace.yaml`).

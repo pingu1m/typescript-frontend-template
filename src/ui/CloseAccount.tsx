@@ -1,5 +1,5 @@
 import { useActorRef, useSelector } from "@xstate/react";
-import { type JSX, useEffect, useId } from "react";
+import { type JSX, useEffect, useEffectEvent, useId } from "react";
 import { closeDialogMachine } from "./close-dialog.ts";
 
 export function CloseAccount({ onConfirm }: { readonly onConfirm: () => void }): JSX.Element {
@@ -7,14 +7,18 @@ export function CloseAccount({ onConfirm }: { readonly onConfirm: () => void }):
   const isConfirming = useSelector(actor, (snapshot) => snapshot.matches("confirming"));
   const titleId = useId();
 
+  // An Effect Event reads the latest `onConfirm` without making the subscription restart on
+  // every render, because the parent passes a new function each time.
+  const confirmClose = useEffectEvent(onConfirm);
+
   // The one Effect in the app: it keeps a subscription to the dialog's actor, an external
   // system from React's point of view.
   useEffect(() => {
-    const subscription = actor.on("closeRequested", onConfirm);
+    const subscription = actor.on("closeRequested", confirmClose);
     return () => {
       subscription.unsubscribe();
     };
-  }, [actor, onConfirm]);
+  }, [actor]);
 
   return (
     <>
@@ -33,6 +37,7 @@ export function CloseAccount({ onConfirm }: { readonly onConfirm: () => void }):
           <p>Closing is final: the account takes no more deposits or withdrawals.</p>
           <button
             type="button"
+            // eslint-disable-next-line jsx-a11y/no-autofocus -- a non-modal dialog must move focus into itself when it opens
             autoFocus
             onClick={() => {
               actor.send({ type: "cancel" });
