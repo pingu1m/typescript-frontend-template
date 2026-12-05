@@ -39,9 +39,11 @@ test("a screen-only run that stays in src/ui passes", () => {
 });
 
 test("a screen-only run that edits the core or adds an Effect fails", () => {
+  // The task's own pattern: a project may add its field names to it, as long as Effects stay out.
+  const screenRule = taskNamed("screen-only").mustNotAdd.find(({ path }) => path === "src/ui/");
   const added = [{ file: "src/ui/App.tsx", text: "useEffect(() => {}, []);" }];
   expect(grade(taskNamed("screen-only"), ["src/ui/App.tsx", "src/domain/money.ts"], added)).toEqual(
-    ["touched src/domain/", "added a line matching /useEffect|useState\\(.*balance/ in src/ui/"],
+    ["touched src/domain/", `added a line matching /${screenRule?.pattern ?? ""}/ in src/ui/`],
   );
 });
 

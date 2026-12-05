@@ -1,7 +1,8 @@
 /**
- * Every invariant in `specs/` must name evidence that exists, and only its own.
+ * Every row of an evidence table in `specs/` must name evidence that exists, and only its own.
  *
- * In each spec package, a table whose header has an `Evidence` column lists invariants. Every row
+ * In each spec package, a table whose header has an `Evidence` column lists invariants or
+ * requirements; messages call either a "row". Every row
  * names at least one piece of evidence in backticks: a test title (which must exist as
  * `test("title", ...)` in a test file) or a path (which must exist in the repository). Every spec
  * must also contain a `replay-matches` invariant, because every domain here is event-sourced.
@@ -79,7 +80,7 @@ function testTitles(root: string): ReadonlyMap<string, number> {
   return titles;
 }
 
-/** The `[invariant id, evidence cell]` pairs from tables that have an `Evidence` column. */
+/** The `[row id, evidence cell]` pairs from tables that have an `Evidence` column. */
 export function evidenceRows(markdown: string): [string, string][] {
   const rows: [string, string][] = [];
   let column: number | undefined;
@@ -205,9 +206,9 @@ function checkPackage(
   }
   for (const [id, cell] of rows) {
     const names = backticked(cell);
-    if (names.length === 0) problems.push(`${shown}: invariant \`${id}\` names no evidence`);
+    if (names.length === 0) problems.push(`${shown}: row \`${id}\` names no evidence`);
     for (const name of names) {
-      const at = `${shown}: invariant \`${id}\` cites \`${name}\``;
+      const at = `${shown}: row \`${id}\` cites \`${name}\``;
       const verdict = judge(context, shown, name);
       if (verdict.kind === "missing") missing.push(at);
       if (verdict.kind === "problem") problems.push(`${at}, ${verdict.why}`);

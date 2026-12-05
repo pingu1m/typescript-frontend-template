@@ -70,7 +70,11 @@ test("changing or deleting a corpus file fails", () => {
   ]);
   const deleted = repository();
   rmSync(join(deleted, CORPUS, "0001.json"));
-  expect(appendOnlyProblems(deleted)).toHaveLength(1);
+  expect(appendOnlyProblems(deleted)).toEqual([
+    `${CORPUS}/0001.json: append-only; add a new file instead of deleting this one. ` +
+      "Replacing the template's example? The owner lists the file in " +
+      ".github/append-only-bootstrap.txt (docs/repository-setup.md#starting-a-new-project)",
+  ]);
 });
 
 test("changing a recorded expected state fails", () => {
