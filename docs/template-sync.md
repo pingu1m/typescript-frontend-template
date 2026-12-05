@@ -20,11 +20,15 @@ so this repository stays a runnable, gated project. Two questions:
 | `project_name` | `typescript-frontend-template` | `name` in `package.json` (*package.json.jinja*) and the README title (`README.md.jinja`); lowercase, no spaces |
 | `owner` | `pingu1m` | every line of *.github/CODEOWNERS.jinja* and the README |
 
-Copier writes each rendered twin in place of its plain file and leaves out `copier.yml`, so in a
-project made from the template the twins don't exist and `scripts/template-files.test.ts` skips
-itself. In the template, that test keeps each pair honest:
+Copier writes each rendered twin in place of its plain file and leaves out `copier.yml` and the
+*generated-project* workflow (it tests the template; in a project it would generate nothing and
+still bill a runner on every push), so in a project made from the template the twins don't exist
+and `scripts/template-files.test.ts` skips itself. In the template, that test keeps each pair
+honest:
 
-- *.github/CODEOWNERS.jinja* renders, with the defaults, to the plain file.
+- *.github/CODEOWNERS.jinja* renders, with the defaults, to the plain file minus its last block,
+  which owns the template-only files (`copier.yml`, the `.jinja` twins); the project's CODEOWNERS
+  lists no file the project lacks, and Copier's `_exclude` keeps the workflow out.
 - *package.json.jinja* includes the plain `package.json` and only replaces the `name`, so Renovate
   edits one file and the twin can't fall behind.
 - `README.md.jinja` is the project's own README (name, layout, commands, owner), not the template's
@@ -49,9 +53,9 @@ uvx --from 'copier==9.19.1' copier copy --vcs-ref HEAD git@github.com:pingu1m/ty
 - Generate from the repository URL, never from a local clone's path: Copier records the source in
   `.copier-answers.yml` (`_src_path`), and every later `copier update` would look for that folder.
 
-CI's `generated-project` workflow generates a project from each commit on `main` (and each PR that
-touches `copier.yml`, a `.jinja` file, `docs/` or `scripts/`) and runs its gate, so a template
-change that breaks new projects shows up before the next project is made.
+CI's `generated-project` workflow (template only) generates a project from each commit on `main`
+(and each PR that touches `copier.yml`, a `.jinja` file, `docs/` or `scripts/`) and runs its gate,
+so a template change that breaks new projects shows up before the next project is made.
 
 Commit the generated `.copier-answers.yml`; never edit it by hand (official: Copier docs). Then
 create the GitHub repository (`gh repo create <owner>/my-project --private --source my-project
