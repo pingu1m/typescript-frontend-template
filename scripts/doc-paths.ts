@@ -3,7 +3,8 @@
  * nothing. A token counts as a path when it has a `/`, no spaces and no pattern characters, sits
  * outside a code block, and its first segment is a folder in the repository. The docs are
  * `README.md`, `ARCHITECTURE.md`, `AGENTS.md`, `docs/` (ADRs included), `plans/` and every
- * `README.md` under `contracts/`.
+ * `README.md` under `contracts/`. A plan under `plans/done/` is a record of finished work and is
+ * not checked: a later PR that removes a path it names moves the plan there instead of editing it.
  *
  * The example domain is the one exception. The template's own manual (`AGENTS.md` and `docs/`,
  * which `copier update` keeps in sync) shows the example's files by name; a project that replaced
@@ -45,6 +46,9 @@ export function docPaths(text: string): string[] {
 
 /** Folders whose Markdown files are checked, every level down. */
 const DOC_DIRS = ["docs", "plans"];
+
+/** Where finished plans go; they record what was done, so the paths they name may be gone. */
+const DONE_PLANS = join("plans", "done");
 
 /** Root pages that are checked. */
 const ROOT_DOCS = ["README.md", "ARCHITECTURE.md", "AGENTS.md"];
@@ -108,7 +112,9 @@ function replacedExample(root: string): (relative: string) => boolean {
 export function checkDocPaths(root: string): string[] {
   const docs = [
     ...ROOT_DOCS.map((name) => join(root, name)).filter((path) => existsSync(path)),
-    ...DOC_DIRS.flatMap((dir) => listFiles(join(root, dir), (name) => name.endsWith(".md"))),
+    ...DOC_DIRS.flatMap((dir) => listFiles(join(root, dir), (name) => name.endsWith(".md"))).filter(
+      (doc) => !relativePath(root, doc).startsWith(`${DONE_PLANS}/`),
+    ),
     ...listFiles(join(root, CONTRACTS), (name) => name === "README.md"),
   ];
   const isReplacedExample = replacedExample(root);

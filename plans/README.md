@@ -18,7 +18,9 @@ one-line change needs none; a heavy or wrong plan does worse than no plan.
 - A Decision-log entry that matches an ADR trigger (see
   [spec-governance.md](../docs/spec-governance.md#architecture-decision-records)) becomes an ADR.
 - Every backticked repository path in a plan must exist; `pnpm tidy` checks it, as it does for
-  `docs/`.
+  `docs/`. A merged plan is a record of what was done: when a later PR removes a path one names,
+  that PR moves the plan into a `done/` folder here (create it then), which the check skips,
+  instead of editing it.
 
 ## Tier
 

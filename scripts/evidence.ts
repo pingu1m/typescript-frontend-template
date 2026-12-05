@@ -47,6 +47,8 @@ const POLICY_PATHS = [
   ".github",
   "renovate.json",
   "osv-scanner.toml",
+  ".gitleaks.toml",
+  ".gitleaksignore",
   ".node-version",
   ".npmrc",
   "pnpm-workspace.yaml",

@@ -101,7 +101,7 @@ Permissions:
   edits to `specs/`, `contracts/`, `e2e/`, the close workflow's model, `package.json`, `scripts/`,
   the Vite, Playwright and Stryker configs, and the agent and supply-chain config (`AGENTS.md`,
   `CLAUDE.md`, `.claude/`, `.mcp.json`, other agents' and editors' folders, `renovate.json`,
-  `osv-scanner.toml`, `.node-version`, `.npmrc`).
+  `osv-scanner.toml`, `.gitleaks.toml`, `.gitleaksignore`, `.node-version`, `.npmrc`).
 - **deny:** publishing, `npm install`, force-push, `reset --hard`, `git add -A`/`.`, `--no-verify`,
   merging PRs, repository settings and rulesets, reading `.env*`, and edits to `.github/`,
   `eslint.config.js`, `tsconfig*.json`, `.dependency-cruiser.cjs`, `pnpm-workspace.yaml`,

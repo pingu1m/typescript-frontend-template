@@ -66,7 +66,7 @@ function isConflict(result: Result<unknown, HandleError>): boolean {
 
 /**
  * A fresh idempotency key: 64 random bits written in decimal, the id the backends' HTTP contract
- * takes (`src/api/http-store.ts` refuses any other), so a screen works over either service. The
+ * takes (the HTTP adapter refuses any other), so a screen works over either service. The
  * shell owns randomness so the core never reads it.
  */
 export function newCommandId(): CommandId {

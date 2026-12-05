@@ -253,6 +253,23 @@ The `api-contract` gate (`scripts/api-types.ts`) hashes every `*.lock.json` unde
 against the copy beside it (named like the lock's `path`), the way it hashes the OpenAPI copy, so an
 edited scenario copy fails with the commit to copy from again.
 
+**Has the backend moved on?** The gate checks each copy against its lock, never the lock against the
+backend, so a backend spec change merged after your copy goes unnoticed (in a test drive, 25
+minutes after the copy). The gate stays offline on purpose. Run this by hand before a spec PR or a
+release; it prints every file under `contracts/` or `specs/` that changed on the backend's `main`
+since the commit each lock names, and prints nothing when the copies are current:
+
+```bash
+for lock in $(git ls-files 'contracts/*.lock.json'); do
+  node -p "const l = require('./$lock'); l.source + ' ' + l.commit"
+done | sort -u | while read -r src commit; do
+  gh api "repos/$src/compare/$commit...main" --jq ".files[].filename
+    | select(startswith(\"contracts/\") or startswith(\"specs/\")) | \"$src: \" + ."
+done
+```
+
+A line means: read the backend's change, then copy again with the loop above.
+
 ## Two certificates
 
 1. **The spec matches the approved intent** (a human's approval, or equivalence to a trusted

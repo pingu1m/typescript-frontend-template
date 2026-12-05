@@ -137,7 +137,8 @@ deleted. It lives under `.github/`, so CODEOWNERS routes it to the owner and age
 git ls-files contracts/events/ledger > .github/append-only-bootstrap.txt
 ```
 
-Delete the file once the example is gone.
+Delete the file once the example is gone. A merged plan that names it moves into a `done/` folder
+in `plans/` rather than being edited ([plans/README.md](../plans/README.md)).
 
 | What | Where | What to do |
 |---|---|---|
@@ -156,6 +157,9 @@ Delete the file once the example is gone.
 | The skill and its eval | `.claude/skills/decider-core/SKILL.md`, `evals/decider-core/tasks.json`, `evals/README.md` | Point the examples and prompts at your domain. `scripts/skill-eval.test.ts` (template-owned) needs the task ids `screen-only` and `new-domain`, and the screen-only task's `src/ui/` pattern must still match `useEffect`; replace the ledger's `balance` in that pattern with your own derived field, and rename other tasks in `evals/README.md` too |
 | Protected paths | `.claude/settings.json`, `.github/CODEOWNERS` | They name the example's files (`codec.ts`, `close-dialog.ts`, the reference tests); add your equivalents. In `.claude/settings.json` keep the example's entries too: `AGENTS.md` (template-owned) still lists them, and `scripts/agent-settings.test.ts` requires every listed path there; an entry for a file that no longer exists weakens nothing |
 | Descriptions | `README.md`, `ARCHITECTURE.md`, `index.html`, `ops/slo.yaml` | The README's purpose line, the codemap, the page title, the SLO file's service name and spec. Copier already set the package name |
+
+**After deleting a file, search for its path** (`git grep -n` with the path): the doc-path check
+reads the docs, not comments in `src/`, and a doc comment naming a deleted file reads as true.
 
 **What you don't edit:** the manual in `AGENTS.md` and `docs/` is template-owned and arrives with
 `copier update`. It shows the example's files by name; once `specs/ledger.md` is gone, the doc-path

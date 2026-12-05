@@ -124,7 +124,8 @@ weakens a tool or gate. Only a human accepts it.
   dependency's licence is on the allow-list (`scripts/licenses.ts`).
 - Docs and settings: every backticked repository path in `README.md`, `ARCHITECTURE.md`,
   `AGENTS.md`, `docs/`, `plans/` and the `contracts/` READMEs exists (tidy; once the example spec is
-  gone, `AGENTS.md` and `docs/` may still name the example's files);
+  gone, `AGENTS.md` and `docs/` may still name the example's files; finished plans moved to
+  a `done/` folder in `plans/` are not checked);
   every path in the two zone lists below is in `.claude/settings.json` for both `Edit` and `Write`
   (`scripts/agent-settings.test.ts`); every workflow action is pinned to a commit
   (`scripts/workflows.test.ts`).
@@ -205,8 +206,8 @@ How merged work is judged: [docs/delivery-metrics.md](docs/delivery-metrics.md).
   `contracts/events/` (append-only), `copier.yml`, `README.md.jinja`, `package.json.jinja`. Edits
   ask the owner first.
 - Dependencies and tooling: `package.json`, `public/_headers`, `scripts/`, `vite.config.ts`, `playwright.config.ts`,
-  `stryker.config.json`, `renovate.json`, `osv-scanner.toml`, `.node-version`, `.npmrc`. Edits
-  ask the owner first.
+  `stryker.config.json`, `renovate.json`, `osv-scanner.toml`, `.node-version`, `.npmrc`, and the
+  secret scan's exceptions `.gitleaks.toml` and `.gitleaksignore`. Edits ask the owner first.
 - Agent config (a hook or MCP entry here runs code next session): `AGENTS.md`, `CLAUDE.md`,
   `.claude/`, `.mcp.json`, `.codex/`, `.gemini/`, `.cursor/`, `.vscode/`. Edits ask the owner first.
 

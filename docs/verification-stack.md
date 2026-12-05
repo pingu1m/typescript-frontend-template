@@ -71,7 +71,8 @@ dirty flag, Node, pnpm and TypeScript versions, the `pnpm-lock.yaml` id, the git
 `src/domain/properties.test.ts`), `scripts/`, `eslint.config.js`, `.dependency-cruiser.cjs`, the
 four `tsconfig` files, the Vite, Playwright and Stryker configs, every
 [lane-D path](trusted-merge.md#lane-d-paths) (agent config, `.github/`, `renovate.json`,
-`osv-scanner.toml`, `.node-version`, `pnpm-workspace.yaml`, `package.json`; a missing one records an
+`osv-scanner.toml`, `.gitleaks.toml`, `.gitleaksignore`, `.node-version`, `pnpm-workspace.yaml`,
+`package.json`; a missing one records an
 empty id), and the result and time of every
 gate in `pnpm gate`. The browser journey and mutation testing are separate CI jobs, so a last
 `evidence` job (`node scripts/gate.ts bundle`) writes `target/evidence/bundle.json`
