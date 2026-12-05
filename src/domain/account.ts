@@ -55,6 +55,7 @@ export function decideStatus(status: Status, command: Command): Result<LedgerEve
       return decideOpen(status.balance, command);
     case "closed":
       return err({ code: "account-closed" });
+    // Stryker disable next-line ConditionalExpression,BlockStatement: unreachable while the types hold; the compiler proves the switch exhaustive and tests can't pass an off-type value without an `as` assertion
     default: {
       const unhandled: never = status;
       return unhandled;
@@ -85,6 +86,7 @@ function decideOpen(balance: Amount, command: Command): Result<LedgerEvent, Doma
       return isZero(balance)
         ? ok({ kind: "closed", commandId })
         : err({ code: "non-zero-balance", balance });
+    // Stryker disable next-line ConditionalExpression,BlockStatement: unreachable while the types hold; the compiler proves the switch exhaustive and tests can't pass an off-type value without an `as` assertion
     default: {
       const unhandled: never = command;
       return unhandled;
@@ -115,6 +117,7 @@ export function evolveStatus(status: Status, event: LedgerEvent): Status | undef
       return evolveOpen(status.balance, event);
     case "closed":
       return undefined;
+    // Stryker disable next-line ConditionalExpression,BlockStatement: unreachable while the types hold; the compiler proves the switch exhaustive and tests can't pass an off-type value without an `as` assertion
     default: {
       const unhandled: never = status;
       return unhandled;
@@ -132,6 +135,7 @@ function evolveOpen(balance: Amount, event: LedgerEvent): Status | undefined {
       return openWith(checkedSub(balance, event.amount));
     case "closed":
       return isZero(balance) ? { kind: "closed" } : undefined;
+    // Stryker disable next-line ConditionalExpression,BlockStatement: unreachable while the types hold; the compiler proves the switch exhaustive and tests can't pass an off-type value without an `as` assertion
     default: {
       const unhandled: never = event;
       return unhandled;

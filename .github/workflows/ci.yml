@@ -7,6 +7,7 @@ on:
     branches: [main]
   schedule:
     - cron: "23 5 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -19,7 +20,7 @@ jobs:
   # Every gate, plus the evidence file bound to the exact commit (merge-queue candidate included).
   # This is the job branch protection should require.
   gate:
-    if: github.event_name != 'schedule'
+    if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -63,7 +64,7 @@ jobs:
 
   # The one browser journey against the production build, with axe-core checks. Chromium only.
   e2e:
-    if: github.event_name != 'schedule'
+    if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -108,8 +109,8 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          files=$(git diff --name-only --diff-filter=AM "origin/${BASE_REF}...HEAD" -- 'src/domain/*.ts' 'src/app/*.ts' 'src/ui/*.ts' 'src/ui/*.tsx' \
-            | grep -vE '\.test\.tsx?$|test-setup\.ts$' | paste -sd, -)
+          files=$(git diff --name-only --diff-filter=AM "origin/${BASE_REF}...HEAD" -- 'src/domain/*.ts' 'src/app/*.ts' 'src/ui/*.ts' 'src/ui/*.tsx' 'src/api/*.ts' \
+            | grep -vE '\.test\.tsx?$|test-setup\.ts$|\.d\.ts$' | paste -sd, -)
           echo "files=$files" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.changed.outputs.files != ''
@@ -131,7 +132,7 @@ jobs:
   # One evidence bundle per commit: the gate's evidence plus every other job's result, signed. It
   # is not a required check; branch protection keeps requiring `gate` and `e2e` by name.
   evidence:
-    if: always() && github.event_name != 'schedule'
+    if: always() && github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
     needs: [gate, e2e, mutants]
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -171,9 +172,10 @@ jobs:
           subject-path: target/evidence/bundle.json
 
   # Every mutant, ignoring the incremental file: the per-PR run reuses results that dev-dependency,
-  # environment and snapshot changes don't invalidate. Weekly, off the PR path.
+  # environment and snapshot changes don't invalidate. Off the PR path: after every merge to main,
+  # weekly, and by hand (workflow_dispatch).
   mutants-full:
-    if: github.event_name == 'schedule'
+    if: github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

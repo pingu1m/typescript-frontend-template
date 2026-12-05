@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { type Command, type LedgerEvent, type Request } from "../domain/index.ts";
 import { handle, newCommandId, submit } from "./handle.ts";
 import { STORAGE_KEY, createEventStore, memoryStorage } from "./store.ts";
@@ -95,4 +95,38 @@ test("submit gives up after three conflicts in a row", () => {
 test("fresh command ids are valid and distinct", () => {
   const ids = new Set(Array.from({ length: 100 }, newCommandId));
   expect(ids.size).toBe(100);
+});
+
+test.each([
+  ["a store failure that is not a conflict", "not json", { kind: "store" }],
+  [
+    "a corrupt history",
+    '{"version":1,"events":[{"kind":"closed","commandId":"a"}]}',
+    { kind: "corrupt" },
+  ],
+  ["a rejection", null, { kind: "rejected" }],
+])("submit retries only conflicts: %s is tried once", (_why, saved, failure) => {
+  const storage = memoryStorage();
+  if (saved !== null) storage.setItem(STORAGE_KEY, saved);
+  const base = createEventStore(storage);
+  let loads = 0;
+  const counting = {
+    ...base,
+    load: () => {
+      loads += 1;
+      return base.load();
+    },
+  };
+  const result = submit(counting, command("1", { kind: "withdraw", amount: units(1) }));
+  expect(result.ok || result.error).toMatchObject(failure);
+  expect(loads).toBe(1);
+});
+
+test("a malformed random id fails loudly instead of becoming a command id", () => {
+  const randomUUID = vi.spyOn(crypto, "randomUUID").mockReturnValue("a-b-c-d-e f");
+  try {
+    expect(newCommandId).toThrow("crypto.randomUUID returned a malformed id");
+  } finally {
+    randomUUID.mockRestore();
+  }
 });

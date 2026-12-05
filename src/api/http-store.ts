@@ -55,7 +55,7 @@ const SERVER_FAILURES: readonly FailureCode[] = [
 const amountSchema = z.bigint().transform((value, context): Amount => {
   const parsed = amount(value);
   if (parsed === undefined) {
-    context.addIssue({ code: "custom", message: "an amount from 0 to 2^64 - 1" });
+    context.addIssue("an amount from 0 to 2^64 - 1");
     return z.NEVER;
   }
   return parsed;
@@ -92,12 +92,12 @@ function commandBody(command: Command): CommandBody | undefined {
   const id = BigInt(command.id);
   if (id > UNSIGNED_64_MAX) return undefined;
   switch (command.kind) {
-    case "open":
-    case "close":
-      return { id, command: command.kind };
     case "deposit":
     case "withdraw":
       return { id, command: command.kind, amount: command.amount };
+    case "open":
+    case "close":
+      return { id, command: command.kind };
   }
 }
 
@@ -154,7 +154,7 @@ export type HttpStoreOptions = {
 export function createHttpStore(options: HttpStoreOptions): LedgerService {
   const client = createClient<paths>({
     baseUrl: options.baseUrl,
-    ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
+    fetch: options.fetch ?? ((request) => fetch(request)),
   });
   const path = { account_id: options.accountId };
 

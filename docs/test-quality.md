@@ -13,7 +13,7 @@ claims are vendor documentation: they show what a tool does, not that it is the 
 | Does the screen send the right command and show replayed state? | Testing Library (`src/ui/*.test.tsx`) | Vitest `ui`, jsdom |
 | Does the workflow model match the screen? | XState generated paths (`CloseAccount.test.tsx`) | Vitest `ui` |
 | Does a user journey work in a real browser, accessibly? | Playwright + axe (`e2e/`) | CI `e2e` |
-| Do the tests notice broken code? | Stryker on changed files; every file weekly | CI `mutants`, `mutants-full` |
+| Do the tests notice broken code? | Stryker on changed files; every file after each merge and weekly | CI `mutants`, `mutants-full` |
 
 ## DOM environment: jsdom now, real browser when needed
 
@@ -70,8 +70,10 @@ assertions that wait (`await expect(locator).toBeVisible()`), never
   still writes a full report (**verified**). One example reused 94% of results; no timing was given.
 - It does **not** notice changes to dev dependencies, environment variables, snapshots or other
   files outside the mutated and test files, nor test changes for static mutants (**verified**). So a
-  cached result can be stale: CI's weekly `mutants-full` job runs `pnpm mutants --force`; run it
-  by hand after changing the toolchain. The break threshold stays at 75%.
+  cached result can be stale: CI's `mutants-full` job runs `pnpm mutants --force` after each
+  merge and weekly; start it by hand (`workflow_dispatch`) after changing the toolchain. The break
+  threshold is 100%: a mutant that can't be killed gets a `// Stryker disable next-line
+  <mutator>: <reason>` comment, never a lower threshold.
 - Equivalent mutants (changes that don't alter behavior) can't be killed. No verified rate for
   TypeScript; treat a survivor as "read it", not "write a test" (**opinion**).
 - The TypeScript checker groups mutants since Stryker 6.4, up to 50% faster with 99.1% accuracy on

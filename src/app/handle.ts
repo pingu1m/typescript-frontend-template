@@ -58,7 +58,10 @@ export function submit(
 }
 
 function isConflict(result: Result<unknown, HandleError>): boolean {
-  return !result.ok && result.error.kind === "store" && result.error.error.code === "conflict";
+  if (result.ok) return false;
+  // Stryker disable next-line ConditionalExpression: only a store error carries the code "conflict" today, so dropping the kind check changes nothing until a rejection code of that name exists
+  if (result.error.kind !== "store") return false;
+  return result.error.error.code === "conflict";
 }
 
 /** A fresh idempotency key. The shell owns randomness so the core never reads it. */

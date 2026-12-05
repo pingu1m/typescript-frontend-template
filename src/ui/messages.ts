@@ -20,6 +20,7 @@ function rejectionMessage(error: DomainError): string {
       return "That deposit would make the balance too large.";
     case "non-zero-balance":
       return `Withdraw the remaining ${error.balance.toString()} before closing.`;
+    // Stryker disable next-line ConditionalExpression,BlockStatement: unreachable while the types hold; the compiler proves the switch exhaustive and tests can't pass an off-type value without an `as` assertion
     default: {
       const unhandled: never = error;
       return unhandled;
@@ -33,6 +34,7 @@ export function storeMessage(error: StoreError): string {
       return "Another tab changed the account at the same moment. Try again.";
     case "corrupt":
       return `The saved history can't be read, so nothing was changed (${error.reason}).`;
+    // Stryker disable next-line ConditionalExpression,BlockStatement: unreachable while the types hold; the compiler proves the switch exhaustive and tests can't pass an off-type value without an `as` assertion
     default: {
       const unhandled: never = error;
       return unhandled;
@@ -50,6 +52,7 @@ export function eventLabel(event: LedgerEvent): string {
       return `Withdrew ${event.amount.toString()}`;
     case "closed":
       return "Closed";
+    // Stryker disable next-line ConditionalExpression,BlockStatement: unreachable while the types hold; the compiler proves the switch exhaustive and tests can't pass an off-type value without an `as` assertion
     default: {
       const unhandled: never = event;
       return unhandled;
@@ -65,6 +68,7 @@ export function statusLabel(status: Status): string {
       return "Open";
     case "closed":
       return "Closed";
+    // Stryker disable next-line ConditionalExpression,BlockStatement: unreachable while the types hold; the compiler proves the switch exhaustive and tests can't pass an off-type value without an `as` assertion
     default: {
       const unhandled: never = status;
       return unhandled;
@@ -87,6 +91,7 @@ export function feedbackFor(result: Result<readonly LedgerEvent[], HandleError>)
       return { tone: "error", text: storeMessage(result.error.error) };
     case "corrupt":
       return { tone: "error", text: "The saved history is inconsistent, so nothing was changed." };
+    // Stryker disable next-line ConditionalExpression,BlockStatement: unreachable while the types hold; the compiler proves the switch exhaustive and tests can't pass an off-type value without an `as` assertion
     default: {
       const unhandled: never = result.error;
       return unhandled;

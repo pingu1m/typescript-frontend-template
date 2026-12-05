@@ -40,7 +40,7 @@ chosen set of boundary values.
 | Agent tries to stop (hook) | ESLint, `tsc` (two projects), Vitest | about 4.5 s |
 | End of a feature (developer or agent) | `pnpm gate`: all gates | about 10 s |
 | Push or PR (CI) | `gate` (all gates + evidence file), `e2e` (build + Playwright + axe), `mutants` (PRs, changed files) | see [ci-budget.md](ci-budget.md) |
-| Weekly (CI schedule) | `mutants-full`: Stryker on every source file with `--force` | about 40 s locally |
+| After each merge, weekly, by hand (CI) | `mutants-full`: Stryker on every source file with `--force` | about 40 s locally |
 | Merge | CODEOWNERS review on protected paths; required checks; merge queue | human |
 | After merge (build it, see [trusted-merge.md](trusted-merge.md)) | random audits, runtime monitors, rollout metrics | async |
 

@@ -13,12 +13,16 @@ export function CloseAccount({ onConfirm }: { readonly onConfirm: () => void }):
 
   // The one Effect in the app: it keeps a subscription to the dialog's actor, an external
   // system from React's point of view.
+  // Stryker disable ArrayDeclaration: `useActorRef` keeps one actor for the component's life, so `[]` and `[actor]` run the Effect the same times
   useEffect(() => {
     const subscription = actor.on("closeRequested", confirmClose);
+    // Stryker disable next-line BlockStatement: `useActorRef` stops the actor on unmount and on Strict Mode's remount, and stopping clears its listeners, so no test can see a missed unsubscribe
     return () => {
+      // Stryker disable next-line CallExpression: same as above, stopping the actor already drops this listener
       subscription.unsubscribe();
     };
   }, [actor]);
+  // Stryker restore ArrayDeclaration
 
   return (
     <>
