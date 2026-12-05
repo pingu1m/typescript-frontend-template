@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "events": [
+    { "kind": "opened", "commandId": "1" },
+    { "kind": "deposited", "commandId": "3", "amount": "100" },
+    { "kind": "withdrew", "commandId": "5", "amount": "30" },
+    { "kind": "withdrew", "commandId": "8", "amount": "70" },
+    { "kind": "closed", "commandId": "9" }
+  ]
+}

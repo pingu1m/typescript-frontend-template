@@ -15,3 +15,5 @@ a form the machine can check.
 | Contract | Spec | Checked by |
 |---|---|---|
 | `ledger/*.scenario` | `specs/ledger.md` | `src/domain/contracts.test.ts` |
+| `events/ledger/*/` (golden corpus, append-only) | `specs/ledger.md` (`replay-matches`) | `src/app/corpus.test.ts`, `scripts/append-only.ts` |
+| `api/ledger.openapi.json` (copied from `python-template`, with its lock) | the backend's HTTP API | `scripts/api-types.ts` (the `api-contract` gate), `src/api/http-store.test.ts` |

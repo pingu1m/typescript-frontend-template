@@ -1,0 +1,9 @@
+# Cache rules for hosts that read a `_headers` file (Cloudflare and Netlify static assets).
+# Built assets carry a content hash in their name, so they never change: cache them for a year.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+# The entry page and the build stamp must always be fresh, so a deploy is seen at once.
+/index.html
+  Cache-Control: no-cache
+/version.json
+  Cache-Control: no-cache

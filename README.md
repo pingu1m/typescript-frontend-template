@@ -117,5 +117,6 @@ decision record.
 ## Not included yet
 
 See [`docs/deeper-verification.md`](docs/deeper-verification.md): visual regression, Lighthouse CI,
-a generated OpenAPI client, Storybook and Vitest browser mode are described with the reason they
-are not wired yet.
+Storybook and Vitest browser mode are described with the reason they are not wired yet. The HTTP
+adapter (`src/api/`) is tested against an in-process stand-in, not a live backend, and the screens
+still use the browser store.

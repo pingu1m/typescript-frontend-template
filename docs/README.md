@@ -25,7 +25,8 @@ Every page says what is **in the template today** and what you **build or config
 | [agent-cost.md](agent-cost.md) | Token budgets, cost per merged PR, caps for headless runs, model routing |
 | [delivery-metrics.md](delivery-metrics.md) | Whether fast merging works: DORA's five metrics, revert and fix-forward rates, agent slices, how to collect them |
 | [release.md](release.md) | Versioning, the "last fully verified" watermark, flags, canary and rollback |
-| [persistence.md](persistence.md) | Event versioning and upcasters, the backend store, migrations, backups, personal data, the API contract |
+| [persistence.md](persistence.md) | Event versioning and upcasters, the golden corpus, the backend store, migrations, backups, personal data, the API contract |
+| [template-sync.md](template-sync.md) | Creating a project with Copier and pulling template updates monthly |
 | [operations.md](operations.md), [slo.md](slo.md), [postmortem-template.md](postmortem-template.md) | Telemetry, what pages, on-call context, SLOs and burn-rate alerts, postmortems |
 | [team.md](team.md) | Roles, who approves which path, review capacity, on-call, keeping your skills |
 | [upgrade-cadence.md](upgrade-cadence.md), [large-scale-change.md](large-scale-change.md) | Cooldowns and bumps; codemods, migrations and template updates |
@@ -42,14 +43,14 @@ the status names what runs and what doesn't. The three sibling templates carry t
 
 | # | Stage | Where | Status |
 |---|---|---|---|
-| 1a | Choosing a template | [README.md](../README.md#which-template) | Covered: which template; no shared API schema between a backend and the frontend yet |
-| 1b | Bootstrapping (rename, remove ledger, keep guardrails) | [repository-setup.md](repository-setup.md#starting-a-new-project), `decider-core` skill | Documented only: a checklist; no script or template-update tool ([large-scale-change.md](large-scale-change.md#template-updates)) |
+| 1a | Choosing a template | [README.md](../README.md#which-template) | Covered: which template; the OpenAPI file is copied from `python-template` with a lock ([persistence.md](persistence.md#the-api-contract)) |
+| 1b | Bootstrapping (rename, remove ledger, keep guardrails) | [repository-setup.md](repository-setup.md#starting-a-new-project), [template-sync.md](template-sync.md), `decider-core` skill | Covered: a checklist and `copier.yml` (project name and owner); no tagged template release yet |
 | 1c | Onboarding a human and an agent | [onboarding.md](onboarding.md), `AGENTS.md`, [team.md](team.md#keeping-your-skills) | Covered; no first-session agent prompt |
 | 2a | Spec format and governance | [spec-governance.md](spec-governance.md), `specs/`, `specs/_template.md`, `contracts/` | Covered; the spec-adequacy gate is documented only |
 | 2b | Request → spec → plan | [spec-governance.md](spec-governance.md#from-request-to-pr), `.github/ISSUE_TEMPLATE/`, [plans/README.md](../plans/README.md) | Covered: issue form, triage table, plan convention with a path check; the spec/core split check is not built yet |
 | 3a | ADRs | [spec-governance.md](spec-governance.md#architecture-decision-records), [adr/](adr/) | Covered: template, triggers, CODEOWNERS; the ADR shape and immutability checks are not built yet |
 | 3b | Domain modeling | [functional-patterns.md](functional-patterns.md), `decider-core` skill, [ARCHITECTURE.md](../ARCHITECTURE.md#where-non-event-sourced-code-goes) | Covered; UI workflows as XState models |
-| 3c | Event-sourcing evolution (versioning, upcasting, snapshots, projections) | [persistence.md](persistence.md#event-versioning-and-upcasters), [functional-patterns.md](functional-patterns.md#event-sourcing-pitfalls-reported-from-production) | Covered: a versioned stored history and a version-1 load test; the shared golden corpus is not built yet |
+| 3c | Event-sourcing evolution (versioning, upcasting, snapshots, projections) | [persistence.md](persistence.md#event-versioning-and-upcasters), [functional-patterns.md](functional-patterns.md#event-sourcing-pitfalls-reported-from-production) | Covered: a versioned stored history, a version-1 load test and an append-only golden corpus |
 | 4a | Agent rules, hooks, permissions, skills | `AGENTS.md`, [agent-setup.md](agent-setup.md), [../evals/README.md](../evals/README.md) | Covered; the skill eval runs by hand; `incident-rca` has no eval |
 | 4b | Parallel agents / worktrees | [agent-setup.md](agent-setup.md#parallel-agents) | Documented only: no overlap check |
 | 4c | Context management | `AGENTS.md` (Context), [agent-cost.md](agent-cost.md) | Documented only |
@@ -60,15 +61,15 @@ the status names what runs and what doesn't. The three sibling templates carry t
 | 8b | SBOM, signing, provenance | [release.md](release.md#packaging-provenance-sbom) | Covered: signed evidence (SLSA Build L2); no SBOM until pnpm 11 |
 | 8c | Secrets scanning | [security.md](security.md), [repository-setup.md](repository-setup.md#checklist-for-a-new-project) | Covered: gitleaks in CI; push protection is a repository setting |
 | 8d | Prompt injection / agent tool risk | [security.md](security.md) | Covered: threat model, lane-D agent config, hidden-character check, zizmor; the sandbox is set up per machine |
-| 9 | Release and deploy | [release.md](release.md) | Documented only: `vite build` runs; no versioning, watermark, flags or deploy target |
-| 10 | Persistence and data | [persistence.md](persistence.md) | Not built yet: browser storage only, no backend |
-| 11 | Observability and operations | [operations.md](operations.md), [slo.md](slo.md), [postmortem-template.md](postmortem-template.md), `incident-rca` skill | Documented only: no telemetry, alerts or replay check |
+| 9 | Release and deploy | [release.md](release.md) | Partly: the build serves `/version.json` with its commit and hashed, immutable assets (gate-checked); no watermark, flags or deploy target |
+| 10 | Persistence and data | [persistence.md](persistence.md) | Partly: browser storage is the default; an HTTP adapter typed from the backend's OpenAPI file is tested against an in-process stand-in; the screens don't use it yet |
+| 11 | Observability and operations | [operations.md](operations.md), [slo.md](slo.md), [postmortem-template.md](postmortem-template.md), `incident-rca` skill | Partly: a no-op telemetry port with Web Vitals and uncaught errors, SLOs in `ops/slo.yaml`; no collector, alerts or replay check |
 | 12a | CI time and compute cost | [ci-budget.md](ci-budget.md) | Covered |
-| 12b | Runtime performance | `scripts/bundle-budget.ts`, [slo.md](slo.md#frontend-runtime-targets) | Covered: a gzip bundle budget; Web Vitals targets documented only |
+| 12b | Runtime performance | `scripts/bundle-budget.ts`, [slo.md](slo.md#frontend-runtime-targets) | Covered: a gzip bundle budget; Web Vitals are reported through the telemetry port, targets in `ops/slo.yaml`, nothing collects them yet |
 | 12c | Agent token cost | [agent-cost.md](agent-cost.md) | Documented only: nothing collects cost |
 | 13 | Documentation upkeep | `scripts/doc-paths.ts`, `scripts/agent-settings.test.ts`, `AGENTS.md` ("the code wins") | Covered: paths in docs and plans exist; no check that `AGENTS.md` commands match `ci.yml` |
 | 14 | Delivery metrics and improvement loop | [delivery-metrics.md](delivery-metrics.md) | Documented only: nothing collects them |
-| 15 | Maintenance and evolution | [upgrade-cadence.md](upgrade-cadence.md), [large-scale-change.md](large-scale-change.md) | Documented only: no Copier, codemod folder or shared-docs check |
+| 15 | Maintenance and evolution | [upgrade-cadence.md](upgrade-cadence.md), [large-scale-change.md](large-scale-change.md) | Partly: `copier.yml` and [template-sync.md](template-sync.md); no tags, codemod folder or shared-docs check |
 | 16 | Team and process | [team.md](team.md) | Documented only: one owner for every path |
 
 ## The idea in one paragraph

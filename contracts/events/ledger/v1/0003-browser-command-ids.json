@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "events": [
+    { "kind": "opened", "commandId": "0b9c7a52-3f1e-4d2a-9c41-6e8f2b7d5a10" },
+    { "kind": "deposited", "commandId": "5d2e8f14-a6b3-4c97-8e05-1f3a9b6c2d47", "amount": "42" }
+  ]
+}

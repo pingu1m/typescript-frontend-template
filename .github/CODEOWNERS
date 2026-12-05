@@ -1,6 +1,13 @@
 # Human-owned paths: any change here needs the owner's review, whoever (or whatever) wrote it.
 /contracts/                @pingu1m
+/contracts/api/            @pingu1m
+/contracts/events/         @pingu1m
 /specs/                    @pingu1m
+# Stored formats, the build's cache rules and the template-sync config.
+/src/app/codec.ts          @pingu1m
+/public/_headers           @pingu1m
+/copier.yml                @pingu1m
+/README.md.jinja           @pingu1m
 /src/ui/close-dialog.ts    @pingu1m
 /e2e/                      @pingu1m
 /evals/                    @pingu1m

@@ -1,6 +1,7 @@
 # Service level objectives
 
-**Status:** documented only; nothing measures these until the app is deployed with telemetry
+**Status:** the values are written down in `ops/slo.yaml`; the telemetry port reports Web Vitals,
+but nothing collects them until the app is deployed with a real adapter
 ([operations.md](operations.md)). The values are Google's published defaults (official), not
 numbers measured on this app. Research: lc-04 (Dec 2026).
 
@@ -48,7 +49,9 @@ When the budget is spent, halt all changes except P0 and security fixes until th
 within its SLO (official). How that maps onto the merge lanes:
 [operations.md](operations.md#error-budget-freeze-tied-to-the-lanes).
 
-## Next step
+## The file
 
-When telemetry exists, write these values as a YAML file (OpenSLO is a vendor-neutral format) next
-to the alert rules, and let the alerting tool read it; this page then explains the file.
+`ops/slo.yaml` holds these values: the Web Vitals targets, the two SLIs and the burn-rate rules,
+with `approved` and `next_review` empty until the owner signs them off. Next step: when an alerting
+tool exists, convert it to that tool's format (OpenSLO is a vendor-neutral one) next to the alert
+rules.

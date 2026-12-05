@@ -1,10 +1,13 @@
 # Persistence and data
 
-**Status:** this frontend stores one event history in the browser (`src/app/store.ts`), parsed by a
-versioned codec (`src/app/codec.ts`) with a version-1 load test. A server-side store, projections,
-migrations and backups belong to a backend built from `rust-template` or `python-template`; they are
-summarised here so the frontend's side of each rule is clear. Everything not marked "here" is the
-recommended next step. Research: lc-01 (Dec 2026); links in [sources.md](sources.md#lifecycle).
+**Status:** built here: one event history in the browser (`src/app/store.ts`), parsed by a
+versioned codec (`src/app/codec.ts`), with a golden corpus of old histories (`contracts/events/`,
+append-only); and a `LedgerService` port (`src/app/ledger-service.ts`) with two adapters, the local
+store (the default) and `HttpStore` (`src/api/http-store.ts`), typed from the backend's OpenAPI file
+and tested against an in-process stand-in for the backend. The screens still read the local store
+directly. A server-side store, projections, migrations and backups belong to a backend built from
+`rust-template` or `python-template`; they are summarised here so the frontend's side of each rule
+is clear. Research: lc-01 (Dec 2026); links in [sources.md](sources.md#lifecycle).
 
 Evidence caveat: the only empirical study of event-sourcing evolution (Overeem et al. 2021, 19
 systems) covers .NET, JVM, PHP, Ruby, Go and Scala; **none is Python, Rust or Node**, and nothing
@@ -43,12 +46,20 @@ that polls by position can skip an event that commits late. Marten shipped exact
 
 ## Golden corpus
 
-A frozen set of old stored events must keep replaying: here, the literal version-1 history in
-`src/app/codec.test.ts`. Next step, shared by all three templates: one corpus in an
-`events` folder under `contracts/` (a JSON file per old version plus the expected state), a test that every file
-decodes, upcasts and replays to that state, a property `upcast(encode(e)) == e`, and a tidy check that
-corpus files are append-only (a modified or deleted file fails). Changing `contracts/` is
-owner-approved, so the corpus is added in its own spec PR.
+A frozen set of old stored histories must keep replaying. Built here:
+
+- `contracts/events/ledger/v1/`: histories exactly as the browser stores them (`HISTORY_VERSION`
+  1), including the largest amount, unordered numeric ids and the UUID ids the app generates, plus
+  `expected-state.json` with the status, balance and applied ids each replays to.
+- `src/app/corpus.test.ts` decodes and replays every file and compares it with its expected state;
+  the round-trip property in `src/app/codec.test.ts` checks `decode(encode(e)) == e`.
+- `scripts/append-only.ts` (part of `tidy`) fails when a corpus file is modified or deleted against
+  the merge base with `origin/main`; `expected-state.json` may only gain keys.
+
+The backends keep a corpus of the same name in their own stored-event envelope (`stream_version`,
+`event_type`, `event_version`, `payload`); the browser's format differs, so the files differ while
+the rule is the same. A new history version adds a new folder and a new case in the codec, never an
+edit to an existing file.
 
 ## Projections (backend)
 
@@ -79,16 +90,34 @@ the result. Projections are rebuilt, not backed up.
   (GDPR treats encrypted personal data as still personal data, per a reader note on the source).
 - Here the history stays in the user's own browser storage.
 
-## The API contract (when a backend exists)
+## The API contract
 
-- The backend generates one OpenAPI file in `contracts/` (Axum with utoipa, or FastAPI); its gate
-  regenerates it and fails on any diff, and a breaking-change diff (oasdiff) routes to lane D.
-- This template generates its types from that file with `openapi-typescript` 7.13.0 pinned
-  exactly, plus `openapi-fetch` 0.17.0, and fails the gate if the generated types differ. The
-  project is in **maintenance mode** (official), so orval 8 is the replacement path.
-- A shared fixture set (integers above 2^53, missing against null, unknown enum values, timestamps,
-  error shapes) that the backend serves and this app parses.
-- No protobuf until there is service-to-service RPC.
+Built here:
+
+- `python-template` generates `contracts/api/ledger.openapi.json` from FastAPI (and `rust-template`
+  matches it); its gate regenerates the file and fails on any diff.
+- This repository keeps a copy at the same path. `contracts/api/ledger.openapi.lock.json` records
+  the upstream repository, the commit it was copied from and the file's SHA-256; the `api-contract`
+  gate fails when the copy's hash differs, so the copy can only change by copying a merged upstream
+  file and updating the lock together (owner-approved paths).
+- `scripts/api-types.ts` generates `src/api/schema.d.ts` with `openapi-typescript` 7.13.0 pinned
+  exactly, and the same gate fails when the committed types differ. The contract's unsigned 64-bit
+  integers become `bigint`, and `src/api/json.ts` reads and writes them as exact digits (JSON
+  numbers above 2^53 − 1 would otherwise round). openapi-typescript is in **maintenance mode**
+  (official), so orval 8 is the replacement path.
+- `src/api/http-store.ts` calls the API through `openapi-fetch` 0.17.0 and parses every body with
+  Zod at the boundary; a body that breaks the contract is a `bad-response` error, never a guess.
+- `src/api/http-store.test.ts` runs the same tests on the local adapter and on `HttpStore` over an
+  in-process stand-in for the backend (`src/testing/ledger-server.ts`), then the error mapping, the
+  integers above 2^53 and malformed bodies. No live backend runs in CI.
+
+Known gap: the contract's command ids are unsigned 64-bit integers, while the app generates UUIDs.
+`HttpStore` refuses a non-numeric id as `invalid-request` before sending it; switching the screens
+to the HTTP adapter needs numeric ids or a contract change (owner decision).
+
+Next step: an oasdiff breaking-change check upstream (lane D), and a shared fixture set (integers
+above 2^53, missing against null, unknown enum values, timestamps, error shapes) that the backend
+serves and this app parses. No protobuf until there is service-to-service RPC.
 
 ## Where non-event-sourced code goes
 

@@ -5,12 +5,16 @@
 | Folder | Layer | Job (one sentence) | Must not import |
 |---|---:|---|---|
 | `src/domain` | 1 | The pure decision core: commands in, events out, state replayed from events. | Anything outside `src/domain`: no npm package, no Node builtin, no DOM |
-| `src/app` | 2 | The imperative shell: parse stored data, load history, ask the core, append events. Owns every effect. | `src/ui` |
-| `src/ui` | 3 | React screens that send commands and render the replayed state. | — |
-| `src/main.tsx` | — | Wires the browser's `localStorage` store into the app. | — |
+| `src/app` | 2 | The imperative shell: parse stored data, load history, ask the core, append events; the `LedgerService` port and the telemetry port. Owns every effect. | `src/ui`, `src/api` |
+| `src/ui` | 3 | React screens that send commands and render the replayed state. | `src/api` |
+| `src/api` | adapter | `HttpStore`: the shell's `LedgerService` port over the backend's HTTP contract, with types generated from `contracts/api/`. | — (only `src/main.tsx` and tests import it) |
+| `src/main.tsx` | — | Wires the browser's `localStorage` store and the telemetry port into the app. | — |
 | `src/testing` | — | Builders and fast-check generators for tests. | Imported only by tests |
 | `scripts/` | — | The project's tooling: the gate, tidy with its doc-path and hidden-character checks, spec-evidence, the licence check, bundle-budget, evidence and the bundle, the skill-eval grader. Run by Node 24 directly. | Anything in `src/` |
 | `e2e/` | — | The one Playwright journey with axe-core. | — |
+| `contracts/` | — | Human-owned contracts: scenarios, the golden event corpus, the copied OpenAPI file and its lock. | — |
+| `ops/` | — | `slo.yaml`: the SLO values, read by people until an alerting tool exists. | — |
+| `public/` | — | Copied into the build as is: `_headers`, the cache rules. | — |
 
 Layers are enforced by dependency-cruiser (`.dependency-cruiser.cjs`); the core's purity also by
 its own tsconfig (`tsconfig.domain.json`, no DOM or Node types) and an ESLint block

@@ -1,0 +1,68 @@
+# Service level objectives for the ledger frontend. Placeholders: Google's published defaults and
+# the Core Web Vitals thresholds, not targets measured on this app (docs/slo.md). Plain YAML;
+# nothing reads it automatically until a deployed build reports telemetry (src/app/telemetry.ts).
+service: ledger-frontend
+owner: "@pingu1m" # the owner of specs/ledger.md approves changes (docs/team.md)
+approved: null # date the owner approved these values
+next_review: null # date of the next review
+window: 28d # 4 weeks, rolling
+
+# Core Web Vitals at the 75th percentile of page loads, split by device, measured in the field
+# with web-vitals (onLCP, onINP, onCLS). "Good" thresholds from web.dev (official).
+web_vitals:
+  percentile: 75
+  split_by: [mobile, desktop]
+  targets:
+    - metric: LCP # Largest Contentful Paint
+      max: 2500
+      unit: ms
+    - metric: INP # Interaction to Next Paint
+      max: 200
+      unit: ms
+    - metric: CLS # Cumulative Layout Shift
+      max: 0.1
+      unit: score
+
+slis:
+  - name: availability
+    description: >-
+      Share of commands that do not fail with an internal error (a corrupt or unreadable history,
+      an unreachable or misbehaving backend). Domain rejections such as insufficient-funds are
+      correct answers and count as good.
+    good: commands without an error report of kind failed
+    total: commands
+    objective: 0.999
+  - name: latency
+    description: >-
+      Share of page loads whose Interaction to Next Paint is within the Web Vitals target.
+    good: page loads with INP <= 200 ms
+    total: page loads with an INP report
+    objective: 0.75
+
+# Multi-window burn-rate alerts for the 99.9% availability objective (SRE Workbook, "Alerting on
+# SLOs"). An alert fires only when both windows burn faster than the rate.
+burn_rate_alerts:
+  - severity: page
+    burn_rate: 14.4
+    long_window: 1h
+    short_window: 5m
+    budget_spent: 0.02
+  - severity: page
+    burn_rate: 6
+    long_window: 6h
+    short_window: 30m
+    budget_spent: 0.05
+  - severity: ticket
+    burn_rate: 1
+    long_window: 3d
+    short_window: 6h
+    budget_spent: 0.10
+
+# Web Vitals over target for a day is a ticket, not a page (docs/operations.md).
+web_vitals_alert:
+  severity: ticket
+  over_target_for: 1d
+
+# A new app has little traffic: one failure looks like a large burn. Until traffic is steady,
+# use synthetic traffic, or lengthen the window, before paging anyone (docs/slo.md).
+low_traffic_note: true

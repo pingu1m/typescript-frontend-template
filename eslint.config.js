@@ -13,6 +13,8 @@ const BOOLEAN_PREFIXES = ["is", "has", "can", "should", "did", "will", "was"];
 export default defineConfig(
   {
     ignores: [
+      // Generated from the API contract; the api-contract gate regenerates and compares it.
+      "src/api/schema.d.ts",
       "dist/",
       "reports/",
       "target/",

@@ -1,0 +1,39 @@
+# Human-owned paths: any change here needs the owner's review, whoever (or whatever) wrote it.
+/contracts/                @{{ owner }}
+/contracts/api/            @{{ owner }}
+/contracts/events/         @{{ owner }}
+/specs/                    @{{ owner }}
+# Stored formats, the build's cache rules and the template-sync config.
+/src/app/codec.ts          @{{ owner }}
+/public/_headers           @{{ owner }}
+/copier.yml                @{{ owner }}
+/README.md.jinja           @{{ owner }}
+/src/ui/close-dialog.ts    @{{ owner }}
+/e2e/                      @{{ owner }}
+/evals/                    @{{ owner }}
+/package.json              @{{ owner }}
+/pnpm-workspace.yaml       @{{ owner }}
+/.claude/                  @{{ owner }}
+/.github/                  @{{ owner }}
+/AGENTS.md                 @{{ owner }}
+/docs/adr/                 @{{ owner }}
+# Agent and tool config: a hook, MCP entry or editor task here runs code on the next session.
+/CLAUDE.md                 @{{ owner }}
+/.mcp.json                 @{{ owner }}
+/.codex/                   @{{ owner }}
+/.gemini/                  @{{ owner }}
+/.cursor/                  @{{ owner }}
+/.vscode/                  @{{ owner }}
+# Supply-chain and toolchain policy.
+/renovate.json             @{{ owner }}
+/osv-scanner.toml          @{{ owner }}
+/.node-version             @{{ owner }}
+/.npmrc                    @{{ owner }}
+# The gates themselves: changing these could switch a guarantee off.
+/scripts/                  @{{ owner }}
+/eslint.config.js          @{{ owner }}
+/tsconfig*.json            @{{ owner }}
+/.dependency-cruiser.cjs   @{{ owner }}
+/vite.config.ts            @{{ owner }}
+/playwright.config.ts      @{{ owner }}
+/stryker.config.json       @{{ owner }}

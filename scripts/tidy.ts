@@ -16,10 +16,12 @@
  * - the config that keeps the core pure and the types strict is still in place (see
  *   {@link REQUIRED});
  * - every backticked repository path in `AGENTS.md`, `docs/` and `plans/` exists (`doc-paths.ts`);
+ * - the golden event corpus is append-only (`append-only.ts`);
  * - no tracked file holds a zero-width or bidirectional control character (`hidden-chars.ts`).
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { appendOnlyProblems } from "./append-only.ts";
 import { checkDocPaths } from "./doc-paths.ts";
 import { checkHiddenCharacters } from "./hidden-chars.ts";
 import { listFiles } from "./spec-evidence.ts";
@@ -188,6 +190,26 @@ export const REQUIRED: readonly {
     file: ".dependency-cruiser.cjs",
     text: 'name: "scripts-outside-src"',
     why: "the tooling never imports the app",
+  },
+  {
+    file: "scripts/gate.ts",
+    text: '{ name: "api-contract", check: ["node", "scripts/api-types.ts", "--check"] }',
+    why: "the API copy matches its upstream lock and the generated types match the copy",
+  },
+  {
+    file: "scripts/gate.ts",
+    text: '{ name: "release-files", check: checkReleaseFiles }',
+    why: "hashed asset names, the commit stamp and the immutable cache rule",
+  },
+  {
+    file: ".dependency-cruiser.cjs",
+    text: 'name: "telemetry-stays-in-shell"',
+    why: "the core and the screens never import the telemetry port",
+  },
+  {
+    file: ".dependency-cruiser.cjs",
+    text: 'name: "api-is-an-adapter"',
+    why: "only the entry point wires the HTTP adapter; the shell depends on its port",
   },
   {
     file: "scripts/gate.ts",
@@ -360,6 +382,7 @@ export function checkTidy(root: string): string[] {
     ...missingGuards((file) => readFileSync(join(root, file), "utf8")),
     ...checkDocPaths(root),
     ...checkHiddenCharacters(root),
+    ...appendOnlyProblems(root),
   ];
 }
 
