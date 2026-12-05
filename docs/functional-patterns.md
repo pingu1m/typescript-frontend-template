@@ -126,18 +126,19 @@ an Effect is an escape hatch for syncing with a system outside React. In this te
   `closeRequested` event, with a cleanup. That is the legitimate kind. It reads the parent's
   `onConfirm` through `useEffectEvent`, so a new callback each render doesn't restart the
   subscription (react.dev, "Separating Events from Effects").
-- eslint-plugin-react-hooks v7's recommended preset machine-checks much of this
-  (`set-state-in-effect`, `set-state-in-render`, `refs`, `purity`, `immutability`,
-  `static-components`), without React Compiler installed. It does **not** catch an Effect that
-  fetches without cancelling (a race when the input changes), an Effect that sends a command because
-  a flag changed, or an Effect that only tells a parent something happened. Those stay review items.
+- eslint-plugin-react-hooks v7's recommended preset machine-checks much of this without React
+  Compiler installed ([the rule list](code-quality.md#the-react-hooks-preset)). It does **not**
+  catch an Effect that fetches without cancelling (a race when the input changes), an Effect that
+  sends a command because a flag changed, or an Effect that only tells a parent something happened.
+  Those stay review items.
 - **No memoization by default.** Don't add `useMemo`, `useCallback` or `React.memo` without a measured
   reason. React Compiler 1.0 has been stable since October 2025 and the React team's guidance is to
   leave memoization to it in new code, keeping `useMemo`/`useCallback` only for precise control (a
   value used as an Effect dependency, say). This template doesn't install the compiler, so the rule
   here is "measure first", not "the compiler does it". If you add it, leave existing manual
   memoization in place or test carefully before removing it; `preserve-manual-memoization` checks
-  that the compiler keeps it working. Meta's reported speedups (up to 12% faster loads) are
+  that the compiler keeps it working, and pin the exact compiler version while test coverage is
+  weak (react.dev's advice). Meta's reported speedups (up to 12% faster loads) are
   vendor figures from one app, with no independent replication.
 
 ## Where each kind of state lives
@@ -190,10 +191,11 @@ Add these when a project needs them.
 - **Effect (the library)** for complex async workflows: requests, cancellation, retries, typed
   errors. Its docs give a minimum cost of about 25 kB gzipped (the vendor's own figure); one 2024
   blog measured about 50 kB net with react-query in the mix (anecdotal, no method). No source covers
-  its interop with TanStack Query or Suspense. It also adds a second error model beside `Result`; the docs also now have separate v3 and v4 lines, so pin the
-  major version. Worth it only at a real network boundary with retries, cancellation and several
-  concurrent requests; confine it to `src/app` and convert its errors to the closed `StoreError`
-  vocabulary at the edge. This app's store is synchronous, so it stays out.
+  its interop with TanStack Query or Suspense. It also adds a second error model beside `Result`.
+  Effect's docs have separate v3 and v4 lines, so pin the major version. Worth it only at a real
+  network boundary with retries, cancellation and several concurrent requests; confine it to
+  `src/app` and convert its errors to the closed `StoreError` vocabulary at the edge. This app's
+  store is synchronous, so it stays out.
 - **Relational checks between old and new code** for refactors that claim to change nothing: run
   both versions on the same generated inputs and compare.
 - **A Lean reference model as an oracle** (the Cedar pattern). `rust-template` has one for this

@@ -29,8 +29,8 @@ on fast-moving glue.
 | Component tests | `src/ui/*.test.tsx` (Testing Library, roles and names) | `gate` | The screens send the right commands and show the replayed state |
 | Browser journey with axe-core | `e2e/journey.spec.ts` (Playwright, Chromium) | `e2e` | The production build completes the lifecycle, survives a reload, and has no axe violations at any impact level on the main screen and the dialog; a second test drives the close dialog by keyboard (focus lands inside, Tab and Shift+Tab move between its buttons, Enter activates) |
 | Accessibility lint | `eslint-plugin-jsx-a11y` strict preset on `src/ui` | `gate` | Static JSX mistakes (missing labels, bad roles, autofocus) fail. It says nothing about whether a label is meaningful |
-| Bundle budget | `scripts/bundle-budget.ts` | `gate` | The gzip size of the production build stays under 128 KiB (about 108 KiB today); byte counts are deterministic, so no flake |
-| Mutation testing | `stryker.config.json`, `pnpm mutants --mutate …` | `mutants` (PRs) | The tests notice deliberate breakage in the changed files (break threshold 75%) |
+| Bundle budget | `scripts/bundle-budget.ts` | `gate` | The gzip size of the production build stays under 128 KiB (about 105 KiB on 2026-12-04); byte counts are deterministic, so no flake |
+| Mutation testing | `stryker.config.json`, `pnpm mutants --mutate …` | `mutants` (PRs), `mutants-full` (weekly) | The tests notice deliberate breakage in the changed files, and weekly in every file with `--force` (break threshold 75%) |
 
 ## Not wired yet
 
@@ -41,7 +41,7 @@ on fast-moving glue.
 | **Generated OpenAPI client** (`openapi-typescript`) | There is no backend. Generated types alone validate nothing; the client must still parse responses at runtime, as `codec.ts` does for storage. | A Rust or Python backend exists. Generate from the backend's real types, commit the output or regenerate and fail on drift, keep Zod parsing at the boundary, and test the classic mismatches: integers above 2^53, missing versus `null`, unknown enum values, time zones. |
 | **Storybook stories and Vitest browser mode** | jsdom covers this app's components; a real browser per component test adds a Playwright install to the `gate` job (about 57 s in CI). Browser Mode is stable since Vitest 4 and `@storybook/addon-vitest` runs stories on it, so the reason is cost, not maturity. No evidence found on Storybook's maintenance cost. | Components need real layout, focus or CSS behavior that jsdom can't model, or there is a design system whose states people review. See [testing.md](testing.md). |
 | **Proofs** | TypeScript has no production-ready prover for application code. | A rule is critical enough: keep it in a Rust core (proved with Kani) or a Lean model, and run a differential test from TypeScript. |
-| **Effect (the library)** | The store is synchronous; there are no requests, cancellation or retries over time to manage. | Real async workflows appear. |
+| **Effect (the library)** | The store is synchronous; there are no requests, cancellation or retries over time to manage. | Real async workflows appear; costs and conditions are in [functional-patterns.md](functional-patterns.md#not-in-the-template-yet). |
 
 ## Accessibility and performance gates: what is evidence and what is opinion
 
@@ -54,7 +54,9 @@ Sources: [sources.md](sources.md). Evidence, with its limits:
 - No independent figure exists for WCAG 2.2-specific criteria, or for `eslint-plugin-jsx-a11y`.
 - Studies of AI-generated UIs (small, 2024-2025 models, partly judged by LLMs) report generic button
   and link labels, weak ARIA and missing keyboard support. Those pass attribute checks, which is
-  why the journey drives the dialog by keyboard and tests query by role and accessible name.
+  why the journey drives the dialog by keyboard and tests query by role and accessible name. In one
+  small W4A 2025 study (two experts, two 2024 models, one task; low confidence), an explicit
+  accessibility prompt cut keyboard violations from 80% to none.
 - A single Lighthouse run is too noisy to gate on (median of 3 to 5). Lab numbers do not replace
   field p75 Core Web Vitals.
 

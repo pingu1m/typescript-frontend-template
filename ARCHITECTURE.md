@@ -9,7 +9,7 @@
 | `src/ui` | 3 | React screens that send commands and render the replayed state. | — |
 | `src/main.tsx` | — | Wires the browser's `localStorage` store into the app. | — |
 | `src/testing` | — | Builders and fast-check generators for tests. | Imported only by tests |
-| `scripts/` | — | The project's tooling: the gate, tidy, spec-evidence, evidence. Run by Node 24 directly. | Anything in `src/` |
+| `scripts/` | — | The project's tooling: the gate, tidy, spec-evidence, bundle-budget, evidence. Run by Node 24 directly. | Anything in `src/` |
 | `e2e/` | — | The one Playwright journey with axe-core. | — |
 
 Layers are enforced by dependency-cruiser (`.dependency-cruiser.cjs`); the core's purity also by
@@ -29,17 +29,12 @@ was checked, *opinion* means it is our judgment):
   express "layer A may not import layer B". Evidence covers what each does (boundaries: element
   patterns plus allow/disallow policies as ESLint errors; Nx: project tags, and it needs the Nx
   project graph, with a permissive default until tags are added), but **no source compares their
-  speed or false positives**. Here `depcruise src` takes about 3 s and finds no false positives.
-  Rules are default-forbid by shape: the allowed direction is the only one left open.
-- **knip runs in its default mode.** Evidence: knip's docs say to fix configuration hints first,
-  then tune `entry` and `project`, and to avoid broad `ignore` (it hides reports without stopping
-  analysis). `knip --production` is *not* a replacement: on this template it flags 12 exports that
-  tests use. There is no `knip.json` on purpose; add one only for a real false positive, with a
-  narrow `ignore*` entry and a reason.
-- **No gate here is proven to reduce agent duplication.** Evidence: the only study (one Python
-  repository, a preprint) found agent pull requests add about 1.9 times the semantic redundancy of
-  human ones with no difference in size or complexity, and tested no gate. Duplication is therefore
-  watched, not blocked: see [docs/code-quality.md](docs/code-quality.md#duplication).
+  speed or false positives**. Here `depcruise src scripts` takes under a second and finds no false
+  positives. Rules are default-forbid by shape: the allowed direction is the only one left open.
+- **knip runs in its default mode**, with no `knip.json`: see
+  [docs/code-quality.md](docs/code-quality.md#dead-code).
+- **Duplication is watched, not blocked**: no gate is proven to reduce it; see
+  [docs/code-quality.md](docs/code-quality.md#duplication).
 
 ## Data flow
 

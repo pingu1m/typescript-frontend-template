@@ -53,6 +53,11 @@ export default defineConfig(
         { selector: "import", format: null },
         { selector: "parameter", format: ["camelCase"], leadingUnderscore: "allow" },
         { selector: "typeLike", format: ["PascalCase"] },
+        {
+          selector: ["interface", "typeAlias"],
+          format: ["PascalCase"],
+          custom: { regex: "^[IT][A-Z]", match: false },
+        },
         { selector: "function", format: ["camelCase", "PascalCase"] },
         { selector: "variable", format: ["camelCase", "UPPER_CASE", "PascalCase"] },
         { selector: "variable", modifiers: ["destructured"], format: null },

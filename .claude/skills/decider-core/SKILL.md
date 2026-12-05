@@ -83,7 +83,7 @@ include a `replay-matches` invariant or `pnpm spec-evidence` fails.
 
 ```bash
 pnpm test                 # all Vitest projects, about a second
-pnpm gate                 # every gate, about 5 seconds
+pnpm gate                 # every gate, about 10 seconds
 pnpm e2e                  # the browser journey, if a screen changed
 pnpm mutants --mutate src/domain/<file>.ts   # do the tests notice breakage?
 ```

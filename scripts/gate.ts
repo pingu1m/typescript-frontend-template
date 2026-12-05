@@ -33,7 +33,7 @@ const GATES: readonly { readonly name: string; readonly check: Check }[] = [
   { name: "types-tooling", check: ["tsc", "-p", "tsconfig.node.json"] },
   { name: "core-purity", check: ["tsc", "-p", "tsconfig.domain.json"] },
   { name: "lint", check: ["eslint", "--max-warnings", "0", "."] },
-  { name: "boundaries", check: ["depcruise", "src"] },
+  { name: "boundaries", check: ["depcruise", "src", "scripts"] },
   { name: "knip", check: ["knip"] },
   { name: "test", check: ["vitest", "run"] },
   { name: "build", check: ["vite", "build", "--logLevel", "warn"] },

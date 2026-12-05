@@ -44,14 +44,16 @@ record the upstream commit, and update by diffing.
 
 ## Hooks and permissions
 
-`after-edit.sh` formats the edited file with prettier and runs an incremental `tsc` for its project
-(about half a second). `before-stop.sh` runs ESLint, both `tsc` projects and Vitest when code
-changed (about 4.5 seconds); exit code 2 sends failures back to the agent. Permissions:
+`after-edit.sh` formats the edited file with prettier, runs an incremental `tsc` for its project and
+lints the file with ESLint (about 2 seconds). `before-stop.sh` runs ESLint, both `tsc` projects and
+Vitest when code changed (about 4.5 seconds); exit code 2 sends failures back to the agent.
+Permissions:
 
 - **allow:** the gate, tests, lint, types, build, e2e, Stryker, `pnpm install --frozen-lockfile`.
 - **ask:** `pnpm add`/`update`/`remove`/plain `install`, `dlx`, `npx`, updating screenshot
-  baselines, `git commit`/`push`, edits to `specs/`, `contracts/`, the close workflow's model,
-  `package.json`, `scripts/`, the Vite, Playwright and Stryker configs, and `.claude/`.
+  baselines (`--update-snapshots` or `-u`, through `pnpm e2e` or Playwright), `git commit`/`push`,
+  edits to `specs/`, `contracts/`, `e2e/`, the close workflow's model, `package.json`, `scripts/`,
+  the Vite, Playwright and Stryker configs, and `.claude/`.
 - **deny:** publishing, `npm install`, force-push, `reset --hard`, `git add -A`/`.`, `--no-verify`,
   merging PRs, repository settings and rulesets, reading `.env*`, and edits to `.github/`,
   `eslint.config.js`, `tsconfig*.json`, `.dependency-cruiser.cjs`, `pnpm-workspace.yaml`,

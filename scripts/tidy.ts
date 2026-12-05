@@ -9,6 +9,10 @@
  * - comments describe the end state, not the change history (see {@link HISTORY_OPENINGS});
  * - no commented-out code: AI tools copy defective commented-out code into new code (FSE 2026,
  *   "Comment Traps"); deleted code lives in git history;
+ * - a lint suppression covers one line (`-next-line`), never a file or a block;
+ * - tests of the pure core use no test doubles ({@link TEST_DOUBLE}): agents add mocks more often
+ *   than people do (Hora and Robbes, MSR 2026, correlational), and the core needs none;
+ * - no test assertion that cannot fail ({@link isTautologicalAssertion});
  * - the config that keeps the core pure and the types strict is still in place (see
  *   {@link REQUIRED}).
  */
@@ -62,6 +66,21 @@ const CODE_ENDINGS = [";", "{", "}", ");", "/>"];
 
 /** The suppression markers, built from pieces so this file doesn't flag itself. */
 const LINT_DISABLE = ["eslint", "disable"].join("-");
+/** The one accepted lint suppression: it covers the next line only. */
+const LINT_DISABLE_NEXT_LINE = `${LINT_DISABLE}-next-line`;
+/** Tests of the pure core; they call it directly, with no test doubles. */
+const CORE_TEST = /^\/?src\/domain\/.*\.test\.ts$/;
+/** Test files, where assertions are checked. */
+const TEST_FILE = /\.test\.tsx?$/;
+/** Vitest's test doubles. */
+const TEST_DOUBLE = /\bvi\.(mock|fn|spyOn|stubGlobal)\(/;
+/**
+ * `expect(x).toBe(x)` and friends: the same name on both sides. Calls are left out, because
+ * `expect(store.load()).toBe(store.load())` checks that two calls agree.
+ */
+const SAME_BOTH_SIDES = /expect\(([\w$.]+)\)\.(?:not\.)?(?:toBe|toEqual|toStrictEqual)\(\1\)/;
+/** `expect(true)` and other assertions on a literal: the code under test is not involved. */
+const LITERAL_SUBJECT = /expect\((?:true|false|null|undefined|-?\d+n?|"[^"]*"|'[^']*')\)\./;
 /** The one accepted type-check suppression; it fails when the error it expects goes away. */
 const TS_EXPECT = ["@ts", "expect-error"].join("-");
 /** Type-check suppressions that are never accepted: they hide errors silently. */
@@ -70,60 +89,108 @@ const TS_BANNED = [["@ts", "ignore"].join("-"), ["@ts", "nocheck"].join("-")];
 const TASK_MARKERS = [["TO", "DO"].join(""), ["FIX", "ME"].join("")];
 
 /** Guard config that must stay, because removing it would quietly switch off a guarantee. */
-const REQUIRED: readonly { readonly file: string; readonly text: string; readonly why: string }[] =
-  [
-    { file: "tsconfig.json", text: '"strict": true', why: "strict types" },
-    {
-      file: "tsconfig.json",
-      text: '"noUncheckedIndexedAccess": true',
-      why: "index reads may be undefined",
-    },
-    {
-      file: "tsconfig.json",
-      text: '"exactOptionalPropertyTypes": true',
-      why: "optional is not undefined",
-    },
-    {
-      file: "tsconfig.domain.json",
-      text: '"lib": ["ES2023"]',
-      why: "the core compiles without the DOM",
-    },
-    {
-      file: "tsconfig.domain.json",
-      text: '"types": []',
-      why: "the core compiles without Node or Vite types",
-    },
-    {
-      file: "eslint.config.js",
-      text: 'name: "domain/purity"',
-      why: "the core's lint ban on clocks, randomness, globals and throw",
-    },
-    {
-      file: "eslint.config.js",
-      text: "tseslint.configs.strictTypeChecked",
-      why: "the type-aware no-unsafe-* rules",
-    },
-    {
-      file: "eslint.config.js",
-      text: 'reportUnusedDisableDirectives: "error"',
-      why: "stale suppressions fail",
-    },
-    {
-      file: ".dependency-cruiser.cjs",
-      text: 'name: "domain-is-pure"',
-      why: "the core imports nothing outside itself",
-    },
-    {
-      file: "pnpm-workspace.yaml",
-      text: "minimumReleaseAge: 1440",
-      why: "the one-day release cooldown",
-    },
-    {
-      file: "pnpm-workspace.yaml",
-      text: "strictDepBuilds: true",
-      why: "install scripts stay blocked",
-    },
-  ];
+export const REQUIRED: readonly {
+  readonly file: string;
+  readonly text: string;
+  readonly why: string;
+}[] = [
+  { file: "tsconfig.json", text: '"strict": true', why: "strict types" },
+  {
+    file: "tsconfig.json",
+    text: '"noUncheckedIndexedAccess": true',
+    why: "index reads may be undefined",
+  },
+  {
+    file: "tsconfig.json",
+    text: '"exactOptionalPropertyTypes": true',
+    why: "optional is not undefined",
+  },
+  {
+    file: "tsconfig.json",
+    text: '"noImplicitReturns": true',
+    why: "every path returns a value",
+  },
+  {
+    file: "tsconfig.domain.json",
+    text: '"lib": ["ES2023"]',
+    why: "the core compiles without the DOM",
+  },
+  {
+    file: "tsconfig.domain.json",
+    text: '"types": []',
+    why: "the core compiles without Node or Vite types",
+  },
+  {
+    file: "eslint.config.js",
+    text: 'name: "domain/purity"',
+    why: "the core's lint ban on clocks, randomness, globals and throw",
+  },
+  {
+    file: "eslint.config.js",
+    text: "tseslint.configs.strictTypeChecked",
+    why: "the type-aware no-unsafe-* rules",
+  },
+  {
+    file: "eslint.config.js",
+    text: 'reportUnusedDisableDirectives: "error"',
+    why: "stale suppressions fail",
+  },
+  {
+    file: "eslint.config.js",
+    text: 'assertionStyle: "never"',
+    why: "no `as` assertions",
+  },
+  {
+    file: "eslint.config.js",
+    text: "reactHooks.configs.flat.recommended",
+    why: "the rules of hooks and the compiler-derived rules",
+  },
+  {
+    file: "eslint.config.js",
+    text: "jsxA11y.flatConfigs.strict",
+    why: "the strict accessibility rules on src/ui",
+  },
+  {
+    file: "eslint.config.js",
+    text: 'custom: { regex: "^[IT][A-Z]", match: false }',
+    why: "no `I` or `T` prefixes on type names",
+  },
+  {
+    file: "scripts/gate.ts",
+    text: '["eslint", "--max-warnings", "0", "."]',
+    why: "lint warnings fail the gate",
+  },
+  {
+    file: "scripts/gate.ts",
+    text: '{ name: "bundle-budget", check: checkBundleBudget }',
+    why: "the gzip budget on the production build",
+  },
+  {
+    file: ".dependency-cruiser.cjs",
+    text: 'name: "domain-is-pure"',
+    why: "the core imports nothing outside itself",
+  },
+  {
+    file: ".dependency-cruiser.cjs",
+    text: 'name: "scripts-outside-src"',
+    why: "the tooling never imports the app",
+  },
+  {
+    file: "scripts/gate.ts",
+    text: '["depcruise", "src", "scripts"]',
+    why: "the boundaries gate covers the tooling too",
+  },
+  {
+    file: "pnpm-workspace.yaml",
+    text: "minimumReleaseAge: 1440",
+    why: "the one-day release cooldown",
+  },
+  {
+    file: "pnpm-workspace.yaml",
+    text: "strictDepBuilds: true",
+    why: "install scripts stay blocked",
+  },
+];
 
 /** The text of a comment on this line, or `undefined` when the line has none. */
 function commentOf(line: string): string | undefined {
@@ -178,15 +245,34 @@ export function suppressionProblem(comment: string): string | undefined {
   }
   const disableAt = comment.indexOf(LINT_DISABLE);
   if (disableAt < 0) return undefined;
-  const [rules = "", reason = ""] = comment
-    .slice(disableAt)
-    .replace(/^[a-z-]+/, "")
-    .split(" -- ");
+  const directive = /^[a-z-]+/.exec(comment.slice(disableAt))?.[0];
+  if (directive !== LINT_DISABLE_NEXT_LINE) {
+    return `use ${LINT_DISABLE_NEXT_LINE}; a suppression covers one line, not a file or a block`;
+  }
+  const [rules = "", reason = ""] = comment.slice(disableAt + directive.length).split(" -- ");
   if (rules.replace("*/", "").trim() === "")
     return "a lint suppression must name the rules it turns off";
   return reason.replace("*/", "").trim().length < 10
     ? "a lint suppression needs a reason after ` -- `"
     : undefined;
+}
+
+/** Whether an assertion passes whatever the code under test does. */
+function isTautologicalAssertion(line: string): boolean {
+  return SAME_BOTH_SIDES.test(line) || LITERAL_SUBJECT.test(line);
+}
+
+/** Problems that only apply to test files: always-true assertions, doubles in core tests. */
+function testProblems(shown: string, line: string): string[] {
+  if (!TEST_FILE.test(shown)) return [];
+  const problems: string[] = [];
+  if (isTautologicalAssertion(line)) {
+    problems.push("assertion cannot fail; assert what the code must do");
+  }
+  if (CORE_TEST.test(shown) && TEST_DOUBLE.test(line)) {
+    problems.push("mock in a core test; the core is pure, call it directly");
+  }
+  return problems;
 }
 
 /** Whether a top-level UPPER_CASE constant lacks a doc comment, skipping suppression lines. */
@@ -224,6 +310,7 @@ export function checkFile(shown: string, text: string): string[] {
     }
     if (isCommentedOutCode(line))
       problems.push(`${at}: commented-out code; delete it (git keeps the history)`);
+    testProblems(shown, line).forEach((problem) => problems.push(`${at}: ${problem}`));
     if (isUndocumentedConstant(lines, index)) {
       problems.push(
         `${at}: constant without a /** doc */ saying what it is and why it has this value`,
@@ -244,10 +331,12 @@ export function checkTidy(root: string): string[] {
   const problems = files.flatMap((file) =>
     checkFile(file.slice(root.length), readFileSync(file, "utf8")),
   );
-  for (const { file, text, why } of REQUIRED) {
-    if (!readFileSync(join(root, file), "utf8").includes(text)) {
-      problems.push(`${file}: missing \`${text}\` (${why})`);
-    }
-  }
-  return problems;
+  return [...problems, ...missingGuards((file) => readFileSync(join(root, file), "utf8"))];
+}
+
+/** One problem for each {@link REQUIRED} guard whose text is gone from its file. */
+export function missingGuards(read: (file: string) => string): string[] {
+  return REQUIRED.filter(({ file, text }) => !read(file).includes(text)).map(
+    ({ file, text, why }) => `${file}: missing \`${text}\` (${why})`,
+  );
 }

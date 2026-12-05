@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# After every edit: format the file, then type-check its project. Exit 2 sends the errors back to
-# the agent. The type check is incremental, so it takes about a second after the first run.
+# After every edit: format the file, type-check its project, then lint the file. Exit 2 sends the
+# errors back to the agent. The type check is incremental; linting one file takes under 2 s.
 set -uo pipefail
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 bin=node_modules/.bin
@@ -20,6 +20,10 @@ case "$file" in
 esac
 mkdir -p node_modules/.cache
 if ! output=$("$bin/tsc" -p "$project" --incremental --tsBuildInfoFile "node_modules/.cache/$project.tsbuildinfo" --pretty false 2>&1); then
+  printf '%s\n' "$output" | tail -40 >&2
+  exit 2
+fi
+if ! output=$("$bin/eslint" --max-warnings 0 "$file" 2>&1); then
   printf '%s\n' "$output" | tail -40 >&2
   exit 2
 fi

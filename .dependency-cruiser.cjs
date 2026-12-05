@@ -28,6 +28,13 @@ module.exports = {
       to: { path: "^src/testing/" },
     },
     {
+      name: "scripts-outside-src",
+      comment: "The tooling reads src/ as files and never imports it.",
+      severity: "error",
+      from: { path: "^scripts/" },
+      to: { path: "^src/" },
+    },
+    {
       name: "no-circular",
       severity: "error",
       from: {},
