@@ -35,8 +35,9 @@ already has the whole setup:
 
 [`docs/README.md`](docs/README.md) is the single source of truth for the whole approach: the
 verification stack, the functional patterns, code quality, how most PRs merge on evidence, spec
-governance, the GitHub settings you must configure, the CI budget, deeper verification, agent setup
-and the research behind it.
+governance, the GitHub settings you must configure, the CI budget, delivery metrics
+([`docs/delivery-metrics.md`](docs/delivery-metrics.md)), deeper verification, agent setup and the
+research behind it.
 
 ## Use it for a new project
 

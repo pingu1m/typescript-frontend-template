@@ -91,8 +91,10 @@ Every PR says which one it is (the PR template asks):
 
 The why behind these rules: [docs/functional-patterns.md](docs/functional-patterns.md) and
 [docs/code-quality.md](docs/code-quality.md). Adding business logic? Load the `decider-core` skill
-(`.claude/skills/decider-core/`) first.
+(`.claude/skills/decider-core/`) first. Skills: [docs/agent-setup.md](docs/agent-setup.md#skills).
+How merged work is judged: [docs/delivery-metrics.md](docs/delivery-metrics.md).
 
+- For a multi-step task, write the plan to a file first; at the end, check the diff against it.
 - Every domain is event-sourced: state is a replay of events (required; this template is not for CRUD).
 - `src/domain` stays pure: `decide(state, command) -> Result<events>`, `evolve(state, event) -> Result<state>`.
   Time, ids and randomness come in as inputs.
