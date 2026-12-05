@@ -130,6 +130,16 @@ test("the README and files starting with _ are not checked", () => {
   expect(specEars(repository({ "README.md": bad, "_template.md": bad }))).toEqual([]);
 });
 
+test("a pending requirement row of an approved spec is checked like any other", () => {
+  const root = repository({
+    "x.md": spec("approved", ["| `R5` | Deposits are fast | pending: test `x is fast` |"]),
+  });
+  expect(specEars(root)).toEqual([
+    "/specs/x.md: row `R5` is not one EARS sentence; write it as `WHEN <trigger> THE SYSTEM SHALL <response>` (or the ubiquitous, WHILE, IF … THEN or WHERE form)",
+    '/specs/x.md: row `R5` uses the weak word "fast"; give a number or a checkable rule, or drop it',
+  ]);
+});
+
 test("every requirement row in this repository is EARS", () => {
   expect(specEars(ROOT)).toEqual([]);
 });

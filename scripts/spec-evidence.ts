@@ -12,10 +12,18 @@
  * reported as pending, so a spec PR can merge before the tests it names are written; the
  * implementation PR writes them and sets `approved`. Either way a cited title must belong to
  * exactly one test and to one spec, so a new domain's spec can't pass on another domain's tests.
+ * A draft has no event corpus (`contracts/events/<spec>/`): a released spec has one, and setting it
+ * back to draft would relax every row.
+ *
+ * A spec PR that changes an approved spec keeps it approved and starts each new row's Evidence
+ * cell with `pending:`: only that row's missing evidence is pending, and every other row stays
+ * strict. A cited `*.pending` file (a scenario no test runs yet) counts as missing, so only a
+ * pending row may cite one. A pending row whose evidence all exists fails, so the implementation
+ * PR drops the marker.
  * `README.md` and files starting with `_` (the `_template.md` for a new domain) are not packages.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 /** The invariant every spec package must contain: replaying the event log reproduces the state. */
 const REQUIRED_INVARIANT = "replay-matches";
@@ -28,6 +36,16 @@ const TEST_FILE = /\.(test|spec)\.tsx?$/;
 
 /** The title of a `test(...)` or `it(...)` call, in any quote style. */
 const TEST_TITLE = /\b(?:test|it)\(\s*(["'`])(.+?)\1/g;
+
+/** Opens the Evidence cell of a row the spec's next version adds; its missing evidence is pending. */
+const PENDING_MARK = "pending:";
+
+/** Ends a contract file of the spec's next version, such as `desk.scenario.pending`. */
+const PENDING_SUFFIX = ".pending";
+
+/** What to do instead of setting a released spec back to draft. */
+const DRAFT_CORPUS_HINT =
+  "keep a released spec approved and mark its new rows `pending:` (docs/spec-governance.md#changing-an-approved-spec)";
 
 /** The spec's status line; its value decides whether missing evidence fails or is pending. */
 const STATUS_LINE = /^- \*\*Status:\*\* *(.*)$/m;
@@ -48,7 +66,7 @@ const GENERATED_DIRS = new Set([
 /** A spec's status: missing evidence fails an approved spec and is pending in a draft. */
 type Status = "draft" | "approved";
 
-/** What the check found: failures, and evidence a draft spec names that is not written yet. */
+/** What the check found: failures, and evidence drafts and pending rows name but lack. */
 export type SpecEvidence = { readonly problems: string[]; readonly pending: string[] };
 
 export function listFiles(dir: string, keep: (name: string) => boolean): string[] {
@@ -153,13 +171,15 @@ type Context = {
   readonly cited: ReadonlyMap<string, Set<string>>;
 };
 
-/** A citation's verdict: fine, missing (pending in a draft), or a problem whatever the status. */
+/** A citation's verdict: fine, missing (pending in a draft or a pending row), or a problem. */
 type Verdict =
   | { readonly kind: "ok" }
-  | { readonly kind: "missing" }
+  | { readonly kind: "missing"; readonly why?: string }
   | { readonly kind: "problem"; readonly why: string };
 
 function judge(context: Context, shown: string, name: string): Verdict {
+  if (name.includes("/") && name.endsWith(PENDING_SUFFIX))
+    return { kind: "missing", why: "which waits for the next version" };
   if (name.includes("/")) {
     return existsSync(join(context.root, name)) ? { kind: "ok" } : { kind: "missing" };
   }
@@ -180,22 +200,65 @@ function judge(context: Context, shown: string, name: string): Verdict {
   return count === 0 ? { kind: "missing" } : { kind: "ok" };
 }
 
-/** One spec package's problems, and the evidence it names that does not exist. */
-function checkPackage(
+/** Why a missing citation counts as missing, when its verdict gives no reason of its own. */
+function absence(isPending: boolean): string {
+  return isPending ? "which does not exist yet" : "which does not exist";
+}
+
+/** A problem when a draft spec has an event corpus, which only a released spec has. */
+function draftCorpus(root: string, spec: string, shown: string): string[] {
+  const corpus = `contracts/events/${basename(spec, ".md")}/`;
+  const path = join(root, corpus);
+  const hasCorpus =
+    existsSync(path) && readdirSync(path, { withFileTypes: true }).some((e) => e.isDirectory());
+  return hasCorpus
+    ? [`${shown}: a draft, but \`${corpus}\` holds a corpus; ${DRAFT_CORPUS_HINT}`]
+    : [];
+}
+
+/** One evidence row's failures, and what it waits for when the spec is a draft or it is marked. */
+function checkRow(
   context: Context,
-  spec: string,
-): {
-  readonly status: Status | undefined;
-  readonly problems: string[];
-  readonly missing: string[];
-} {
+  shown: string,
+  [id, cell]: [string, string],
+  isDraft: boolean,
+): SpecEvidence {
+  const isMarked = cell.startsWith(PENDING_MARK);
+  const isPending = isDraft || isMarked;
+  const problems: string[] = [];
+  const missing: string[] = [];
+  const names = backticked(cell);
+  if (names.length === 0) problems.push(`${shown}: row \`${id}\` names no evidence`);
+  for (const name of names) {
+    const at = `${shown}: row \`${id}\` cites \`${name}\``;
+    const verdict = judge(context, shown, name);
+    if (verdict.kind === "missing") missing.push(`${at}, ${verdict.why ?? absence(isPending)}`);
+    if (verdict.kind === "problem") problems.push(`${at}, ${verdict.why}`);
+  }
+  if (isMarked && names.length > 0 && missing.length === 0) {
+    problems.push(
+      `${shown}: row \`${id}\` is marked \`${PENDING_MARK}\` but all its evidence exists; drop the marker`,
+    );
+  }
+  return isPending
+    ? { problems, pending: missing }
+    : { problems: [...problems, ...missing], pending: [] };
+}
+
+/** One spec package's failures, and what it still waits for. */
+function checkPackage(context: Context, spec: string): SpecEvidence {
   const shown = spec.slice(context.root.length);
   const markdown = readFileSync(spec, "utf8");
   const status = specStatus(markdown);
-  const problems: string[] = [];
-  const missing = implementedBy(context.root, markdown)
-    .filter((path) => !existsSync(join(context.root, path)))
-    .map((path) => `${shown}: \`Implemented by\` names \`${path}\``);
+  const isDraft = status === "draft";
+  const problems: string[] = isDraft ? draftCorpus(context.root, spec, shown) : [];
+  const pending: string[] = [];
+  for (const path of implementedBy(context.root, markdown)) {
+    if (!existsSync(join(context.root, path))) {
+      const line = `${shown}: \`Implemented by\` names \`${path}\`, ${absence(isDraft)}`;
+      (isDraft ? pending : problems).push(line);
+    }
+  }
   if (status === undefined)
     problems.push(`${shown}: \`Status:\` must be \`draft\` or \`approved\``);
   const rows = evidenceRows(markdown);
@@ -204,17 +267,15 @@ function checkPackage(
       `${shown}: missing the \`${REQUIRED_INVARIANT}\` invariant (every domain is event-sourced)`,
     );
   }
-  for (const [id, cell] of rows) {
-    const names = backticked(cell);
-    if (names.length === 0) problems.push(`${shown}: row \`${id}\` names no evidence`);
-    for (const name of names) {
-      const at = `${shown}: row \`${id}\` cites \`${name}\``;
-      const verdict = judge(context, shown, name);
-      if (verdict.kind === "missing") missing.push(at);
-      if (verdict.kind === "problem") problems.push(`${at}, ${verdict.why}`);
-    }
+  for (const row of rows) {
+    const result = checkRow(context, shown, row, isDraft);
+    problems.push(...result.problems);
+    pending.push(...result.pending);
   }
-  return { status, problems, missing };
+  if (isDraft && pending.length === 0) {
+    pending.push(`${shown}: every piece of evidence exists; set \`Status: approved\``);
+  }
+  return { problems, pending };
 }
 
 export function specEvidence(root: string): SpecEvidence {
@@ -226,23 +287,16 @@ export function specEvidence(root: string): SpecEvidence {
   for (const spec of specs) {
     const result = checkPackage(context, spec);
     problems.push(...result.problems);
-    if (result.status !== "draft") {
-      problems.push(...result.missing.map((line) => `${line}, which does not exist`));
-    } else if (result.missing.length > 0) {
-      pending.push(...result.missing.map((line) => `${line}, which does not exist yet`));
-    } else {
-      const shown = spec.slice(root.length);
-      pending.push(`${shown}: every piece of evidence exists; set \`Status: approved\``);
-    }
+    pending.push(...result.pending);
   }
   return { problems, pending };
 }
 
-/** The gate's check: prints what a draft spec still owes, returns only the failures. */
+/** The gate's check: prints what drafts and pending rows still owe, returns only the failures. */
 export function checkSpecEvidence(root: string): string[] {
   const { problems, pending } = specEvidence(root);
   pending.forEach((line) => {
-    console.log(`pending (draft spec): ${line}`);
+    console.log(`pending: ${line}`);
   });
   return problems;
 }

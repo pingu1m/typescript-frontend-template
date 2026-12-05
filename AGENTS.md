@@ -92,9 +92,12 @@ weakens a tool or gate. Only a human accepts it.
   `src/`; no cycles.
 - Purity: `src/domain` may not use `Date`, `Math.random`, `throw`, or browser and Node globals.
 - Spec evidence: every invariant row in `specs/*.md` names a test title or path, and every spec has
-  `replay-matches`. In a `Status: approved` spec all of it must exist; in a `Status: draft` spec
-  what is not written yet is listed as pending. A cited title belongs to exactly one test and one
-  spec ([docs/spec-governance.md](docs/spec-governance.md#draft-and-approved-specs)).
+  `replay-matches`. In a `Status: approved` spec all of it must exist; in a `Status: draft` spec,
+  or a row whose Evidence cell starts with `pending:`, what is not written yet is listed as pending.
+  An approved spec stays approved when it changes: new rows are `pending:`, new scenarios
+  `*.scenario.pending` ([docs/spec-governance.md](docs/spec-governance.md#changing-an-approved-spec)).
+  A draft has no event corpus. A cited title belongs to exactly one test and one spec
+  ([docs/spec-governance.md](docs/spec-governance.md#draft-and-approved-specs)).
 - Spec EARS (`scripts/spec-ears.ts`): every `R<n>` row in `specs/*.md` is one EARS sentence with
   exactly one SHALL and no weak word; a spec has at most three `[NEEDS CLARIFICATION` markers, and
   none once approved.

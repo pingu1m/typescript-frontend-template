@@ -114,7 +114,10 @@ copy against its lock. Two specs for one domain written side by side drift apart
 
 1. **Spec PR** (owner-approved): `specs/<domain>.md` with `Status: draft`, your scenarios, and, if
    ready, the journey. The gate lists the evidence it names as pending instead of failing
-   ([spec-governance.md](spec-governance.md#draft-and-approved-specs)). Give every test you cite a
+   ([spec-governance.md](spec-governance.md#draft-and-approved-specs)). The event corpus
+   (`contracts/events/<domain>/`) waits for step 2, with the code that writes it: the gate fails a
+   draft spec that has one. A later change to the approved spec keeps it approved
+   ([changing an approved spec](spec-governance.md#changing-an-approved-spec)). Give every test you cite a
    title of its own: a title the example's spec also cites fails, so a new spec can't pass on the
    ledger's tests.
 2. **Implementation PR:** the code and tests the spec names, and the one-line spec edit

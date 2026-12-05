@@ -172,6 +172,91 @@ test("a cited title shared by two tests is ambiguous and fails", () => {
   ]);
 });
 
+test("a pending row of an approved spec waits for its evidence; a cited .pending file counts as missing", () => {
+  const root = repository({
+    "specs/x.md": spec("approved", "src", [
+      replayRow("x replays"),
+      "| `b` | b | pending: test `x does b`, `contracts/x/b.scenario.pending` |",
+    ]),
+    "src/x.test.ts": 'test("x replays", () => {});',
+    "contracts/x/b.scenario.pending": "",
+  });
+  expect(specEvidence(root)).toEqual({
+    problems: [],
+    pending: [
+      "/specs/x.md: row `b` cites `x does b`, which does not exist yet",
+      "/specs/x.md: row `b` cites `contracts/x/b.scenario.pending`, which waits for the next version",
+    ],
+  });
+});
+
+test("only a pending row may cite a pending scenario", () => {
+  const root = repository({
+    "specs/x.md": spec("approved", "src", [
+      replayRow("x replays"),
+      "| `b` | b | contract `contracts/x/b.scenario.pending` |",
+    ]),
+    "src/x.test.ts": 'test("x replays", () => {});',
+    "contracts/x/b.scenario.pending": "",
+  });
+  expect(specEvidence(root).problems).toEqual([
+    "/specs/x.md: row `b` cites `contracts/x/b.scenario.pending`, which waits for the next version",
+  ]);
+});
+
+test("a pending row whose evidence all exists fails until the marker is dropped", () => {
+  const root = repository({
+    "specs/x.md": spec("approved", "src", [
+      replayRow("x replays"),
+      "| `b` | b | pending: `x does b` |",
+    ]),
+    "src/x.test.ts": 'test("x replays", () => {}); test("x does b", () => {});',
+  });
+  expect(specEvidence(root).problems).toEqual([
+    "/specs/x.md: row `b` is marked `pending:` but all its evidence exists; drop the marker",
+  ]);
+});
+
+test("approved rows stay strict beside a pending row", () => {
+  const root = repository({
+    "specs/x.md": spec("approved", "src", [
+      replayRow("x replays"),
+      "| `b` | b | pending: `x does b` |",
+      "| `a` | a | `x does a` |",
+    ]),
+    "src/x.test.ts": 'test("x replays", () => {});',
+  });
+  expect(specEvidence(root)).toEqual({
+    problems: ["/specs/x.md: row `a` cites `x does a`, which does not exist"],
+    pending: ["/specs/x.md: row `b` cites `x does b`, which does not exist yet"],
+  });
+});
+
+test("a pending row still cites unambiguous titles", () => {
+  const root = repository({
+    "specs/x.md": spec("approved", "src", [
+      replayRow("x replays"),
+      "| `b` | b | pending: `x does b`, `shared title` |",
+    ]),
+    "src/x.test.ts": 'test("x replays", () => {}); test("shared title", () => {});',
+    "src/y.test.ts": 'test("shared title", () => {});',
+  });
+  expect(specEvidence(root).problems).toEqual([
+    "/specs/x.md: row `b` cites `shared title`, which is the title of 2 tests; give the evidence a unique title",
+  ]);
+});
+
+test("a draft spec with an event corpus fails, so a released spec can't go back to draft", () => {
+  const root = repository({
+    "specs/x.md": spec("draft", "src", [replayRow("x replays")]),
+    "src/x.test.ts": 'test("x replays", () => {});',
+    "contracts/events/x/v1/0001.json": "[]",
+  });
+  expect(specEvidence(root).problems).toEqual([
+    "/specs/x.md: a draft, but `contracts/events/x/` holds a corpus; keep a released spec approved and mark its new rows `pending:` (docs/spec-governance.md#changing-an-approved-spec)",
+  ]);
+});
+
 test("every spec in this repository resolves", () => {
   expect(specEvidence(ROOT).problems).toEqual([]);
 });
