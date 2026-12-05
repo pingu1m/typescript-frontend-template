@@ -37,11 +37,15 @@ function packageName(entry: unknown): string | undefined {
   return typeof entry.name === "string" ? entry.name : undefined;
 }
 
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 /** `pnpm licenses list --json` groups packages by licence; anything else is `undefined`. */
 function parseReport(report: unknown): LicenseGroups | undefined {
-  if (typeof report !== "object" || report === null || Array.isArray(report)) return undefined;
+  if (!isRecord(report)) return undefined;
   const groups: (readonly [string, readonly string[]])[] = [];
-  for (const [license, entries] of Object.entries<unknown>(report)) {
+  for (const [license, entries] of Object.entries(report)) {
     if (!Array.isArray(entries)) return undefined;
     const names = entries.map(packageName);
     if (names.some((name) => name === undefined)) return undefined;
