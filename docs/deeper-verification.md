@@ -41,8 +41,77 @@ on fast-moving glue.
 | **Visual regression** (`toHaveScreenshot()` in a pinned container, or Chromatic, Percy, Lost Pixel) | It needs a pinned container (fonts, clock, locale, animations off) and a human-owned baseline workflow, or it produces noise. An observational study found visual-regression PRs drew 10 versus 1 median review comments and took 4.5 versus 1.2 days to resolve. Screenshots are a regression sensor, not an intent oracle, and this template has no design system to protect yet. | The app has stable screens whose look is approved. Run it in the Playwright container image, keep baselines in `e2e/**/*-snapshots/` (already deny-listed for agents and owned in CODEOWNERS), and route every new baseline to a human. Bump the container tag in the same commit as `@playwright/test`. No neutral comparison of hosted services against pinned containers was found. |
 | **Lighthouse CI** | A single run is too noisy to gate on: the Lighthouse team says the median of 5 runs is twice as stable as one, DebugBear says at least 3, and shared CI runners add variance. Lab numbers also cannot stand in for field p75 Core Web Vitals (INP in particular). A one-screen app has nothing meaningful to time. | There are real routes and a dedicated runner. Median of 5 per route, as a warning first. Pair it with field data (CrUX or real-user monitoring) once there are users. |
 | **Storybook stories and Vitest browser mode** | jsdom covers this app's components; a real browser per component test adds a Playwright install to the `gate` job (about 57 s in CI). Browser Mode is stable since Vitest 4 and `@storybook/addon-vitest` runs stories on it, so the reason is cost, not maturity. No evidence found on Storybook's maintenance cost. | Components need real layout, focus or CSS behavior that jsdom can't model, or there is a design system whose states people review. See [test-quality.md](test-quality.md). |
-| **Proofs** | TypeScript has no production-ready prover for application code. | A rule is critical enough: keep it in a Rust core (proved with Kani) or a Lean model, and run a differential test from TypeScript. |
+| **Proofs** | TypeScript has no production-ready prover for application code. | A rule passes [Should this be proved?](#should-this-be-proved): keep it in a Rust core (proved with Kani) or a Lean model, and run a differential test from TypeScript. |
 | **Effect (the library)** | The store is synchronous; there are no requests, cancellation or retries over time to manage. | Real async workflows appear; costs and conditions are in [functional-patterns.md](functional-patterns.md#not-in-the-template-yet). |
+
+## Proving the right thing
+
+A proof says "no bug that breaks this statement, under this model of the world", never "no bugs".
+The statement and the model are the hard part: Anthropic names a complete, unambiguous spec as the
+main obstacle (vendor), and Akita's review of that post argues most of the work lives in the gap
+(opinion). Both are in [sources.md](sources.md#proofs-specifications-and-evidence). This template
+has no proofs ([Not wired yet](#not-wired-yet)); the rules below decide when a rule moves into a
+Rust or Lean core, and they apply to the exhaustive checks it already has.
+
+### Should this be proved?
+
+Prove a rule only when every answer is yes:
+
+| Question | Yes looks like |
+|---|---|
+| Is the spec objective? | A table, an RFC, a law or a file format: two readers agree on every case |
+| Is it slow to change? | It holds for years, not until the next pricing or product change |
+| Is an error costly? | Money, permissions, stored data, irreversible actions |
+| Is the core small and isolated? | A pure function with no I/O, small enough to read in one sitting |
+
+If any answer is no, use tests, observability, feature flags and fast rollback instead. Formal
+proof is a scoping tool, not a coverage tool (Akita, opinion).
+
+### Design for verifiability
+
+- **Guard and proposer.** An unchecked stage proposes a value; a small proven guard clips it, so
+  the law holds even when the proposal is garbage. In the article's Bend 2 experiment, proving two
+  facts about a 30-line guard took 93 lines. Here `decide` is the guard: screens propose commands
+  and the core refuses whatever the spec table forbids.
+- **Budget the size.** The article reports seL4 at about 200,000 lines of proof for 8,700 lines of
+  C (about 23x) and Anthropic at about 600,000 lines of Rocq per 18,000-instruction binary (about
+  33x). These are the article's claims, not re-checked. Keep the proven core small enough that
+  20 to 30 times its size is affordable.
+
+### Proof maintenance
+
+- A proof or exhaustive check that breaks on most business-rule changes is in the wrong place.
+  Move that rule to tests and record the move in an ADR (`docs/adr/0000-template.md`).
+- Proof repair is a budgeted loop, as in the Rust sibling: a proof that can't be repaired inside
+  the budget defers the PR.
+
+### Reward hacking
+
+- Never change shipped code, a reference rule (`expected` in `src/domain/spec-table.test.ts`, the
+  laws in `src/domain/properties.test.ts`) or an assumption only to make a proof or check pass.
+  Anthropic penalised such patches and asked for evidence of which inputs a patch changes.
+- When `src/domain` and its reference checks change in one PR, the PR says which inputs now behave
+  differently (the PR template asks). The contract scenarios (`contracts/ledger/`) and the golden
+  corpus (`contracts/events/`) must pass unchanged.
+
+### What proofs cannot stop
+
+Most of the incidents in the article's week were not proof-shaped: a fix left unreleased upstream
+for eight months (Brotli), credential custody (Railway), a patch applied to the wrong entry point
+first (GitLab). Credentials and entry points are in [security.md](security.md); how fast upstream
+fixes reach this repository is in [upgrade-cadence.md](upgrade-cadence.md).
+
+### What is checked against what
+
+The frontend's trusted base: each result reads "checked X against Y, trusting Z".
+
+| Check | Checks | Against | Trusts | Does not cover |
+|---|---|---|---|---|
+| Spec-table test | `decide` for every status and command at the boundary amounts | `expected` in `src/domain/spec-table.test.ts`, written from the table in `specs/ledger.md` (owned) | That `expected` says what the table says (owner review); the chosen balances and amounts | Values outside the set; replay, storage, screens |
+| Contract scenarios | The core on approved command sequences | `contracts/ledger/*.scenario` (owned, shared with the Rust core) | The scenario parser in `src/domain/contracts.test.ts` | Inputs no scenario names |
+| Golden corpus | The codec and replay on histories older builds stored | `contracts/events/` and each `expected-state.json` (owned, append-only) | The recorded states; `scripts/append-only.ts` | Histories no build has written yet |
+| Browser journey | The production build in Chromium: lifecycle, reload, keyboard dialog | `e2e/journey.spec.ts` (owned) and axe-core's rules | Chromium, Playwright, axe's rule set | Other browsers, a real backend, manual accessibility review |
+| Mutation testing | The tests themselves | Stryker's mutators on every source file | The mutator set; each `Stryker disable` reason | Whether a test checks the right rule |
 
 ## Accessibility and performance gates: what is evidence and what is opinion
 

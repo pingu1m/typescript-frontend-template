@@ -180,10 +180,11 @@ How merged work is judged: [docs/delivery-metrics.md](docs/delivery-metrics.md).
 
 ## Owner-approved zones
 
-- `contracts/`, `specs/`, `e2e/` (the journey), `evals/` (the skill eval's tasks) and
-  `src/ui/close-dialog.ts` (the close workflow's model): draft changes only for **new behavior**, and only after the owner approves
-  the edit (the session asks). A failing contract means the code changed behavior; fix the code,
-  don't edit the contract.
+- `contracts/`, `specs/`, `e2e/` (the journey), `evals/` (the skill eval's tasks),
+  `src/ui/close-dialog.ts` (the close workflow's model), and the reference rules
+  `src/domain/spec-table.test.ts` and `src/domain/properties.test.ts`: draft changes only for
+  **new behavior**, and only after the owner approves the edit (the session asks). A failing
+  contract means the code changed behavior; fix the code, don't edit the contract.
 - Stored formats and template sync: `src/app/codec.ts` (the stored history), `contracts/api/`,
   `contracts/events/` (append-only), `copier.yml`, `README.md.jinja`. Edits ask the owner first.
 - Dependencies and tooling: `package.json`, `public/_headers`, `scripts/`, `vite.config.ts`, `playwright.config.ts`,
@@ -199,6 +200,8 @@ How merged work is judged: [docs/delivery-metrics.md](docs/delivery-metrics.md).
   never approves its own new baseline.
 - Merging PRs and changing repository settings (`gh pr merge`, `gh repo edit` are denied).
 - Never weaken a gate, a property, a contract, a model or a journey to make a change pass.
+- Never edit shipped code, a reference rule or an assumption just to make a proof or check pass;
+  say in the PR which inputs now behave differently.
 
 ## Git
 

@@ -113,7 +113,7 @@ lane; only the code owner may lower it.
 | Persistence formats | `src/app/codec.ts` |
 | Trust boundary added in the diff | `eval`, `dangerouslySetInnerHTML`, CSP or headers config |
 | Sensitive areas, by path | auth, payments, privacy, crypto, env and secrets handling |
-| Specs, contracts and models | `specs/`, `contracts/`, `e2e/`, `src/ui/close-dialog.ts` |
+| Specs, contracts, models and reference rules | `specs/`, `contracts/`, `e2e/`, `src/ui/close-dialog.ts`, `src/domain/spec-table.test.ts`, `src/domain/properties.test.ts` |
 | Tests weakened | a test file deleted, net assertions removed, a new `.skip` or `.only`, a threshold lowered |
 | New lint or type suppression | `eslint-disable`, `@ts-expect-error` |
 | Very large diff | 100+ files changed, or 400+ lines added: split it or a human reviews it |
