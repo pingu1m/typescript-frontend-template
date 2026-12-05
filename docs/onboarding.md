@@ -28,7 +28,7 @@ pnpm gate                        # every gate, about 20 seconds
 ## 2. Run the gate
 
 `pnpm gate` runs prettier, tidy (including the doc-path and hidden-character checks),
-spec-evidence, typos, osv-scanner over `pnpm-lock.yaml`, the licence allow-list, `tsc` on three
+spec-evidence, spec-ears, typos, osv-scanner over `pnpm-lock.yaml`, the licence allow-list, `tsc` on three
 projects, ESLint, dependency-cruiser, knip, Vitest, the production build and the bundle budget, and
 stops at the first failure. CI runs the same list
 (`GATES` in `scripts/gate.ts`) in the `gate` job, plus the `e2e`, `mutants` and `evidence` jobs.
@@ -37,6 +37,7 @@ The single checks:
 ```bash
 pnpm tidy            # file size, comments, suppressions, guard config, doc paths
 pnpm spec-evidence   # every invariant names evidence that exists
+pnpm spec-ears       # every requirement row is one EARS sentence
 pnpm e2e             # the browser journey with axe-core
 pnpm mutants --mutate src/domain/account.ts
 ```

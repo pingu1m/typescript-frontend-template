@@ -21,7 +21,7 @@ already has the whole setup:
   spec-table check, a two-client concurrency simulation that proves it catches broken stores, model
   paths replayed against the component, one Playwright journey with axe-core, and Stryker mutation
   testing on changed files.
-- **One gate:** `pnpm gate` runs prettier, tidy, spec-evidence, typos, `tsc` (three projects),
+- **One gate:** `pnpm gate` runs prettier, tidy, spec-evidence, spec-ears, typos, `tsc` (three projects),
   ESLint (`strictTypeChecked`, react-hooks v7, jsx-a11y strict, zero warnings), dependency-cruiser,
   knip, Vitest, the production build, a gzip bundle budget, osv-scanner over the lockfile and a
   licence allow-list, in about 20 seconds. CI also scans new commits for secrets (gitleaks) and
@@ -105,6 +105,7 @@ pnpm e2e             # build, serve and run the Playwright journey with axe-core
 pnpm mutants --mutate src/domain/account.ts   # Stryker on chosen files
 pnpm tidy            # file size, suppressions, to-dos, comments, guard config
 pnpm spec-evidence   # every spec invariant names evidence that exists
+pnpm spec-ears       # every requirement row is one EARS sentence
 ```
 
 ## Why it is built this way

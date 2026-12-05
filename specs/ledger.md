@@ -2,7 +2,9 @@
 
 - **Owner:** @pingu1m
 - **Status:** approved
-- **Version:** 2 (2026-12-01): retries are recognized by exact command id, not by id order
+- **Version:** 3 (2026-12-05): the rejection and retry rules are also stated as EARS requirement
+  rows; no meaning changed. Version 2 (2026-12-01): retries are recognized by exact command id,
+  not by id order
 - **Implemented by:** `src/domain` (rules), `src/app` (store), `src/ui` (screens). The same rules
   are implemented in Rust by `pingu1m/rust-template`; both pass `contracts/ledger/basic.scenario`.
 
@@ -29,6 +31,18 @@ The concurrency simulation showed that two clients racing could then lose a comm
 client's lower id lands after the other's higher id and is reported as a no-op although it was never
 applied. The simulation in this repository keeps that version-1 rule as a test double and checks it
 is still caught.
+
+## Requirements
+
+The contract table above in EARS form, one behavior per row, for the rules an implementer most
+often gets wrong.
+
+| Id | Requirement (EARS) | Evidence |
+|---|---|---|
+| `R1` | IF a `withdraw N` command asks for more than the balance THEN THE SYSTEM SHALL reject it with `insufficient-funds`, naming the balance and the requested amount | test `withdrawing more than the balance is rejected with both amounts` |
+| `R2` | WHEN a command arrives whose id already produced events THE SYSTEM SHALL decide it as a no-op with no new events | test `an applied command id is a no-op` |
+| `R3` | IF a command is rejected THEN THE SYSTEM SHALL append no event to the stored history | test `a rejected command appends nothing` |
+| `R4` | WHILE the account is closed, WHEN an `open` command arrives THE SYSTEM SHALL reject it with `account-closed` | test `a closed account rejects everything` |
 
 ## Invariants and the evidence for each
 

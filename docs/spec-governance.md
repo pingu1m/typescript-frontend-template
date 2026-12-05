@@ -1,7 +1,7 @@
 # Spec governance
 
 **Status:** spec packages, contract scenarios, the close workflow's state model, the owner-approval
-rule and the `spec-evidence` gate (with draft and approved specs) are in the template. The spec-adequacy checks below are to
+rule, the `spec-evidence` gate (with draft and approved specs) and the `spec-ears` gate are in the template. The spec-adequacy checks below are to
 **build** as the project grows.
 
 ## Why the spec is the thing humans own
@@ -81,6 +81,8 @@ implementation lands in later PRs against the merged spec; never edit a spec's m
 in the same PR. The one spec edit an implementation PR makes is `Status: draft` → `approved`, which
 changes no meaning and turns every missing piece of evidence into a failure. This is how Rust
 decides "RFC or plain PR" (official). Plans follow [plans/README.md](../plans/README.md).
+Specs are tier-independent: they state meaning, never implementation steps. Tier-specific detail
+belongs in the plan.
 
 A workflow model (an XState machine like `src/ui/close-dialog.ts`) is intent too, but it is code: a
 model file nothing imports yet fails knip (unused file). So its rows go in the spec PR, citing the
@@ -151,6 +153,12 @@ with the evidence that checks it; screen and workflow invariants; examples and c
 assumptions. `contracts/` holds the executable examples. `pnpm spec-evidence` fails if an approved
 spec's invariant names a test title or path that doesn't exist, if a cited title is shared, or if
 the `replay-matches` invariant is missing; for a draft it lists the missing evidence as pending.
+
+`spec-ears` fails if a requirement row is not one EARS sentence (`WHEN <trigger> THE SYSTEM SHALL
+<response>`, or the WHILE, IF … THEN and WHERE forms) with exactly one SHALL, or if it uses a weak
+word (ISO/IEC/IEEE 29148 terms to avoid). Split a requirement with two SHALL clauses into two rows. It
+also fails an approved spec that still has a `[NEEDS CLARIFICATION` marker, and any spec with more
+than three (`scripts/spec-ears.ts`).
 
 Keep specs small. Write invariants only for rules that would actually hurt if broken; a handful per
 domain is right, dozens is a burden.

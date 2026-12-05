@@ -10,7 +10,7 @@
 | `src/api` | adapter | `HttpStore`: the shell's `LedgerService` port over the backend's HTTP contract, with types generated from `contracts/api/`. | — (only `src/main.tsx` and tests import it) |
 | `src/main.tsx` | — | Wires the browser's `localStorage` store and the telemetry port into the app. | — |
 | `src/testing` | — | Builders and fast-check generators for tests. | Imported only by tests |
-| `scripts/` | — | The project's tooling: the gate, tidy with its doc-path and hidden-character checks, spec-evidence, the licence check, bundle-budget, evidence and the bundle, the skill-eval grader. Run by Node 24 directly. | Anything in `src/` |
+| `scripts/` | — | The project's tooling: the gate, tidy with its doc-path, hidden-character and plan-tier checks, spec-evidence, spec-ears, the licence check, bundle-budget, evidence and the bundle, the skill-eval grader. Run by Node 24 directly. | Anything in `src/` |
 | `e2e/` | — | The one Playwright journey with axe-core. | — |
 | `contracts/` | — | Human-owned contracts: scenarios, the golden event corpus, the copied OpenAPI file and its lock. | — |
 | `ops/` | — | `slo.yaml`: the SLO values, read by people until an alerting tool exists. | — |

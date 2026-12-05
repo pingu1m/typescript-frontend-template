@@ -16,6 +16,8 @@
  * - the config that keeps the core pure and the types strict is still in place (see
  *   {@link REQUIRED});
  * - every backticked repository path in the docs exists (`doc-paths.ts`);
+ * - a `Tier: cheap` plan has allowed files, stop conditions and a Done when line per step
+ *   (`plan-tier.ts`);
  * - the golden event corpus is append-only (`append-only.ts`);
  * - no tracked file holds a zero-width or bidirectional control character (`hidden-chars.ts`).
  */
@@ -24,6 +26,7 @@ import { join } from "node:path";
 import { appendOnlyProblems } from "./append-only.ts";
 import { checkDocPaths } from "./doc-paths.ts";
 import { checkHiddenCharacters } from "./hidden-chars.ts";
+import { checkPlanTiers } from "./plan-tier.ts";
 import { listFiles } from "./spec-evidence.ts";
 
 /** The largest a file may grow before it must be split; most modules here are under 150. */
@@ -381,6 +384,7 @@ export function checkTidy(root: string): string[] {
     ...problems,
     ...missingGuards((file) => readFileSync(join(root, file), "utf8")),
     ...checkDocPaths(root),
+    ...checkPlanTiers(root),
     ...checkHiddenCharacters(root),
     ...appendOnlyProblems(root),
   ];

@@ -95,8 +95,12 @@ weakens a tool or gate. Only a human accepts it.
   `replay-matches`. In a `Status: approved` spec all of it must exist; in a `Status: draft` spec
   what is not written yet is listed as pending. A cited title belongs to exactly one test and one
   spec ([docs/spec-governance.md](docs/spec-governance.md#draft-and-approved-specs)).
+- Spec EARS (`scripts/spec-ears.ts`): every `R<n>` row in `specs/*.md` is one EARS sentence with
+  exactly one SHALL and no weak word; a spec has at most three `[NEEDS CLARIFICATION` markers, and
+  none once approved.
 - Tidy: files at most 400 lines; suppressions give reasons and cover one line; to-dos name an
-  issue; constants have a doc; no change-history comments; no commented-out code; no `vi.mock`,
+  issue; constants have a doc; a `Tier: cheap` plan has Allowed files, Stop conditions and a Done
+  when line per step; no change-history comments; no commented-out code; no `vi.mock`,
   `vi.fn`, `vi.spyOn` or `vi.stubGlobal` in `src/domain` tests; no assertion that cannot fail
   (`expect(x).toBe(x)`, `expect(true)…`); no zero-width or bidi control character in any tracked
   file; the guard config is still there; JSON files in `contracts/events/` are only added, never
@@ -127,11 +131,14 @@ weakens a tool or gate. Only a human accepts it.
 The why behind these rules: [docs/functional-patterns.md](docs/functional-patterns.md) and
 [docs/code-quality.md](docs/code-quality.md). Adding business logic? Load the `decider-core` skill
 (`.claude/skills/decider-core/`) first. An alert or a broken screen in production? Load
-`incident-rca` (`.claude/skills/incident-rca/`). Skills:
+`incident-rca` (`.claude/skills/incident-rca/`). Turning an issue into a draft spec, reviewing a
+spec PR, or writing a plan? Load `spec-interview`, `spec-review` or `write-plan`. Skills:
 [docs/agent-setup.md](docs/agent-setup.md#skills).
 How merged work is judged: [docs/delivery-metrics.md](docs/delivery-metrics.md).
 
 - For a multi-step task, write the plan to a file first; at the end, check the diff against it.
+- Write the plan for the tier that will implement it (`plans/README.md`). Don't over-specify for a
+  frontier implementer; don't under-specify for a cheap one.
 - Every domain is event-sourced: state is a replay of events (required; this template is not for CRUD).
 - `src/domain` stays pure: `decide(state, command) -> Result<events>`, `evolve(state, event) -> Result<state>`.
   Time, ids and randomness come in as inputs.

@@ -1,38 +1,80 @@
 # Spec package: <domain>
 
-<!--
-Copy to specs/<domain>.md for a new domain; the copy is owner-approved (CODEOWNERS, the session
-asks). `pnpm spec-evidence` skips this template (files starting with `_`) and checks the copy:
-every Evidence cell names a test title or path that exists, and a `replay-matches` row is required.
--->
+<!-- Copy to specs/<domain>.md for a new domain; the copy is owner-approved (CODEOWNERS, the session
+     asks). `pnpm spec-evidence` and `pnpm spec-ears` skip files whose name starts with "_" and
+     check the copy: every Evidence cell names a test title or path that exists, a `replay-matches`
+     row is required, and every `R<n>` row is one EARS sentence.
+     A spec says WHAT the domain does and WHY. No design, file layout, library or algorithm
+     choices: those go in plans/ or an ADR. Keep the prose under about 1,000 words (tables don't
+     count); if it grows past that, split the domain. -->
 
-- **Owner:** <!-- @team or @person; set in one place, like .github/CODEOWNERS -->
+- **Owner:** <!-- @team or @person; set it in one place, like .github/CODEOWNERS -->
 - **Status:** draft | approved
 - **Version:** 1 (YYYY-MM-DD): <one-line reason>
 - **Implemented by:** <!-- paths, in backticks; spec-evidence checks they exist -->
 
 ## Purpose
 
+<!-- Two or three sentences: who uses this domain and what must never go wrong. -->
+
+## Non-goals
+
+<!-- What this domain deliberately does not do, so an agent doesn't build it. One line each. -->
+
+## Terms
+
+<!-- Optional. Only words a reader could take two ways. Define each once; use it the same way below. -->
+
+| Term | Meaning |
+|---|---|
+
 ## Contract
 
-<!-- Decider domains: the command table (allowed when / effect / rejected with). -->
+<!-- Decider domains: the command table (command / allowed when / effect / rejected with). -->
 
 | Command | Allowed when | Effect | Rejected with |
 |---|---|---|---|
 
 ## Requirements
 
-<!-- One EARS line per rule. Evidence: a property, test title, contract scenario or model path. -->
+<!-- EARS forms (use the one that fits):
+     ubiquitous:  THE SYSTEM SHALL <response>
+     event:       WHEN <trigger> THE SYSTEM SHALL <response>
+     state:       WHILE <state> THE SYSTEM SHALL <response>
+     unwanted:    IF <unwanted condition> THEN THE SYSTEM SHALL <response>
+     optional:    WHERE <feature is present> THE SYSTEM SHALL <response>
+     One behavior per row. Every command that can be rejected has at least one IF … THEN row.
+     No vague words (fast, robust, appropriate, user-friendly, where possible): give a number or
+     drop it. Every row names evidence that runs. `pnpm spec-ears` checks the form, the single
+     SHALL and the weak words. -->
 
 | Id | Requirement (EARS) | Evidence |
 |---|---|---|
-| R1 | WHEN <trigger> THE SYSTEM SHALL <response> | <!-- property or test title in backticks --> |
+| `R1` | WHEN <trigger> THE SYSTEM SHALL <response> | <!-- property or test title in backticks --> |
+| `R2` | IF <unwanted condition> THEN THE SYSTEM SHALL <reject with `code`> | <!-- contract `contracts/<domain>/<name>.scenario` --> |
 
 ## Invariants and the evidence for each
 
 | Id | Invariant | Evidence |
 |---|---|---|
 | `replay-matches` | replaying the stored events reproduces the live state | <!-- your replay property's title, in backticks --> |
+
+## Screens and workflows
+
+<!-- What the user must be able to do and what must never happen on screen. A consequential
+     workflow (close, pay, delete) cites its XState model's path and its path tests. -->
+
+| Id | Invariant | Evidence |
+|---|---|---|
+
+## Edge cases, examples and counterexamples
+
+<!-- The concrete cases an implementer would otherwise guess: boundaries (0, max, empty),
+     ties and ordering, retries and duplicates, what happens after a terminal state. Each names the
+     scenario or test that pins it. Counterexamples are inputs that must stay rejected. -->
+
+| Case | Expected | Pinned by |
+|---|---|---|
 
 ## Interfaces
 
@@ -41,13 +83,20 @@ every Evidence cell names a test title or path that exists, and a `replay-matche
 ## Non-functional
 
 <!-- Each with a number and a check: bundle budget, accessibility (axe plus a manual row), Web
-Vitals targets from docs/slo.md. -->
-
-## Examples and counterexamples
+     Vitals targets from docs/slo.md. -->
 
 ## Assumptions
 
+<!-- Mark each one: **boundary** (a deliberate limit) or **guess** (the author's best guess, to
+     confirm). A draft spec may carry guesses; say who confirms them. -->
+
+## Open questions
+
+<!-- At most three, each written as [NEEDS CLARIFICATION: <question>]. A spec can't be approved
+     while any remain: `pnpm spec-ears` fails. Resolve each into a requirement, a non-goal or an
+     assumption. -->
+
 ## Changes
 
-<!-- Per version: ADDED / MODIFIED / REMOVED requirement ids, and why. An accepted version is never
-rewritten; a change is a new version. -->
+<!-- Per version: ADDED / MODIFIED / REMOVED requirement ids, and why. Never rewrite an accepted
+     version; write a new one. -->
