@@ -76,10 +76,13 @@ missing or contradict `specs/`, ask at most five targeted questions in the issue
 | bug fix | no if the code is wrong; yes if the spec is wrong (then it is new behavior) | no; a failing test first | machine evidence |
 | new behavior | **yes, in a separate spec PR merged first** | yes | spec owner (CODEOWNERS) |
 
-A spec PR changes `specs/` and `contracts/` only, with the spec at `Status: draft` (below). The
-implementation lands in later PRs against the merged spec; never edit a spec's meaning and the core
-in the same PR. The one spec edit an implementation PR makes is `Status: draft` → `approved`, which
-changes no meaning and turns every missing piece of evidence into a failure. This is how Rust
+A spec PR changes `specs/` and `contracts/` only. A new spec is at `Status: draft` (below); a spec
+that is already `approved` stays approved and marks only its new rows and scenarios pending
+([changing an approved spec](#changing-an-approved-spec)). The implementation lands in later PRs
+against the merged spec; never edit a spec's meaning and the core in the same PR. The spec edits an
+implementation PR makes are `Status: draft` → `approved`, or dropping `pending:` markers and
+renaming `.scenario.pending` files; neither changes meaning, and both turn missing evidence into a
+failure. This is how Rust
 decides "RFC or plain PR" (official). Plans follow [plans/README.md](../plans/README.md).
 Specs are tier-independent: they state meaning, never implementation steps. Tier-specific detail
 belongs in the plan.
@@ -95,8 +98,8 @@ The spec's `Status:` line drives `pnpm spec-evidence`:
 
 | Status | Evidence that does not exist yet | Use |
 |---|---|---|
-| `draft` | reported as **pending**, not a failure; the gate prints each line as `pending (draft spec): …` and passes | the spec PR, before the tests are written |
-| `approved` | fails, as before | from the implementation PR on |
+| `draft` | reported as **pending**, not a failure; the gate prints each line as `pending: …` and passes | a new spec's spec PR, before the tests are written |
+| `approved` | fails, except in a row marked `pending:` ([below](#changing-an-approved-spec)) | from the implementation PR on |
 
 Anything else on the `Status:` line fails. Both statuses still need a `replay-matches` row and
 evidence named in every row, and a test title a spec cites must belong to exactly one test and one
@@ -105,6 +108,40 @@ another domain's) same-named tests, and a title two tests share fails as ambiguo
 repository paths on the `Implemented by` line are checked the same way (pending in a draft). When a
 draft's evidence all exists, the gate says so: set `Status: approved` in that PR. A spec that stays
 draft keeps `main` green but lists its pending evidence on every run, so it is visible, not hidden.
+
+A draft has no event corpus (`contracts/events/<domain>/`): stored events come with the code that
+writes them, in the implementation PR. The gate fails a draft that has one, because only a released
+spec has a corpus, and setting it back to draft would relax every row at once.
+
+### Changing an approved spec
+
+After release the spec stays `approved`, so every existing row stays strict and the contract and
+corpus tests keep running every existing scenario and history. The spec PR (`specs/` and
+`contracts/` only) writes the new version:
+
+- **New rows:** start the Evidence cell with `pending:`. Only that row's missing evidence is
+  pending; every unmarked row stays strict, and `spec-ears` checks a pending `R<n>` row like any
+  other. A pending row whose evidence all exists fails the gate, so the implementation PR drops the
+  marker.
+
+  ```markdown
+  | `R5` | WHEN a deposit exceeds 10000 THE SYSTEM SHALL ask for confirmation | pending: test `a large deposit asks first` |
+  ```
+
+- **A changed row:** keep the approved row as it is and add the new wording as a new pending row
+  with its own id; the implementation PR deletes the old row and drops the marker. The approved row
+  stays enforced until then.
+- **New scenarios:** name them `contracts/<domain>/<name>.scenario.pending` and cite them by that
+  path from a pending row; a `.pending` path counts as missing evidence, so an unmarked row can't
+  lean on it. The contract test doesn't run them as contracts, and fails once the core satisfies
+  one, so the implementation PR renames it to `.scenario` (and its citation). Never rename an
+  existing scenario to `.pending`: it holds, so the same test fails.
+- **A new corpus folder** (`contracts/events/<domain>/v2/`) lands in the implementation PR, with the
+  codec change that reads it ([persistence.md](persistence.md#golden-corpus)).
+
+The implementation PR writes the evidence, drops every `pending:` marker, renames the pending
+scenarios and their citations, and adds the corpus folder; the gate is then strict on the whole
+spec again.
 
 
 Public agent PRs today are about 33% docs, tests, refactors and chores, 24% fixes and 43% features

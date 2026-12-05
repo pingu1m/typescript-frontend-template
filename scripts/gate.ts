@@ -69,7 +69,7 @@ commands:
   ci             run every gate, stop at the first failure
   evidence       run every gate, write target/evidence/evidence.json
   bundle         add every CI job's result (NEEDS) to it, write target/evidence/bundle.json
-  spec-evidence  check every invariant in specs/ names its own evidence; list what drafts still owe
+  spec-evidence  check every invariant in specs/ names its own evidence; list what drafts and pending rows still owe
   spec-ears      check every requirement row in specs/ is one EARS sentence; count open questions
   tidy           check file size, suppressions, to-do markers, comments, guard config, doc paths,
                  hidden characters and cheap-tier plans
