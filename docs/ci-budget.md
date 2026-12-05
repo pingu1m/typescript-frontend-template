@@ -107,9 +107,8 @@ because of it (Google: a fixed per-commit budget caught regressions pre-merge fo
 commits; the rest relied on post-submit). The "last fully verified" marker above is what stops an
 unverified change from deploying.
 
-`ci.yml` sets `cancel-in-progress: true` per event and ref, so a newer push to `main` cancels the
-post-merge run of the one before it. At volume, not every merge then gets its own post-merge run;
-bisection has to start from the last run that finished.
+`ci.yml` cancels a superseded run on a PR branch, but never on `main`: every merge gets its own
+post-merge run, so a failure points at one merge and bisection has a finished run on each side.
 
 ### Job timeouts and measured times
 
