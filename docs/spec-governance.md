@@ -168,19 +168,45 @@ The ledger's scenarios match across the templates because the templates were wri
 new domain has no such link: a frontend and a backend specified side by side will disagree (ids,
 time units, which states exist, where a boundary is strict). So for a frontend with a backend:
 
-1. **The backend owns the domain's spec.** Write and approve `specs/<domain>.md` and
+1. **The backend owns the domain's spec.** Write `specs/<domain>.md` and
    `contracts/<domain>/*.scenario` there first; the frontend spec PR comes after and refers to it.
+   Copy from a commit merged on the backend's `main`. A backend spec still in `Status: draft` is
+   fine for the frontend's own draft spec PR; copy again when the backend approves it, and set the
+   frontend spec to `approved` only after that copy.
 2. **The frontend copies the backend's scenarios with a lock,** the same mechanism as
-   `contracts/api/`: the file goes into `contracts/<domain>/` unchanged, and
-   `contracts/<domain>/<name>.lock.json` records `source` (the backend repository), `commit` (a
-   merged commit), `path` (the file there) and `sha256`. The frontend's own spec adds only screen
-   and workflow rows; its rule rows point at the copied scenarios.
+   `contracts/api/`: each file goes into `contracts/<domain>/` unchanged, with one lock per file,
+   `contracts/<domain>/<name>.lock.json` (a lock records one `path`), holding `source` (the backend
+   repository), `commit` (the merged commit), `path` (the file there) and `sha256`. The frontend's
+   own spec adds only screen and workflow rows; its rule rows point at the copied scenarios.
 3. **A disagreement is a spec question for the backend owner,** never an edit to the copy. Update by
-   copying again from a newer merged commit and updating the lock, as an owner-approved PR.
+   copying again from a newer merged commit and updating the locks, as an owner-approved PR.
+4. **When the backend's OpenAPI file arrives,** check the spec's Assumptions against it: id
+   patterns and lengths, numeric ranges, required fields, error codes. Identifiers that appear only
+   in the OpenAPI file are not in any scenario, so nothing else compares them
+   ([contracts/api/README.md](../contracts/api/README.md#before-you-build-on-the-copy)).
 
-The gate does not hash the scenario copy yet (only the OpenAPI copy, `scripts/api-types.ts`), so
-review the lock in the PR. Next step: generalize that hash check to every `contracts/**/*.lock.json`
-(lane D).
+The copy, from the domain's folder in the backend (here `OWNER/stock-api`, domain `inventory`):
+
+```bash
+src=OWNER/stock-api
+domain=inventory
+commit=$(gh api "repos/$src/commits/main" --jq .sha)   # or the merged commit you reviewed
+mkdir -p "contracts/$domain"
+for file in $(gh api "repos/$src/contents/contracts/$domain?ref=$commit" \
+    --jq '.[] | select(.name | endswith(".scenario")) | .path'); do
+  name=$(basename "$file" .scenario)
+  gh api "repos/$src/contents/$file?ref=$commit" -H 'Accept: application/vnd.github.raw' \
+    > "contracts/$domain/$name.scenario"
+  sha=$(shasum -a 256 "contracts/$domain/$name.scenario" | cut -d' ' -f1)
+  printf '{\n  "source": "%s",\n  "commit": "%s",\n  "path": "%s",\n  "sha256": "%s"\n}\n' \
+    "$src" "$commit" "$file" "$sha" > "contracts/$domain/$name.lock.json"
+done
+pnpm gate
+```
+
+The `api-contract` gate (`scripts/api-types.ts`) hashes every `*.lock.json` under `contracts/`
+against the copy beside it (named like the lock's `path`), the way it hashes the OpenAPI copy, so an
+edited scenario copy fails with the commit to copy from again.
 
 ## Two certificates
 
