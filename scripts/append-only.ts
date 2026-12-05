@@ -61,7 +61,7 @@ export function growingFileProblems(path: string, before: string, after: string)
 }
 
 /** The exact paths the allowance lists; blank lines and `#` comments are skipped. */
-export function bootstrapAllowance(root: string): ReadonlySet<string> {
+function bootstrapAllowance(root: string): ReadonlySet<string> {
   const path = join(root, BOOTSTRAP_ALLOWANCE);
   const lines = existsSync(path) ? readFileSync(path, "utf8").split("\n") : [];
   return new Set(
