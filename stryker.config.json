@@ -7,7 +7,9 @@
     "src/domain/**/*.ts",
     "src/app/**/*.ts",
     "src/ui/**/*.{ts,tsx}",
+    "src/api/**/*.ts",
     "!src/**/*.test.{ts,tsx}",
+    "!src/**/*.d.ts",
     "!src/ui/test-setup.ts"
   ],
   "coverageAnalysis": "perTest",

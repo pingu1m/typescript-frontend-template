@@ -110,7 +110,8 @@ warning on ESLint 10 and the rules run. Re-check on each ESLint bump.
    and the break threshold is 100%. The rest carry a `// Stryker disable next-line <mutator>:
    <reason>` comment: the `never` branches, which can't be reached while the types hold, and a few
    equivalent mutants (a dead initial value, a redundant kind check, a cleanup the actor's own
-   stop already does).
+   stop already does, a fallback string no digit test can tell apart). The HTTP adapter
+   (`src/api`) is mutated too; only the generated `schema.d.ts` and tests are left out.
 8. **Stryker skips the state model.** With `ignoreStatic`, the machine definition (module-level,
    evaluated once) produces no mutants; the model is the oracle anyway, protected by ownership and
    the path tests rather than by mutation.

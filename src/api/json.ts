@@ -17,11 +17,16 @@ const INEXACT = Symbol("inexact integer");
  */
 export function parseJson(text: string): unknown {
   return JSON.parse(text, (_key, value: unknown, context?: { readonly source?: string }) => {
-    if (typeof value !== "number" || !Number.isInteger(value)) return value;
-    const source = context?.source;
-    if (source !== undefined && /^-?\d+$/.test(source)) return BigInt(source);
+    if (!isWholeNumber(value)) return value;
+    // Stryker disable next-line StringLiteral: any non-digit stand-in for a missing source fails the digits test the same way
+    const source = context?.source ?? "";
+    if (/^-?\d+$/.test(source)) return BigInt(source);
     return Number.isSafeInteger(value) ? BigInt(value) : INEXACT;
   });
+}
+
+function isWholeNumber(value: unknown): value is number {
+  return Number.isInteger(value);
 }
 
 /** Writes a command body with its integers as exact digits. */

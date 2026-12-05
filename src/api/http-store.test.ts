@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { type LedgerService, localLedger } from "../app/ledger-service.ts";
 import { STORAGE_KEY, createEventStore, memoryStorage } from "../app/store.ts";
 import { MAX_AMOUNT_UNITS, type Request } from "../domain/index.ts";
@@ -136,10 +136,14 @@ test("HttpStore sends the command the contract describes", async () => {
       return new Response('{"command_id":18446744073709551615,"outcome":"opened"}');
     },
   });
+  await send(service, 1, { kind: "open" });
   await send(service, "18446744073709551615", { kind: "deposit", amount: units(MAX_AMOUNT_UNITS) });
+  await send(service, 2, { kind: "withdraw", amount: units(3) });
   await send(service, 0, { kind: "close" });
   expect(bodies).toEqual([
+    'POST /accounts/a-1/commands {"id":1,"command":"open"}',
     'POST /accounts/a-1/commands {"id":18446744073709551615,"command":"deposit","amount":18446744073709551615}',
+    'POST /accounts/a-1/commands {"id":2,"command":"withdraw","amount":3}',
     'POST /accounts/a-1/commands {"id":0,"command":"close"}',
   ]);
 });
@@ -188,6 +192,20 @@ test("HttpStore's own errors say what went wrong", async () => {
     ok: false,
     error: { kind: "failed", code: "bad-response", message: "HTTP 500 with unknown code `x-y`" },
   });
+  expect(await answering(200, "{").read()).toEqual({
+    ok: false,
+    error: { kind: "failed", code: "bad-response", message: "the response is not JSON" },
+  });
+  expect(
+    await answering(200, '{"account_id":"a","status":"open","balance":-1,"version":1}').read(),
+  ).toEqual({
+    ok: false,
+    error: {
+      kind: "failed",
+      code: "bad-response",
+      message: "✖ an amount from 0 to 2^64 - 1\n  → at balance",
+    },
+  });
   expect(await send(answering(200, "{}"), "a", { kind: "open" })).toEqual({
     ok: false,
     error: {
@@ -228,6 +246,51 @@ test("parseJson keeps every integer exact", () => {
     c: 1.5,
     d: "7",
   });
+});
+
+test("parseJson reads integers written with an exponent or a fraction part", () => {
+  expect(parseJson("[1e3, 1.0, -2E2]")).toEqual([1000n, 1n, -200n]);
+});
+
+test("without source access, parseJson keeps safe integers and marks larger ones", () => {
+  const parse = JSON.parse;
+  const withoutSource = vi
+    .spyOn(JSON, "parse")
+    .mockImplementation((text: string, reviver?: (key: string, value: unknown) => unknown) => {
+      const parsed: unknown = parse(text, (key: string, value: unknown) =>
+        reviver ? reviver(key, value) : value,
+      );
+      return parsed;
+    });
+  try {
+    expect(parseJson("[9007199254740991, 9007199254740993, 1.5]")).toEqual([
+      9007199254740991n,
+      expect.any(Symbol),
+      1.5,
+    ]);
+  } finally {
+    withoutSource.mockRestore();
+  }
+});
+
+test("without a fetch option, HttpStore uses the global fetch", async () => {
+  const urls: string[] = [];
+  vi.stubGlobal("fetch", (request: globalThis.Request) => {
+    urls.push(request.url);
+    return Promise.resolve(
+      new Response('{"account_id":"a-1","status":"unopened","balance":0,"version":0}'),
+    );
+  });
+  try {
+    const service = createHttpStore({ baseUrl: BASE_URL, accountId: "a-1" });
+    expect(await service.read()).toEqual({
+      ok: true,
+      value: { status: "unopened", balance: 0n, version: 0 },
+    });
+    expect(urls).toEqual([`${BASE_URL}/accounts/a-1`]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 test("encodeCommand writes integers as exact digits and leaves out a missing amount", () => {
