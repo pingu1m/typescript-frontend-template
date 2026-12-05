@@ -22,4 +22,5 @@ Human reviewer: <!-- a different person from "Launched by" -->
 - [ ] New or changed invariants have a property or spec-table check; new workflows have a state model with path tests
 - [ ] No gate, property, contract, model or journey was weakened
 - [ ] I reread the diff for removed behavior
+- Code changed to make a proof or check pass? Which inputs behave differently?
 - [ ] No new or changed screenshot baseline was approved by the agent that produced it; a human approves baselines

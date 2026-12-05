@@ -24,6 +24,8 @@ const POLICY_PATHS = [
   "contracts",
   "specs",
   "e2e",
+  "src/domain/spec-table.test.ts",
+  "src/domain/properties.test.ts",
   "scripts",
   "eslint.config.js",
   ".dependency-cruiser.cjs",

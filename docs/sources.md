@@ -137,6 +137,13 @@ unverified follow-up searches). Mostly vendor documentation.
 
 ## Proofs, specifications and evidence
 
+- **Anthropic, "LLMs are making formal software verification feasible at a much larger scale"**
+  (2026-10-22, vendor): the spec is the main obstacle; proofs hold for static single-threaded
+  RISC-V binaries on musl. https://www.anthropic.com/research/formal-verification
+- **Fabio Akita, "Why don't we write definitive formal proofs of bug-free code?"** (2026-10-24,
+  opinion with cited figures: seL4 about 23x, Anthropic about 33x proof to code; the guard and
+  proposer pattern; reward hacking):
+  https://akitaonrails.com/en/2026/10/24/why-dont-we-write-definitive-formal-proofs-of-bug-free-code/
 - **Spec-Harness** (only 35.6% of verified LLM specs adequate): https://arxiv.org/html/2604.00280
 - **CLEVER** (two certificates): https://arxiv.org/html/2505.13938v4
 - **Cedar, verification-guided development** (Lean model as oracle): https://arxiv.org/pdf/2407.01688
