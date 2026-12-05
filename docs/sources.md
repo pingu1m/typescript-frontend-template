@@ -321,7 +321,9 @@ Research `lc-01` to `lc-08` and `rr-01` (Dec 2026), behind the lifecycle pages l
   https://verraes.net/2019/05/eventsourcing-patterns-throw-away-the-key/
 - **Expand and contract:** https://martinfowler.com/bliki/ParallelChange.html · OpenAPI breaking
   changes https://www.oasdiff.com/docs/breaking-changes · openapi-typescript
-  https://github.com/openapi-ts/openapi-typescript
+  https://github.com/openapi-ts/openapi-typescript · openapi-fetch https://openapi-ts.dev/openapi-fetch/
+  · `JSON.parse` source text access (integers read exactly)
+  https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/parse
 
 ### Operations
 

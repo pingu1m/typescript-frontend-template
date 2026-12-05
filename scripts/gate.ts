@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import { type GateResult, writeBundle, writeEvidence } from "./evidence.ts";
 import { checkBundleBudget } from "./bundle-budget.ts";
 import { checkLicenses } from "./licenses.ts";
+import { checkReleaseFiles } from "./release-files.ts";
 import { checkSpecEvidence } from "./spec-evidence.ts";
 import { checkTidy } from "./tidy.ts";
 
@@ -45,6 +46,7 @@ const GATES: readonly { readonly name: string; readonly check: Check }[] = [
     ],
   },
   { name: "licenses", check: checkLicenses },
+  { name: "api-contract", check: ["node", "scripts/api-types.ts", "--check"] },
   { name: "types", check: ["tsc", "-p", "tsconfig.json"] },
   { name: "types-tooling", check: ["tsc", "-p", "tsconfig.node.json"] },
   { name: "core-purity", check: ["tsc", "-p", "tsconfig.domain.json"] },
@@ -54,6 +56,7 @@ const GATES: readonly { readonly name: string; readonly check: Check }[] = [
   { name: "test", check: ["vitest", "run"] },
   { name: "build", check: ["vite", "build", "--logLevel", "warn"] },
   { name: "bundle-budget", check: checkBundleBudget },
+  { name: "release-files", check: checkReleaseFiles },
 ];
 
 /** The usage text for `--help` and unknown commands. */

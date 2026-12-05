@@ -15,6 +15,7 @@
     "evidence": "node scripts/gate.ts evidence",
     "tidy": "node scripts/gate.ts tidy",
     "spec-evidence": "node scripts/gate.ts spec-evidence",
+    "api-types": "node scripts/api-types.ts",
     "test": "vitest run",
     "lint": "eslint --max-warnings 0 .",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && tsc -p tsconfig.domain.json",
@@ -24,8 +25,10 @@
   },
   "dependencies": {
     "@xstate/react": "6.1.0",
+    "openapi-fetch": "0.17.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "web-vitals": "5.3.0",
     "xstate": "5.33.4",
     "zod": "4.6.7"
   },
@@ -50,6 +53,7 @@
     "globals": "17.15.0",
     "jsdom": "31.0.1",
     "knip": "6.49.0",
+    "openapi-typescript": "7.13.0",
     "prettier": "3.10.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",

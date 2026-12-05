@@ -37,7 +37,8 @@ pnpm typecheck
 | change `src/domain` | `pnpm test`; then `pnpm mutants --mutate <changed files>` to see whether the tests notice breakage |
 | change a ledger rule | it's a spec change: update `specs/` and `contracts/` first (owner-approved), and keep the scenario format identical to `rust-template` |
 | change the store, ids or retries in `src/app` | the simulation in `src/app/simulation.test.ts` must still pass and must still catch the broken stores |
-| change parsing in `src/app/codec.ts` | add a rejection case to `src/app/codec.test.ts` for each new shape |
+| change parsing in `src/app/codec.ts` | add a rejection case to `src/app/codec.test.ts` for each new shape; every file in `contracts/events/` must still replay (`src/app/corpus.test.ts`) |
+| need a newer API contract | copy `contracts/api/ledger.openapi.json` from a merged `python-template` commit, record the commit and SHA-256 in `contracts/api/ledger.openapi.lock.json` (owner-approved), then `pnpm api-types` |
 | change a screen in `src/ui` | `pnpm test` and `pnpm e2e` |
 | change a consequential workflow (close, pay, delete) | its XState model is intent: owner-approved, like a spec |
 | need a new dependency | **stop and ask**: propose the package, its npm and repository links, its weekly downloads and why the platform or existing deps don't do |
@@ -84,7 +85,10 @@ weakens a tool or gate. Only a human accepts it.
   An exception is `// eslint-disable-next-line rule -- reason`; a suppression that no longer
   suppresses anything fails too. `@ts-ignore` is refused; `@ts-expect-error` needs a description.
 - Boundaries (dependency-cruiser): `src/domain` imports nothing outside itself; `src/app` never
-  imports `src/ui`; only tests import `src/testing`; `scripts/` never imports `src/`; no cycles.
+  imports `src/ui`; only `src/main.tsx` and tests import `src/api` (the HTTP adapter) and
+  `openapi-fetch` stays inside it; only the shell and `src/main.tsx` import `src/app/telemetry.ts`,
+  the one importer of `web-vitals`; only tests import `src/testing`; `scripts/` never imports
+  `src/`; no cycles.
 - Purity: `src/domain` may not use `Date`, `Math.random`, `throw`, or browser and Node globals.
 - Spec evidence: every invariant row in `specs/*.md` names a test title or path that exists, and
   every spec has `replay-matches`.
@@ -92,7 +96,12 @@ weakens a tool or gate. Only a human accepts it.
   issue; constants have a doc; no change-history comments; no commented-out code; no `vi.mock`,
   `vi.fn`, `vi.spyOn` or `vi.stubGlobal` in `src/domain` tests; no assertion that cannot fail
   (`expect(x).toBe(x)`, `expect(true)…`); no zero-width or bidi control character in any tracked
-  file; the guard config is still there.
+  file; the guard config is still there; files in `contracts/events/` are only added, never
+  changed or deleted (`expected-state.json` may gain keys).
+- API contract: `contracts/api/ledger.openapi.json` hashes to its lock, and `src/api/schema.d.ts`
+  is exactly what openapi-typescript generates from it (`scripts/api-types.ts`).
+- Release files: built assets have content-hashed names, `dist/version.json` names the commit, and
+  `public/_headers` caches assets as immutable (`scripts/release-files.ts`).
 - Accessibility: `jsx-a11y` strict rules on `src/ui`; the journey has axe-core (any impact) and a
   keyboard-only dialog test.
 - Bundle size: a gzip budget on the production build (`scripts/bundle-budget.ts`).
@@ -175,7 +184,9 @@ How merged work is judged: [docs/delivery-metrics.md](docs/delivery-metrics.md).
   `src/ui/close-dialog.ts` (the close workflow's model): draft changes only for **new behavior**, and only after the owner approves
   the edit (the session asks). A failing contract means the code changed behavior; fix the code,
   don't edit the contract.
-- Dependencies and tooling: `package.json`, `scripts/`, `vite.config.ts`, `playwright.config.ts`,
+- Stored formats and template sync: `src/app/codec.ts` (the stored history), `contracts/api/`,
+  `contracts/events/` (append-only), `copier.yml`, `README.md.jinja`. Edits ask the owner first.
+- Dependencies and tooling: `package.json`, `public/_headers`, `scripts/`, `vite.config.ts`, `playwright.config.ts`,
   `stryker.config.json`, `renovate.json`, `osv-scanner.toml`, `.node-version`, `.npmrc`. Edits
   ask the owner first.
 - Agent config (a hook or MCP entry here runs code next session): `AGENTS.md`, `CLAUDE.md`,

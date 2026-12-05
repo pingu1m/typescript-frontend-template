@@ -46,13 +46,14 @@ deprecations "rarely" lead teams to migrate (Google, guideline), so there are no
 ## Template updates
 
 A repository created with GitHub's "Use this template" starts as one unrelated commit, so it can
-never merge updates back (official). The recommended next step:
+never merge updates back (official). The approach:
 
-1. **Copier**, which regenerates the old and new template versions, diffs them and re-applies the
-   project's changes with conflict markers, and runs migrations (official). Add a `copier.yml` with
-   `_templates_suffix: ".jinja"`, so only `.jinja` files are templated and the template stays a
-   runnable, gated repository. Two questions to start: `project_name` and `owner` (which also
-   replaces the hard-coded owner in CODEOWNERS and the spec).
+1. **Copier** (built: `copier.yml`; how to use it in [template-sync.md](template-sync.md)), which
+   regenerates the old and new template versions, diffs them and re-applies the project's changes
+   with conflict markers, and runs migrations (official). `_templates_suffix: ".jinja"` means only
+   `.jinja` files are templated and the template stays a runnable, gated repository. Two
+   questions: `project_name` and `owner` (the README title and CODEOWNERS; `specs/` is not
+   templated).
 2. **Tag the template** (`v0.y.z`) after every merged change to shared docs, CI or gates, at least
    monthly ([upgrade-cadence.md](upgrade-cadence.md)).
 3. **In each project,** a monthly workflow runs `copier check-update`; when behind, `copier update

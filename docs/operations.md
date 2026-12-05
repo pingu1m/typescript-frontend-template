@@ -1,7 +1,9 @@
 # Operations
 
-**Status:** documented only. The app has no deploy target, telemetry or alerts yet; the error codes
-and the `incident-rca` skill (`.claude/skills/incident-rca/`) are in the template. This page is the
+**Status:** the telemetry port is built (`src/app/telemetry.ts`: Web Vitals and uncaught errors,
+dropped by the default no-op reporter), and the SLO values are in `ops/slo.yaml`. The app has no
+deploy target or alerts yet; the error codes and the `incident-rca` skill
+(`.claude/skills/incident-rca/`) are in the template. This page is the
 baseline to switch on when the app ships ([release.md](release.md)). Research: lc-04 (Dec 2026);
 links in [sources.md](sources.md#lifecycle).
 
@@ -28,15 +30,16 @@ values, set only on failure (official). The core's `DomainError` codes in `src/d
 A domain rejection is a normal outcome, not an incident; only internal errors (a corrupt history, a
 storage failure) count against the availability SLO ([slo.md](slo.md)).
 
-## Telemetry for this frontend (next step)
+## Telemetry for this frontend
 
-| Piece | Recommendation |
+| Piece | Here |
 |---|---|
-| Web Vitals | `web-vitals` v5 (`onLCP`, `onINP`, `onCLS`; about 3 KB brotli), inside the 128 KiB bundle budget |
-| Shape | a `telemetry.ts` module in `src/app/` exposing one port, `report(event)`, wired to Web Vitals and a global error handler; adapters (an error tracker, an OTLP endpoint, the console) are swappable |
-| Boundary | a dependency-cruiser rule: `src/domain` may not import the telemetry module |
+| Web Vitals | Built: `web-vitals` 5.3.0 (`onLCP`, `onINP`, `onCLS`), inside the 128 KiB bundle budget. Version 6 is out; staying on 5 matches lc-04 until a bump PR |
+| Shape | Built: `src/app/telemetry.ts` exposes one port, `Report`, wired in `src/main.tsx` to Web Vitals and the `error` and `unhandledrejection` events. Each event carries `release` (the commit); errors carry `errorType` (`uncaught` or `unhandled-rejection`) for `error.type`. The default adapter, `NO_TELEMETRY`, drops everything; an error tracker, an OTLP endpoint or the console replaces it in `src/main.tsx` |
+| Boundary | Built: dependency-cruiser's `telemetry-stays-in-shell` (only `src/app` and `src/main.tsx` import the module) and `web-vitals-only-in-telemetry` |
 | Not OpenTelemetry in the bundle | the browser SDK is experimental, logs and traces only, no metrics (official) |
-| Docs test | a test that the documented code list equals the `DomainError` union, so a new code can't ship without a row here |
+| Domain rejections | Not reported yet: the screens show them; an adapter that wants them reports `error.type` = the core's code |
+| Docs test | Not built: a test that the documented code list equals the `DomainError` union. `src/api/http-store.ts` lists every code in a `Record`, so a new code fails to compile there |
 
 ## What pages
 

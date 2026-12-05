@@ -1,8 +1,10 @@
 # Release and deploy
 
-**Status:** documented only. The template builds (`vite build`, checked by the bundle budget) and
-signs its evidence bundle; it has no versioning, deploy target, flags or rollout. Everything below
-is the recommended next step. Research: lc-02 (Dec 2026); links in
+**Status:** the build is deployable as immutable files: `vite build` stamps the commit into the
+bundle and writes `dist/version.json`, assets carry content hashes with a one-year immutable cache
+rule (`public/_headers`), and the `release-files` gate checks all three. The evidence bundle is
+signed. There is no deploy target, watermark, flags or rollout; those sections are the recommended
+next step. Research: lc-02 (Dec 2026); links in
 [sources.md](sources.md#lifecycle).
 
 ## What the evidence says
@@ -20,8 +22,9 @@ is the recommended next step. Research: lc-02 (Dec 2026); links in
 
 - Keep `"private": true` and version `0.0.0`: a deployed app is versioned by **commit SHA**, not
   SemVer. "Release" means "deploy a watermarked SHA".
-- Inject the SHA at build time (an `import.meta.env` value) and serve it at `/version.json`, so an
-  error report names the exact build.
+- The SHA is injected at build time (`import.meta.env.VITE_COMMIT_SHA`, from `COMMIT_SHA` or the
+  checkout's `HEAD`, in `vite.config.ts`) and served at `/version.json`; every telemetry event
+  carries it as `release`, so an error report names the exact build. Built.
 - Require Conventional Commit PR titles (squash merges make the title the commit) with a PR-title
   check in CI, next to the trailer check [delivery-metrics.md](delivery-metrics.md) proposes.
 - The sibling templates use a release PR (release-plz in `rust-template`, release-please in
@@ -72,8 +75,9 @@ Provider: flagd with a JSON file in the repository, or the in-memory provider in
 
 - **Target:** one cheap host with percent rollout and one-command rollback. Cloudflare Workers
   static assets has gradual deployments, version affinity and rollback (vendor docs, read once).
-- **Assets:** content-hashed files with a long immutable cache; `index.html` not cached; keep the
-  previous deployment's assets for at least the longest session (Vercel's 12-hour default, vendor docs,
+- **Assets:** content-hashed files with a long immutable cache; `index.html` and `version.json` not
+  cached (both built: Vite's hashed names and `public/_headers`); keep the previous deployment's
+  assets for at least the longest session (Vercel's 12-hour default, vendor docs,
   is a reasonable floor). Hosts may delete old assets on deploy, so add a `vite:preloadError` handler
   that reloads once (Vite docs, official).
 - **API rule for version skew:** never add a required field until every client is updated.
