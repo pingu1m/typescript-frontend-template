@@ -1,7 +1,7 @@
 # Spec governance
 
 **Status:** spec packages, contract scenarios, the close workflow's state model, the owner-approval
-rule and the `spec-evidence` gate are in the template. The spec-adequacy checks below are to
+rule and the `spec-evidence` gate (with draft and approved specs) are in the template. The spec-adequacy checks below are to
 **build** as the project grows.
 
 ## Why the spec is the thing humans own
@@ -24,7 +24,7 @@ mismatch, where types pass, screenshots match and the screen still does the wron
 
 | Artifact | Owns | Checked by |
 |---|---|---|
-| `specs/<domain>.md` | The contract table, invariants, screen and workflow rules, assumptions | `pnpm spec-evidence`; every invariant names a test that exists |
+| `specs/<domain>.md` | The contract table, invariants, screen and workflow rules, assumptions | `pnpm spec-evidence`; every invariant names its own test, which must exist once the spec is approved |
 | `contracts/<domain>/*.scenario` | Executable examples, shared with the Rust core | `src/domain/contracts.test.ts` |
 | Workflow models (`src/ui/close-dialog.ts`) | Which steps a consequential workflow allows and forbids | path tests replayed against the component |
 | The journey (`e2e/journey.spec.ts`) | The golden path a user must be able to complete | Playwright, in CI |
@@ -40,6 +40,31 @@ issues underspecified cut agent success from 43.8% to 23.7%, localization and ex
 mattered, longer reports and prose repro steps did not, and asking clarifying questions recovered
 most of the loss (22.4% to 36.8% against a 41.6% ceiling; studies, preprints).
 
+**From the command line:** `gh issue create` can't fill a YAML issue form (`--template` only reads
+Markdown templates), so write the body with the form's headings, which is what the web form
+produces, and add the label the form would add:
+
+```bash
+cat > issue.md <<'MD'
+### Relation to existing behavior
+
+new behavior (needs a spec change, owner approval)
+
+### Expected behavior
+
+WHEN … THE SYSTEM SHALL …
+
+### Current behavior or exact error output
+
+### Where (files, module, spec id)
+
+### Acceptance criteria
+
+### Out of scope
+MD
+gh issue create --title "[change] …" --label needs-triage --body-file issue.md && rm issue.md
+```
+
 **Before coding, classify the request.** If expected behavior, area or acceptance criteria are
 missing or contradict `specs/`, ask at most five targeted questions in the issue, label it
 `needs-clarification`, and stop. Then:
@@ -51,9 +76,34 @@ missing or contradict `specs/`, ask at most five targeted questions in the issue
 | bug fix | no if the code is wrong; yes if the spec is wrong (then it is new behavior) | no; a failing test first | machine evidence |
 | new behavior | **yes, in a separate spec PR merged first** | yes | spec owner (CODEOWNERS) |
 
-A spec PR changes `specs/` and `contracts/` (or a workflow model) only. The implementation lands in
-later PRs against the merged spec; never edit a spec and the core in the same PR. This is how Rust
+A spec PR changes `specs/` and `contracts/` only, with the spec at `Status: draft` (below). The
+implementation lands in later PRs against the merged spec; never edit a spec's meaning and the core
+in the same PR. The one spec edit an implementation PR makes is `Status: draft` → `approved`, which
+changes no meaning and turns every missing piece of evidence into a failure. This is how Rust
 decides "RFC or plain PR" (official). Plans follow [plans/README.md](../plans/README.md).
+
+A workflow model (an XState machine like `src/ui/close-dialog.ts`) is intent too, but it is code: a
+model file nothing imports yet fails knip (unused file). So its rows go in the spec PR, citing the
+model's path and the path tests by title as pending evidence, and the model itself lands with its
+first use, in the implementation PR, where the owner reviews it (CODEOWNERS).
+
+### Draft and approved specs
+
+The spec's `Status:` line drives `pnpm spec-evidence`:
+
+| Status | Evidence that does not exist yet | Use |
+|---|---|---|
+| `draft` | reported as **pending**, not a failure; the gate prints the list (`-- pending: …`) | the spec PR, before the tests are written |
+| `approved` | fails, as before | from the implementation PR on |
+
+Anything else on the `Status:` line fails. Both statuses still need a `replay-matches` row and
+evidence named in every row, and a test title a spec cites must belong to exactly one test and one
+spec: two specs citing the same title fail, so a new domain's spec can't pass on the example's (or
+another domain's) same-named tests, and a title two tests share fails as ambiguous. The backticked
+repository paths on the `Implemented by` line are checked the same way (pending in a draft). When a
+draft's evidence all exists, the gate says so: set `Status: approved` in that PR. A spec that stays
+draft keeps `main` green but lists its pending evidence on every run, so it is visible, not hidden.
+
 
 Public agent PRs today are about 33% docs, tests, refactors and chores, 24% fixes and 43% features
 (classifier labels, study), so most change behavior. Nobody has measured how many PRs keep an
@@ -98,8 +148,9 @@ So keep them light and tie each to the check that enforces it.
 
 One file per domain in `specs/`. It holds: owner, status, version; the contract; every invariant
 with the evidence that checks it; screen and workflow invariants; examples and counterexamples;
-assumptions. `contracts/` holds the executable examples. `pnpm spec-evidence` fails if an invariant
-names a test title or path that doesn't exist, or if the `replay-matches` invariant is missing.
+assumptions. `contracts/` holds the executable examples. `pnpm spec-evidence` fails if an approved
+spec's invariant names a test title or path that doesn't exist, if a cited title is shared, or if
+the `replay-matches` invariant is missing; for a draft it lists the missing evidence as pending.
 
 Keep specs small. Write invariants only for rules that would actually hurt if broken; a handful per
 domain is right, dozens is a burden.
@@ -110,6 +161,26 @@ domain is right, dozens is a burden.
 header comment naming the runner differs). When a project has a Rust or Python backend and a
 TypeScript frontend sharing rules, keep one scenario file per rule set, run it in every language,
 and treat any disagreement as a spec question, not a test to adjust.
+
+## One contract, two repositories
+
+The ledger's scenarios match across the templates because the templates were written together. A
+new domain has no such link: a frontend and a backend specified side by side will disagree (ids,
+time units, which states exist, where a boundary is strict). So for a frontend with a backend:
+
+1. **The backend owns the domain's spec.** Write and approve `specs/<domain>.md` and
+   `contracts/<domain>/*.scenario` there first; the frontend spec PR comes after and refers to it.
+2. **The frontend copies the backend's scenarios with a lock,** the same mechanism as
+   `contracts/api/`: the file goes into `contracts/<domain>/` unchanged, and
+   `contracts/<domain>/<name>.lock.json` records `source` (the backend repository), `commit` (a
+   merged commit), `path` (the file there) and `sha256`. The frontend's own spec adds only screen
+   and workflow rows; its rule rows point at the copied scenarios.
+3. **A disagreement is a spec question for the backend owner,** never an edit to the copy. Update by
+   copying again from a newer merged commit and updating the lock, as an owner-approved PR.
+
+The gate does not hash the scenario copy yet (only the OpenAPI copy, `scripts/api-types.ts`), so
+review the lock in the PR. Next step: generalize that hash check to every `contracts/**/*.lock.json`
+(lane D).
 
 ## Two certificates
 

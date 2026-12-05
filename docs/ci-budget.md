@@ -9,9 +9,9 @@ not CI, are the larger machine cost per PR: [agent-cost.md](agent-cost.md).
 
 | Check | Local (Apple silicon) | CI job (ubuntu-latest) |
 |---|---:|---|
-| `pnpm gate`, all 17 gates | about 16 s | `gate`: 1 min job; the gates themselves 35 s (Dec 5, 2026) |
+| `pnpm gate`, all 17 gates | about 20 s (16–17 s warm, Dec 5, 2026; 24.5 s measured on another Mac in a test drive). `AGENTS.md`, `README.md` and the onboarding page quote this number | `gate`: 1 min job; the gates themselves 35 s (Dec 5, 2026) |
 | of which ESLint (type-aware) | about 5 s | 10.5 s |
-| of which Vitest (248 tests, 2 projects) | about 2 s | 10 s |
+| of which Vitest (288 tests, 2 projects) | about 2.5 s | 10 s |
 | of which `api-contract` (hash plus type generation) and `release-files` | about 1 s | 0.8 s |
 | `pnpm e2e`: build, serve, one journey with 3 axe scans | about 3 s | `e2e`: 1 min 22 s job; 57 s installing Chromium and its system packages, 8 s the journey |
 | Stryker on two changed core files | about 7 s | `mutants`: PRs only; skipped when no source file changed |

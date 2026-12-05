@@ -7,6 +7,8 @@ import { appendOnlyProblems, growingFileProblems } from "./append-only.ts";
 
 /** The corpus folder inside each scratch repository. */
 const CORPUS = "contracts/events/ledger/v1";
+/** The spec of the domain the corpus belongs to. */
+const SPEC = "specs/ledger.md";
 
 const scratch: string[] = [];
 
@@ -28,6 +30,9 @@ function repository(): string {
   mkdirSync(join(root, CORPUS), { recursive: true });
   writeFileSync(join(root, CORPUS, "0001.json"), '{"version":1,"events":[]}');
   writeFileSync(join(root, CORPUS, "expected-state.json"), '{"0001.json":{"balance":"0"}}');
+  writeFileSync(join(root, "contracts/events/README.md"), "# corpus\n");
+  mkdirSync(join(root, "specs"));
+  writeFileSync(join(root, SPEC), "# Spec package: ledger\n");
   git(root, "init", "--quiet");
   git(root, "add", ".");
   git(
@@ -101,4 +106,29 @@ test("an expected-state file may gain keys but not lose or change one", () => {
     "e.json: `b` changed or was removed; this file only gains keys",
   ]);
   expect(growingFileProblems("e.json", '{"a":1}', "not json")).toHaveLength(1);
+});
+
+test("the corpus README is documentation and may change", () => {
+  const root = repository();
+  writeFileSync(join(root, "contracts/events/README.md"), "# corpus, described anew\n");
+  expect(appendOnlyProblems(root)).toEqual([]);
+});
+
+test("a domain's whole corpus may go together with its spec", () => {
+  const root = repository();
+  rmSync(join(root, "contracts/events/ledger"), { recursive: true });
+  rmSync(join(root, SPEC));
+  expect(appendOnlyProblems(root)).toEqual([]);
+});
+
+test("a corpus stays while its spec stays, and goes only as a whole", () => {
+  const specKept = repository();
+  rmSync(join(specKept, "contracts/events/ledger"), { recursive: true });
+  expect(appendOnlyProblems(specKept)).toHaveLength(2);
+  const partial = repository();
+  rmSync(join(partial, CORPUS, "0001.json"));
+  rmSync(join(partial, SPEC));
+  expect(appendOnlyProblems(partial)).toEqual([
+    `${CORPUS}/0001.json: append-only; add a new file instead of changing this one`,
+  ]);
 });

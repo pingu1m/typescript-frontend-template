@@ -66,7 +66,7 @@ commands:
   ci             run every gate, stop at the first failure
   evidence       run every gate, write target/evidence/evidence.json
   bundle         add every CI job's result (NEEDS) to it, write target/evidence/bundle.json
-  spec-evidence  check every invariant in specs/ names evidence that exists
+  spec-evidence  check every invariant in specs/ names its own evidence; list what drafts still owe
   tidy           check file size, suppressions, to-do markers, comments, guard config, doc paths
                  and hidden characters
 `;
@@ -79,7 +79,9 @@ function runProgram(root: string, [program = "", ...args]: readonly string[]): r
     env: { ...process.env, PATH: path, NO_COLOR: "1" },
   });
   if (outcome.error !== undefined) {
-    return [`could not start \`${program}\` (${outcome.error.message}); see README for tools`];
+    return [
+      `could not start \`${program}\` (${outcome.error.message}); install it as docs/repository-setup.md#local-tools says`,
+    ];
   }
   return outcome.status === 0
     ? []

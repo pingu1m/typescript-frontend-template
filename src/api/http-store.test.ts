@@ -5,7 +5,6 @@ import { MAX_AMOUNT_UNITS, type Request } from "../domain/index.ts";
 import { ledgerServer } from "../testing/ledger-server.ts";
 import { id, units } from "../testing/ledger.ts";
 import { createHttpStore } from "./http-store.ts";
-import { encodeCommand, parseJson } from "./json.ts";
 
 /** Any origin: requests never leave the process. */
 const BASE_URL = "http://ledger.test";
@@ -239,40 +238,6 @@ test("HttpStore reports a network failure as unreachable", async () => {
   });
 });
 
-test("parseJson keeps every integer exact", () => {
-  expect(parseJson('{"a":18446744073709551615,"b":[0,-3],"c":1.5,"d":"7"}')).toEqual({
-    a: 18446744073709551615n,
-    b: [0n, -3n],
-    c: 1.5,
-    d: "7",
-  });
-});
-
-test("parseJson reads integers written with an exponent or a fraction part", () => {
-  expect(parseJson("[1e3, 1.0, -2E2]")).toEqual([1000n, 1n, -200n]);
-});
-
-test("without source access, parseJson keeps safe integers and marks larger ones", () => {
-  const parse = JSON.parse;
-  const withoutSource = vi
-    .spyOn(JSON, "parse")
-    .mockImplementation((text: string, reviver?: (key: string, value: unknown) => unknown) => {
-      const parsed: unknown = parse(text, (key: string, value: unknown) =>
-        reviver ? reviver(key, value) : value,
-      );
-      return parsed;
-    });
-  try {
-    expect(parseJson("[9007199254740991, 9007199254740993, 1.5]")).toEqual([
-      9007199254740991n,
-      expect.any(Symbol),
-      1.5,
-    ]);
-  } finally {
-    withoutSource.mockRestore();
-  }
-});
-
 test("without a fetch option, HttpStore uses the global fetch", async () => {
   const urls: string[] = [];
   vi.stubGlobal("fetch", (request: globalThis.Request) => {
@@ -291,15 +256,4 @@ test("without a fetch option, HttpStore uses the global fetch", async () => {
   } finally {
     vi.unstubAllGlobals();
   }
-});
-
-test("encodeCommand writes integers as exact digits and leaves out a missing amount", () => {
-  expect(encodeCommand({ id: 2n ** 64n - 1n, command: "open" })).toBe(
-    '{"id":18446744073709551615,"command":"open"}',
-  );
-  expect(parseJson(encodeCommand({ id: 1n, command: "withdraw", amount: 9n }))).toEqual({
-    id: 1n,
-    command: "withdraw",
-    amount: 9n,
-  });
 });

@@ -4,12 +4,21 @@ The settings below live in GitHub and in your accounts, not in files, so the tem
 them. Do them when you create a project. Until branch protection is on, the human-ownership layer is
 advisory.
 
+**On a free personal account, a private repository can't have** rulesets or branch protection
+(the API answers HTTP 403, "Upgrade to GitHub Pro or make this repository public"), secret scanning
+or push protection (HTTP 422), or signed evidence. There, code-owner review, required checks and
+push protection stay advisory until the repository is public or on a paid plan; everything else
+below works.
+
 ## Checklist for a new project
 
-1. **Create from the template:** *Use this template → Create a new repository*.
-2. **Set ownership:** `name` in `package.json`, the owner in `.github/CODEOWNERS` and `specs/`.
-   Then work through [Starting a new project](#starting-a-new-project) below.
-3. **Branch protection on `main`** (a ruleset):
+1. **Create from the template with Copier**, never with GitHub's *Use this template* button (its
+   unrelated history can never take a template update). The command, and why it has this form:
+   [template-sync.md](template-sync.md#creating-a-project).
+2. **Set ownership:** Copier already wrote `name` in `package.json`, the README and the owner in
+   `.github/CODEOWNERS`; set the owner in `specs/` by hand. Then work through
+   [Starting a new project](#starting-a-new-project) below.
+3. **Branch protection on `main`** (a ruleset; the JSON below is the copy-paste form):
    - Require a pull request before merging.
    - Require status checks: `gate` and `e2e` (add `mutants` once PRs are flowing). The `evidence`
      job, which bundles and signs every job's result, is not a required check.
@@ -22,6 +31,41 @@ advisory.
      [ci-budget.md](ci-budget.md)).
    - **Plan note:** on a free personal account, rulesets and branch protection only work on
      **public** repositories. A private repository needs GitHub Pro, Team or an organization plan.
+     The merge queue needs a repository owned by an organization; add it in the ruleset's settings
+     page there.
+
+   ```bash
+   cat > ruleset.json <<'JSON'
+   {
+     "name": "main",
+     "target": "branch",
+     "enforcement": "active",
+     "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+     "rules": [
+       { "type": "deletion" },
+       { "type": "non_fast_forward" },
+       {
+         "type": "pull_request",
+         "parameters": {
+           "required_approving_review_count": 1,
+           "require_code_owner_review": true,
+           "dismiss_stale_reviews_on_push": true,
+           "require_last_push_approval": false,
+           "required_review_thread_resolution": false
+         }
+       },
+       {
+         "type": "required_status_checks",
+         "parameters": {
+           "strict_required_status_checks_policy": false,
+           "required_status_checks": [{ "context": "gate" }, { "context": "e2e" }]
+         }
+       }
+     ]
+   }
+   JSON
+   gh api -X POST repos/OWNER/REPO/rulesets --input ruleset.json && rm ruleset.json
+   ```
 4. **Give agents their own identity:** a GitHub App or bot account for agent commits and PRs, with
    no admin rights and no merge rights. If agents push as the owner, "requires code-owner review"
    can't be enforced, because nobody can approve their own PR.
@@ -45,26 +89,63 @@ advisory.
 10. **Renovate:** install the Renovate app; `renovate.json` already holds the policy (below). Create
     the issue-form labels: `needs-triage`, `needs-clarification`, `relation:equivalence`,
     `relation:same-contract`, `relation:bug-fix`, `relation:new-behavior`, `lane-d`,
-    `dependencies` (a label that doesn't exist is not added by a form, official).
+    `dependencies` (a label that doesn't exist is not added by a form, official):
+
+    ```bash
+    for label in needs-triage needs-clarification relation:equivalence relation:same-contract \
+      relation:bug-fix relation:new-behavior lane-d dependencies; do
+      gh label create "$label" --repo OWNER/REPO --force
+    done
+    ```
 
 ## Starting a new project
 
-The ledger is an example; these are the places that encode it. Replace each with your domain, keep
-the shape, and run `pnpm gate` after each step.
+The ledger is an example; the table below lists every place that encodes it (the doc-path check
+reads its Where column, so keep it complete). Replace each with your domain, keep the shape, and run
+`pnpm gate` after each step.
+
+**Step 0, when the product has a backend:** read the backend's spec first and build on it. Copy its
+scenarios into `contracts/<domain>/` with a lock, the way `contracts/api/` copies its OpenAPI file
+([spec-governance.md](spec-governance.md#one-contract-two-repositories)); two specs for one domain
+written side by side drift apart within the hour.
+
+**The order that keeps `main` green:**
+
+1. **Spec PR** (owner-approved): `specs/<domain>.md` with `Status: draft`, your scenarios, and, if
+   ready, the journey. The gate lists the evidence it names as pending instead of failing
+   ([spec-governance.md](spec-governance.md#draft-and-approved-specs)). Give every test you cite a
+   title of its own: a title the example's spec also cites fails, so a new spec can't pass on the
+   ledger's tests.
+2. **Implementation PR:** the code and tests the spec names, and the one-line spec edit
+   `Status: approved`, which makes every missing piece of evidence a failure again. This PR (or a
+   separate one before it) also **removes the example**: delete `specs/ledger.md`,
+   `contracts/ledger/`, `contracts/events/ledger/` and the example's code in one change. That is the
+   only way the append-only check lets a corpus go: the whole `contracts/events/<domain>/` folder
+   together with its `specs/<domain>.md`. A domain that keeps its spec keeps every corpus file.
 
 | What | Where | What to do |
 |---|---|---|
 | The spec | `specs/ledger.md` | Write `specs/<domain>.md` with the owner; keep a `replay-matches` invariant naming your replay property |
-| Acceptance scenarios | `contracts/ledger/`, `contracts/README.md` | New scenarios in the same format; `src/domain/contracts.test.ts` runs them |
+| Acceptance scenarios | `contracts/ledger/`, `contracts/ledger/basic.scenario`, `contracts/README.md` | New scenarios in the same format; `src/domain/contracts.test.ts` runs them; update the table in `contracts/README.md` |
+| The golden event corpus | `contracts/events/ledger/`, `contracts/events/README.md`, `src/app/corpus.test.ts` | Delete the folder in the same change as `specs/ledger.md`; add `contracts/events/<domain>/v1/` with your first stored history, and describe it in the README (READMEs here are editable; only the JSON files are append-only) |
 | The pure core | `src/domain/` | New status, command, event and error unions, `decide`, `evolve`, `replay`, value types |
-| Core evidence | `src/domain/properties.test.ts`, `src/domain/spec-table.test.ts`, `src/domain/account.test.ts`, `src/domain/money.test.ts` | One property per spec law and a boundary table per command |
+| Core evidence | `src/domain/properties.test.ts`, `src/domain/spec-table.test.ts`, `src/domain/account.test.ts`, `src/domain/money.test.ts`, `src/domain/contracts.test.ts` | One property per spec law and a boundary table per command |
 | The trust boundary | `src/app/codec.ts`, `src/app/codec.test.ts` | Schemas for your events; keep a stored-history fixture per format version |
 | The shell | `src/app/handle.ts`, `src/app/store.ts`, `src/app/simulation.test.ts` | Storage key, command handling; the simulation must still catch the broken stores |
-| Test builders | `src/testing/ledger.ts` | Builders and generators for your values |
-| Screens and the workflow model | `src/ui/`, `src/ui/close-dialog.ts` | Your screens; one XState model per consequential workflow (owner-approved) |
+| The service seam and the HTTP adapter | `src/app/ledger-service.ts`, `src/api/`, `src/api/http-store.ts`, `src/api/http-store.test.ts`, `src/api/schema.d.ts`, `src/testing/ledger-server.ts` | **Backend contract published:** switch `contracts/api/` to it ([contracts/api/README.md](../contracts/api/README.md#switch-to-your-own-backend)), then rename the service and adapter to your domain. **No backend contract yet:** delete these files and `contracts/api/` together, plus `src/api/json.ts` and `src/api/json.test.ts` (knip flags an unused file) and the `openapi-fetch` dependency (knip flags it once nothing imports it; owner-approved). With no lock and no `src/api/schema.d.ts` the `api-contract` gate passes. When the contract arrives, bring the adapter back from the template |
+| The API contract | `contracts/api/ledger.openapi.json`, `contracts/api/ledger.openapi.lock.json` | Your backend's file and lock, or nothing (row above) |
+| Test builders | `src/testing/`, `src/testing/ledger.ts` | Builders and generators for your values |
+| Screens and the workflow model | `src/ui/`, `src/ui/close-dialog.ts`, `src/ui/CloseAccount.test.tsx`, `src/ui/messages.test.ts` | Your screens; one XState model per consequential workflow (owner-approved). A model lands with its first use, because knip fails on a file nothing imports |
 | The journey | `e2e/journey.spec.ts` | Your main journey, with the axe-core scans (owner-approved) |
 | The skill and its eval | `.claude/skills/decider-core/SKILL.md`, `evals/decider-core/tasks.json` | Point the examples and prompts at your domain |
-| Descriptions | `README.md`, `AGENTS.md`, `ARCHITECTURE.md`, `index.html`, `package.json` | Name, title, codemap |
+| Protected paths | `.claude/settings.json`, `.github/CODEOWNERS` | They name the example's files (`codec.ts`, `close-dialog.ts`, the reference tests); point them at yours, and keep the `AGENTS.md` zone lists in step (`scripts/agent-settings.test.ts`) |
+| Descriptions | `README.md`, `ARCHITECTURE.md`, `index.html` | The README's purpose line, the codemap, the page title. Copier already set the package name |
+
+**What you don't edit:** the manual in `AGENTS.md` and `docs/` is template-owned and arrives with
+`copier update`. It shows the example's files by name; once `specs/ledger.md` is gone, the doc-path
+check lets those pages keep naming any path in the Where column above. `README.md`,
+`ARCHITECTURE.md`, `plans/` and the `contracts/` READMEs describe your project, so their paths are
+always checked.
 
 **The `replay-matches` requirement** lives in `scripts/spec-evidence.ts` (`REQUIRED_INVARIANT`):
 every spec must have an invariant with that id, because every domain here is event-sourced. Give
@@ -88,7 +169,15 @@ cargo install --locked typos-cli          # or brew install typos-cli; the gate 
 
 The gate also calls `osv-scanner` (2.7.1): download it from the project's GitHub release, check it
 against the release's `osv-scanner_SHA256SUMS`, and put it on `PATH`. CI installs the same version
-through `taiki-e/install-action`, which checks the SHA-256 recorded in its pinned manifest.
+through `taiki-e/install-action`, which checks the SHA-256 recorded in its pinned manifest. On macOS
+or Linux (set `asset` to your platform's file name from the release page):
+
+```bash
+asset=osv-scanner_darwin_arm64   # or osv-scanner_linux_amd64, osv-scanner_darwin_amd64, ...
+gh release download v2.7.1 --repo google/osv-scanner --pattern "$asset" --pattern osv-scanner_SHA256SUMS
+grep " $asset\$" osv-scanner_SHA256SUMS | shasum -a 256 -c -   # must print "OK"
+chmod +x "$asset" && mv "$asset" ~/.local/bin/osv-scanner && rm osv-scanner_SHA256SUMS
+```
 
 ## One cooldown rule for all three templates
 

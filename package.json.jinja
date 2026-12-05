@@ -1,0 +1,1 @@
+{% filter replace('"name": "typescript-frontend-template"', '"name": "' ~ project_name ~ '"') %}{% include 'package.json' %}{% endfilter %}

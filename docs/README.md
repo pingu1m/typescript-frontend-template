@@ -61,7 +61,7 @@ the status names what runs and what doesn't. The three sibling templates carry t
 | 8b | SBOM, signing, provenance | [release.md](release.md#packaging-provenance-sbom) | Covered: signed evidence (SLSA Build L2); no SBOM until pnpm 11 |
 | 8c | Secrets scanning | [security.md](security.md), [repository-setup.md](repository-setup.md#checklist-for-a-new-project) | Covered: gitleaks in CI; push protection is a repository setting |
 | 8d | Prompt injection / agent tool risk | [security.md](security.md) | Covered: threat model, lane-D agent config, hidden-character check, zizmor; the sandbox is set up per machine |
-| 9 | Release and deploy | [release.md](release.md) | Partly: the build serves `/version.json` with its commit and hashed, immutable assets (gate-checked); no watermark, flags or deploy target |
+| 9 | Release and deploy | [release.md](release.md) | Partly: the build serves `/version.json` with its commit and hashed, immutable assets (gate-checked); no `verified` branch (the backend templates have one), watermark, flags or deploy target |
 | 10 | Persistence and data | [persistence.md](persistence.md) | Partly: browser storage is the default; an HTTP adapter typed from the backend's OpenAPI file is tested against an in-process stand-in; the screens don't use it yet |
 | 11 | Observability and operations | [operations.md](operations.md), [slo.md](slo.md), [postmortem-template.md](postmortem-template.md), `incident-rca` skill | Partly: a no-op telemetry port with Web Vitals and uncaught errors, SLOs in `ops/slo.yaml`; no collector, alerts or replay check |
 | 12a | CI time and compute cost | [ci-budget.md](ci-budget.md) | Covered |

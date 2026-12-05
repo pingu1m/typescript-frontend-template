@@ -20,8 +20,11 @@ import {
   err,
   ok,
 } from "../domain/index.ts";
-import { type CommandBody, encodeCommand, parseJson } from "./json.ts";
-import type { paths } from "./schema.d.ts";
+import { parseJson, stringifyJson } from "./json.ts";
+import type { components, paths } from "./schema.d.ts";
+
+/** A command body, as the contract types it. */
+type CommandBody = components["schemas"]["CommandRequest"];
 
 /** The largest unsigned 64-bit integer: the contract's bound on ids. */
 const UNSIGNED_64_MAX = 2n ** 64n - 1n;
@@ -176,7 +179,7 @@ export function createHttpStore(options: HttpStoreOptions): LedgerService {
     const { data, error, response } = await client.POST("/accounts/{account_id}/commands", {
       params: { path },
       body,
-      bodySerializer: encodeCommand,
+      bodySerializer: stringifyJson,
       parseAs: "text",
     });
     if (data === undefined) return err(refusal(response.status, error));

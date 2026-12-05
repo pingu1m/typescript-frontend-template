@@ -4,17 +4,18 @@
 _min_copier_version: "9.19.1"
 _templates_suffix: ".jinja"
 _answers_file: .copier-answers.yml
-# `README.md` and `.github/CODEOWNERS` have a `.jinja` twin: Copier writes the rendered twin and
-# skips the plain file. Never list them here, or the project gets neither. A test keeps each pair in
-# step (scripts/template-files.test.ts).
+# `README.md`, `package.json` and `.github/CODEOWNERS` have a `.jinja` twin: Copier writes the
+# rendered twin and skips the plain file. Never list them here, or the project gets neither. A test
+# keeps each pair in step (scripts/template-files.test.ts).
 _exclude:
   - copier.yml
   - .git
 
 project_name:
   type: str
-  help: The project's name, used as the README title
+  help: The project's npm package name (lowercase, no spaces), used in package.json and the README
   default: typescript-frontend-template
+  validator: "{% if project_name != project_name | lower or ' ' in project_name %}use lowercase letters, digits and dashes{% endif %}"
 
 owner:
   type: str

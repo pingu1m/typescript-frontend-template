@@ -12,7 +12,7 @@ in the same PR.
 ## The gate
 
 ```bash
-pnpm gate        # every gate CI runs, about 10 s; must pass before you say "done"
+pnpm gate        # every gate CI runs, about 20 s; must pass before you say "done"
 pnpm evidence    # the same gates, plus target/evidence/evidence.json
 pnpm e2e         # the browser journey with axe-core (needs `pnpm exec playwright install chromium` once)
 ```
@@ -38,7 +38,7 @@ pnpm typecheck
 | change a ledger rule | it's a spec change: update `specs/` and `contracts/` first (owner-approved), and keep the scenario format identical to `rust-template` |
 | change the store, ids or retries in `src/app` | the simulation in `src/app/simulation.test.ts` must still pass and must still catch the broken stores |
 | change parsing in `src/app/codec.ts` | add a rejection case to `src/app/codec.test.ts` for each new shape; every file in `contracts/events/` must still replay (`src/app/corpus.test.ts`) |
-| need a newer API contract | copy `contracts/api/ledger.openapi.json` from a merged `python-template` commit, record the commit and SHA-256 in `contracts/api/ledger.openapi.lock.json` (owner-approved), then `pnpm api-types` |
+| need a newer API contract, or your own backend's | copy the OpenAPI file from a merged commit of the backend repository named in the lock (or your backend's), write the lock's `source`, `commit`, `path` and SHA-256 (owner-approved), then `pnpm api-types`; recipe in [contracts/api/README.md](contracts/api/README.md) |
 | change a screen in `src/ui` | `pnpm test` and `pnpm e2e` |
 | change a consequential workflow (close, pay, delete) | its XState model is intent: owner-approved, like a spec |
 | need a new dependency | **stop and ask**: propose the package, its npm and repository links, its weekly downloads and why the platform or existing deps don't do |
@@ -90,15 +90,18 @@ weakens a tool or gate. Only a human accepts it.
   the one importer of `web-vitals`; only tests import `src/testing`; `scripts/` never imports
   `src/`; no cycles.
 - Purity: `src/domain` may not use `Date`, `Math.random`, `throw`, or browser and Node globals.
-- Spec evidence: every invariant row in `specs/*.md` names a test title or path that exists, and
-  every spec has `replay-matches`.
+- Spec evidence: every invariant row in `specs/*.md` names a test title or path, and every spec has
+  `replay-matches`. In a `Status: approved` spec all of it must exist; in a `Status: draft` spec
+  what is not written yet is listed as pending. A cited title belongs to exactly one test and one
+  spec ([docs/spec-governance.md](docs/spec-governance.md#draft-and-approved-specs)).
 - Tidy: files at most 400 lines; suppressions give reasons and cover one line; to-dos name an
   issue; constants have a doc; no change-history comments; no commented-out code; no `vi.mock`,
   `vi.fn`, `vi.spyOn` or `vi.stubGlobal` in `src/domain` tests; no assertion that cannot fail
   (`expect(x).toBe(x)`, `expect(true)…`); no zero-width or bidi control character in any tracked
-  file; the guard config is still there; files in `contracts/events/` are only added, never
-  changed or deleted (`expected-state.json` may gain keys).
-- API contract: `contracts/api/ledger.openapi.json` hashes to its lock, and `src/api/schema.d.ts`
+  file; the guard config is still there; JSON files in `contracts/events/` are only added, never
+  changed or deleted (`expected-state.json` may gain keys; a domain's whole corpus may go with its
+  spec, see [docs/repository-setup.md](docs/repository-setup.md#starting-a-new-project)).
+- API contract: the OpenAPI copy in `contracts/api/` hashes to its lock, and `src/api/schema.d.ts`
   is exactly what openapi-typescript generates from it (`scripts/api-types.ts`).
 - Release files: built assets have content-hashed names, `dist/version.json` names the commit, and
   `public/_headers` caches assets as immutable (`scripts/release-files.ts`).
@@ -110,8 +113,9 @@ weakens a tool or gate. Only a human accepts it.
   trust downgrades, install scripts blocked (`pnpm-workspace.yaml`); osv-scanner finds no known
   advisory in `pnpm-lock.yaml` beyond the dated exceptions in `osv-scanner.toml`; every runtime
   dependency's licence is on the allow-list (`scripts/licenses.ts`).
-- Docs and settings: every backticked repository path in `AGENTS.md`, `docs/` and `plans/` exists
-  (tidy);
+- Docs and settings: every backticked repository path in `README.md`, `ARCHITECTURE.md`,
+  `AGENTS.md`, `docs/`, `plans/` and the `contracts/` READMEs exists (tidy; once the example spec is
+  gone, `AGENTS.md` and `docs/` may still name the example's files);
   every path in the two zone lists below is in `.claude/settings.json` for both `Edit` and `Write`
   (`scripts/agent-settings.test.ts`); every workflow action is pinned to a commit
   (`scripts/workflows.test.ts`).
@@ -186,7 +190,8 @@ How merged work is judged: [docs/delivery-metrics.md](docs/delivery-metrics.md).
   **new behavior**, and only after the owner approves the edit (the session asks). A failing
   contract means the code changed behavior; fix the code, don't edit the contract.
 - Stored formats and template sync: `src/app/codec.ts` (the stored history), `contracts/api/`,
-  `contracts/events/` (append-only), `copier.yml`, `README.md.jinja`. Edits ask the owner first.
+  `contracts/events/` (append-only), `copier.yml`, `README.md.jinja`, `package.json.jinja`. Edits
+  ask the owner first.
 - Dependencies and tooling: `package.json`, `public/_headers`, `scripts/`, `vite.config.ts`, `playwright.config.ts`,
   `stryker.config.json`, `renovate.json`, `osv-scanner.toml`, `.node-version`, `.npmrc`. Edits
   ask the owner first.

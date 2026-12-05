@@ -8,6 +8,7 @@
 /public/_headers           @pingu1m
 /copier.yml                @pingu1m
 /README.md.jinja           @pingu1m
+/package.json.jinja        @pingu1m
 /src/ui/close-dialog.ts    @pingu1m
 # Reference rules the core is checked against.
 /src/domain/spec-table.test.ts @pingu1m

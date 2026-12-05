@@ -24,7 +24,7 @@ already has the whole setup:
 - **One gate:** `pnpm gate` runs prettier, tidy, spec-evidence, typos, `tsc` (three projects),
   ESLint (`strictTypeChecked`, react-hooks v7, jsx-a11y strict, zero warnings), dependency-cruiser,
   knip, Vitest, the production build, a gzip bundle budget, osv-scanner over the lockfile and a
-  licence allow-list, in about 15 seconds. CI also scans new commits for secrets (gitleaks) and
+  licence allow-list, in about 20 seconds. CI also scans new commits for secrets (gitleaks) and
   audits the workflows (zizmor).
 - **An evidence file:** `pnpm evidence` writes `target/evidence/evidence.json`, binding gate results
   to the commit, toolchain, lockfile and policy files. In CI a final `evidence` job bundles it with
@@ -49,9 +49,12 @@ evidence idea. Pick by what you are building:
 
 **Backend plus frontend:** use two repositories, one from a backend template and one from the
 frontend template. Keep one copy of the shared contract scenarios (`contracts/`) as the source of
-truth and run them in both, as the three templates already do with `contracts/ledger/`. Neither
-template ships an HTTP API or a shared API schema yet; that is the gap listed in the lifecycle map
-([docs/README.md](docs/README.md#lifecycle-map)).
+truth and run them in both, as the three templates already do with `contracts/ledger/`; for a new
+domain the backend owns the spec and the frontend copies its scenarios with a lock
+([docs/spec-governance.md](docs/spec-governance.md#one-contract-two-repositories)). The backends
+publish an OpenAPI file; this template copies it into `contracts/api/` with a lock, generates types
+from it and ships a typed HTTP adapter (`src/api/`) tested against an in-process stand-in
+([docs/persistence.md](docs/persistence.md#the-api-contract)).
 
 ## The engineering manual
 
@@ -65,8 +68,11 @@ of a project's life and what the template does and doesn't cover.
 
 ## Use it for a new project
 
-1. On GitHub, **Use this template → Create a new repository**, then clone it.
-2. Set `name` in `package.json` and the owner in `.github/CODEOWNERS` and `specs/`, then follow
+1. Generate it with Copier (not GitHub's *Use this template*, whose history can't take template
+   updates); the exact command is in
+   [docs/template-sync.md](docs/template-sync.md#creating-a-project). Copier asks for the project
+   name and owner and writes them into `package.json`, the README and `.github/CODEOWNERS`.
+2. Set the owner in `specs/`, then follow
    [Starting a new project](docs/repository-setup.md#starting-a-new-project).
 3. Replace the ledger with your domain, keeping the shape: pure `decide`/`evolve`/`replay` in
    `src/domain`, effects and parsing in `src/app`, screens that render replayed state in `src/ui`,
