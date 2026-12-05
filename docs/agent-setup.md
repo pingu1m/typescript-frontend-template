@@ -1,7 +1,8 @@
 # Agent setup
 
-**Status:** `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json` (permissions and hooks) and the
-`decider-core` and `incident-rca` skills are in the template. The skills, MCP servers and parallel-agent setup below are
+**Status:** `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json` (permissions and hooks), the
+`decider-core`, `incident-rca`, `spec-interview`, `spec-review` and `write-plan` skills and the
+tier implementer subagents are in the template. The skills, MCP servers and parallel-agent setup below are
 installed per machine.
 
 ## Instructions
@@ -29,8 +30,9 @@ Research `sk-01`, `sk-02` and `sk-03` (Dec 2026); links are in
   agents wrote for themselves scored 8 to 12 points below no skill on the three setups tested
   (study).
 
-This repository fits that policy: two skills, written in-house, kept in `.claude/skills/` and
-named in `AGENTS.md` with their triggers.
+This repository fits that policy: five skills, kept in `.claude/skills/` and named in `AGENTS.md`
+with their triggers. All are written in-house except `spec-interview`, which is adapted from an MIT
+skill with its upstream commit recorded in the file.
 
 - `decider-core` ("adding business logic") scaffolds new business logic in the template's shape,
   from spec rows through the core, the shell's parser and the screen. Its eval is a fixed task set
@@ -41,6 +43,13 @@ named in `AGENTS.md` with their triggers.
   for every claimed cause and proposes a revert, flag flip or fix as a PR
   ([operations.md](operations.md)). It has no eval yet, because there are no incidents to replay;
   treat its output as a draft until it has one.
+- `spec-interview` ("turn an issue into a draft spec") asks at most five questions on the issue and
+  ends in a `Status: draft` spec PR; `spec-review` ("review a spec PR") posts at most 10
+  correctness findings as one comment, never a failing check; `write-plan` ("write the plan for
+  this issue") writes `plans/<issue>-<slug>.md` for the implementing tier. None has an eval yet;
+  treat their output as a draft.
+- `.claude/agents/implement-cheap.md` (Haiku) and `implement-mid.md` (Sonnet) implement a plan of
+  their tier ([agent-cost.md](agent-cost.md#model-routing-default)).
 
 ### Planning non-trivial work
 

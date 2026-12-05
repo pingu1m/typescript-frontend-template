@@ -4,6 +4,7 @@
 
 Relation: <!-- equivalence | same contract | bug fix | new behavior -->
 Plan: <!-- plans/<issue>-<slug>.md, or "none" for a change the triage table says needs no plan -->
+Tier: <!-- frontier | mid | cheap: the tier that implemented it (plans/README.md) -->
 Launched by: <!-- the person who started the agent run, or "human" -->
 Human reviewer: <!-- a different person from "Launched by" -->
 

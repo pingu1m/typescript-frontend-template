@@ -6,7 +6,7 @@
  * - `evidence` runs every gate without stopping and writes `target/evidence/evidence.json`.
  * - `bundle` wraps that file and every CI job's result (the JSON of CI's `needs` context, in the
  *   `NEEDS` environment variable) into `target/evidence/bundle.json`.
- * - `tidy` and `spec-evidence` run one structural check on its own.
+ * - `tidy`, `spec-evidence` and `spec-ears` run one structural check on its own.
  *
  * Run directly by Node 24 (`node scripts/gate.ts`), which strips the types; no build step.
  */
@@ -18,6 +18,7 @@ import { type GateResult, writeBundle, writeEvidence } from "./evidence.ts";
 import { checkBundleBudget } from "./bundle-budget.ts";
 import { checkLicenses } from "./licenses.ts";
 import { checkReleaseFiles } from "./release-files.ts";
+import { specEars } from "./spec-ears.ts";
 import { checkSpecEvidence } from "./spec-evidence.ts";
 import { checkTidy } from "./tidy.ts";
 
@@ -32,6 +33,7 @@ const GATES: readonly { readonly name: string; readonly check: Check }[] = [
   { name: "format", check: ["prettier", "--check", "--log-level", "warn", "."] },
   { name: "tidy", check: checkTidy },
   { name: "spec-evidence", check: checkSpecEvidence },
+  { name: "spec-ears", check: specEars },
   { name: "typos", check: ["typos"] },
   {
     name: "audit",
@@ -68,8 +70,9 @@ commands:
   evidence       run every gate, write target/evidence/evidence.json
   bundle         add every CI job's result (NEEDS) to it, write target/evidence/bundle.json
   spec-evidence  check every invariant in specs/ names its own evidence; list what drafts still owe
-  tidy           check file size, suppressions, to-do markers, comments, guard config, doc paths
-                 and hidden characters
+  spec-ears      check every requirement row in specs/ is one EARS sentence; count open questions
+  tidy           check file size, suppressions, to-do markers, comments, guard config, doc paths,
+                 hidden characters and cheap-tier plans
 `;
 
 function runProgram(root: string, [program = "", ...args]: readonly string[]): readonly string[] {
@@ -143,6 +146,8 @@ function main(command: string): number {
       return single(checkTidy(ROOT), "tidy");
     case "spec-evidence":
       return single(checkSpecEvidence(ROOT), "spec-evidence");
+    case "spec-ears":
+      return single(specEars(ROOT), "spec-ears");
     default:
       console.log(HELP);
       return command === "--help" ? 0 : 1;

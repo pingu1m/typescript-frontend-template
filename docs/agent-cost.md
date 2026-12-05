@@ -50,10 +50,24 @@ Every unattended run (`claude -p` and the like) carries caps, in the runner scri
 
 ## Model routing default
 
-- Plan with the strongest model (Opus 5.5, or `opusplan`); implement with Sonnet 5.5; explore
-  read-only in a subagent on Haiku 4.5 that returns a short summary.
-- Escalate to the strongest model only after one failed attempt.
-- Changes to `specs/`, `contracts/`, workflow models and the journey start on the strongest model.
+Research sp-02 (Dec 2026). The tier table is a synthesis of adjacent evidence, not a measured
+result: nobody has tested the same task with frontier and exact plans across implementer sizes.
+
+| Work | Tier | Plan |
+|---|---|---|
+| `specs/`, `contracts/`, workflow models (`src/ui/close-dialog.ts`), the reference rules, new behavior | frontier | frontier plan |
+| Same contract, more than one module | mid (Sonnet 5.5 / GPT-6.2 Sol) | mid plan |
+| Equivalence refactor, codemod, single-file fix with a failing test, docs | cheap (Haiku 5.5 / GPT-6 Luna / DeepSeek V4.1 Flash) | cheap plan written by a frontier or mid model |
+| Read-only exploration | cheap subagent | none |
+
+The plan shapes are in [plans/README.md](../plans/README.md#tier); the implementer subagents are
+`.claude/agents/implement-cheap.md` and `.claude/agents/implement-mid.md`.
+
+Escalate one tier after 2 consecutive red gate runs, reusing the plan file as the handoff. Keep
+cheap-tier context under 100k tokens (Haiku 5.5's price rises 5× above it). Recalibrate the tier
+table after the first 200 merged PRs per tier, using cost per merged PR including review minutes
+and reverts.
+
 - The plan file is the handoff: in one study the cheap handoff, not the router, produced the
   five-fold cost cut (study).
 

@@ -6,6 +6,7 @@
       "Bash(pnpm evidence)",
       "Bash(pnpm tidy)",
       "Bash(pnpm spec-evidence)",
+      "Bash(pnpm spec-ears)",
       "Bash(pnpm api-types)",
       "Bash(pnpm test:*)",
       "Bash(pnpm lint:*)",
