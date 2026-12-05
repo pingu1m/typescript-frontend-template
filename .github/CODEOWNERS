@@ -31,6 +31,8 @@
 /osv-scanner.toml          @pingu1m
 /.node-version             @pingu1m
 /.npmrc                    @pingu1m
+/.gitleaks.toml            @pingu1m
+/.gitleaksignore           @pingu1m
 # The gates themselves: changing these could switch a guarantee off.
 /scripts/                  @pingu1m
 /eslint.config.js          @pingu1m

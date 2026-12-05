@@ -108,7 +108,11 @@
       "Edit(./.node-version)",
       "Write(./.node-version)",
       "Edit(./.npmrc)",
-      "Write(./.npmrc)"
+      "Write(./.npmrc)",
+      "Edit(./.gitleaks.toml)",
+      "Write(./.gitleaks.toml)",
+      "Edit(./.gitleaksignore)",
+      "Write(./.gitleaksignore)"
     ],
     "deny": [
       "Bash(pnpm publish:*)",

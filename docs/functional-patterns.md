@@ -170,15 +170,45 @@ is not a modal dialog in the WAI-ARIA sense. If your spec promises a modal (focu
 Escape closes, focus returns):
 
 - **Open it with `showModal()`** from a ref in the component that owns the `<dialog>`: the browser
-  then makes the rest of the page inert (focus can't leave) and turns Escape into a `cancel` event
-  (official: HTML standard, MDN). Send the workflow's cancel event from `onCancel`, so the XState
-  model stays the only place that decides what closing means.
-- **Return focus** to the button that opened it when the dialog closes: keep that button in a ref
-  and call `focus()` on it in the same handler that sends `cancel` or `confirm`.
-- **Test it in two places.** In Vitest, assert that Escape sends `cancel` and that focus lands back
-  on the trigger; stub `HTMLDialogElement.prototype.showModal` there, since jsdom lacks it. Test that
-  Tab stays inside only in the Playwright journey (`e2e/journey.spec.ts`), because only a real
-  browser makes the page inert.
+  then makes the rest of the page inert (no element behind the dialog can take focus) and turns
+  Escape into a `cancel` event (official: HTML standard, MDN). Send the workflow's cancel event from
+  `onCancel`, so the XState model stays the only place that decides what closing means.
+- **Close it before anything else, then return focus.** Every handler that ends the dialog (each
+  button and `onCancel`) first calls `close()` on the `<dialog>` (kept in a ref), then sends the
+  workflow event, then calls `focus()` on the button that opened it (kept in a ref too). While the
+  modal is open the trigger is inert, so `focus()` does nothing; if React removes the still-open
+  dialog, focus falls to `body`. Seen in Chromium in a test drive.
+- **Test it in two places.** In Vitest, assert that Escape sends `cancel` and that every way out
+  leaves the dialog closed (`open` is false). jsdom has neither `showModal()` nor `close()`, so stub
+  both, and make the stubs set `open`, so a handler that forgets `close()` fails:
+
+  ```ts
+  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) { this.open = true; };
+  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) { this.open = false; };
+  ```
+
+  jsdom has no inertness, so a Vitest pass on focus return proves nothing: check focus return and
+  Tab in the Playwright journey (`e2e/journey.spec.ts`). In Chromium, Tab from the dialog's last
+  control moves to the browser's own UI (`document.activeElement` is `body`) and the next Tab comes
+  back to the first control. So the Tab check is "after each Tab, focus is inside the dialog or on
+  `body`, never on the page behind it":
+
+  ```ts
+  const focusIsInDialogOrBody = () =>
+    page.evaluate(() => {
+      const active = document.activeElement;
+      return active === document.body || active?.closest("dialog") !== null;
+    });
+  for (let press = 0; press < 4; press += 1) {
+    await page.keyboard.press("Tab");
+    expect(await focusIsInDialogOrBody()).toBe(true);
+  }
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Book" })).toBeFocused();
+  ```
+
+  The example's own journey drives its non-modal dialog and checks only that Tab moves between the
+  two buttons.
 
 ## How each technique is enforced
 

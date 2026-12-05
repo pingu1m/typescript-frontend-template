@@ -106,6 +106,7 @@ Shapes that come up again and again in this code (examples are in `src/`, search
 | An initial value that is always replaced before it is read | no observable state ever holds it | "never read; the first load always replaces it" |
 | A stand-in literal that only has to differ from valid input | any other literal fails the same check | "any non-digit stand-in fails the digits test the same way" |
 | React cleanup or dependency arrays where the library already guarantees the effect | the hook stops or keeps the actor itself | "`useActorRef` keeps one actor for the component's life" |
+| Optional chaining on a ref that is always attached when the code runs: `buttonRef.current?.focus()` in an event handler | the `OptionalChaining` mutant (`?.` to `.`) behaves the same, because React attaches the ref on mount, before any handler can fire | "the ref is attached on mount, before any handler can run" |
 
 Tighten the code rather than disable when a shape hides a real gap: if two checks are both needed
 for the reader, prefer a type that makes the redundant one unnecessary (a union narrowed once)

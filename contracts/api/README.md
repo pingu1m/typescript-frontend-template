@@ -61,11 +61,16 @@ done
 pnpm add openapi-fetch@0.17.0   # the template's version; owner-approved
 ```
 
-- the adapter and its test (*src/api/http-store.ts*, *src/api/http-store.test.ts*): the routes,
-  status codes and body schemas are the ledger's, so expect to rewrite most of them against your
-  types; the behavior suite that runs on both adapters is the part worth keeping;
-- the service port it implements (*src/app/ledger-service.ts*) and the in-process stand-in server
-  the adapter test runs against (*src/testing/ledger-server.ts*).
+These four files (about 600 lines) are the ledger's: they bring back the structure, not code you
+keep. In a test drive every line but the structure was rewritten (about 25 minutes, the compiler
+pointing at each misfit). Rename each to your domain and rewrite it as follows:
+
+| File | Keep | Rewrite |
+|---|---|---|
+| *src/app/ledger-service.ts* (rename to `<domain>-service.ts`) | the port's shape: `read` and `send` returning `Result`, the `ServiceError` kinds `rejected`, `conflict`, `failed`, and the local implementation through `submit` | the view type, the failure codes from your contract, the names |
+| *src/api/http-store.ts* | one `createHttpStore` returning the port, the 409 to `conflict` and 422 to `rejected` mapping, Zod parsing of every response body, the decimal-id check before any request | the routes, the request body built from your commands, the response schemas, the domain code list |
+| *src/testing/ledger-server.ts* (rename to `<domain>-server.ts`) | a function from the local port to a `fetch` handler, so the adapter test needs no network | the routes and the request parsing, matching your contract |
+| *src/api/http-store.test.ts* | the `describe.each` behavior suite run on both the local service and the adapter over the stand-in, and the tests for ids, contract shapes, errors and an unreachable server | each test's commands, values and expected codes |
 
 The domain-free helpers stay through the whole path and need no rework: `src/api/json.ts` (exact
 64-bit integers) and `src/api/http.ts` (decimal ids, the `{code, message}` error body, body parsing,

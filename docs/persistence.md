@@ -59,6 +59,13 @@ A frozen set of old stored histories must keep replaying. Built here:
   how a project removes the template's example
   ([repository-setup.md](repository-setup.md#starting-a-new-project)).
 
+**Keep `expected-state.json` to plain facts.** Append-only freezes whatever format it uses, and the
+corpus test compares every folder with the same shape. Write each fact as its own JSON field (a
+status, a decimal amount, a list of ids), never as a sentence or a formatted description: a test drive
+recorded each booking as one description string, and a later field (the booking channel) had to go
+into a suffix so the old strings still matched. When the state gains a field, the old folders don't have it: compare
+each folder only on the fields its file records, never rewrite the old file.
+
 The backends keep a corpus of the same name in their own stored-event envelope (`stream_version`,
 `event_type`, `event_version`, `payload`); the browser's format differs, so the files differ while
 the rule is the same. A new history version adds a new folder and a new case in the codec, never an

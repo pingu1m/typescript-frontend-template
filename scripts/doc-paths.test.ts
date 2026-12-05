@@ -41,6 +41,23 @@ test("a doc naming a missing path fails", () => {
   }
 });
 
+test("a plan moved to plans/done/ is history and may name removed paths; other plans stay strict", () => {
+  const root = mkdtempSync(join(tmpdir(), "tidy-docs-"));
+  try {
+    mkdirSync(join(root, "plans", "done"), { recursive: true });
+    mkdirSync(join(root, "src"));
+    writeFileSync(join(root, "plans", "done", "1-x.md"), "Removed `src/old.ts`\n");
+    writeFileSync(join(root, "plans", "2-y.md"), "Touches `src/old.ts`\n");
+    writeFileSync(join(root, "plans", "2-done-z.md"), "Touches `src/gone.ts`\n");
+    expect(checkDocPaths(root).sort()).toEqual([
+      "/plans/2-done-z.md: `src/gone.ts` does not exist; fix or drop the reference",
+      "/plans/2-y.md: `src/old.ts` does not exist; fix or drop the reference",
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 /** A checklist like `docs/repository-setup.md`'s, naming the example's spec, files and folders. */
 const CHECKLIST = [
   "# Repository setup",

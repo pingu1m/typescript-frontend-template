@@ -51,7 +51,8 @@ Meta's rule (guideline): in one session an agent holds at most two of (A) untrus
   U+2066–U+2069 and U+FEFF, in every tracked text file.
 - **Secrets:** gitleaks 8.30.1 (binary checked by SHA-256) scans the commits each CI run adds;
   `.claude/settings.json` denies reading `.env*`. Push protection is a repository setting
-  ([repository-setup.md](repository-setup.md#checklist-for-a-new-project)).
+  ([repository-setup.md](repository-setup.md#checklist-for-a-new-project)). A false positive is
+  handled [below](#a-gitleaks-false-positive).
 - **Workflows:** zizmor audits `.github/workflows/` in the `gate` job; every checkout sets
   `persist-credentials: false`; every action is pinned to a commit; `permissions: contents: read`
   at the top, with `id-token` and `attestations` granted only to the job that signs.
@@ -59,6 +60,47 @@ Meta's rule (guideline): in one session an agent holds at most two of (A) untrus
   trust policy, osv-scanner, licences, Renovate). LLMs invent package names: 19.7% of recommended
   packages did not exist, and 43% of those came back in all ten repeats of a query, so an attacker
   can register them (study). A new dependency is always a human decision.
+
+## A gitleaks false positive
+
+gitleaks' `generic-api-key` rule fires on a key name that contains a keyword and a value with
+enough entropy: in a test drive, a corpus file's therapist id matched, because "therapist"
+contains "api" (the-rapi-st); so did this page's first draft, which quoted that line. `pnpm gate` doesn't run gitleaks, so it shows up in CI first; the CI log prints each
+finding, redacted, with its fingerprint. When gitleaks is installed, run it before you push, on the
+commits you are about to add:
+
+```bash
+gitleaks git --verbose --redact --log-opts="origin/main..HEAD" .
+```
+
+CI scans every commit the PR adds (`BASE..HEAD`), so a follow-up commit that changes the value
+doesn't clear the finding, and force-pushing is not allowed. Fix it in a follow-up commit instead,
+with one of these two files at the root. gitleaks reads both from the checkout, so a PR could hide
+its own leak with them: both are owner-approved (CODEOWNERS, `.claude/settings.json`).
+
+- **One finding:** add its fingerprint, printed with the finding as
+  `<commit>:<file>:<rule>:<line>`, as a line of `.gitleaksignore`. It covers that line in that
+  commit only, which is enough when a later commit of the PR removes the line. When the line stays,
+  drop the commit (`<file>:<rule>:<line>`): a squash merge or a merge queue makes a new commit that
+  CI on `main` scans again, and a commit-bound line doesn't cover it.
+- **A value shape that keeps coming back:** a `.gitleaks.toml` that keeps the default rules and
+  allows only that shape, in that folder. `condition = "AND"` makes both the path and the regex
+  required; without it either one alone allows the line.
+
+  ```toml
+  [extend]
+  useDefault = true
+
+  [[allowlists]]
+  description = "therapist ids in the event corpus are names, not secrets"
+  condition = "AND"
+  paths = ['''^contracts/events/''']
+  regexTarget = "line"
+  regexes = ['''"therapist": "[A-Za-z0-9_-]+"''']
+  ```
+
+Never allow a whole rule or a whole folder. Both files were checked against gitleaks 8.30.1, the
+version CI pins.
 
 ## Sandbox recipe
 

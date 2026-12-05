@@ -59,7 +59,7 @@ CODEOWNERS requires the owner's review; `.claude/settings.json` makes an agent s
 | Kind | Paths |
 |---|---|
 | Agent config | `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.mcp.json`, `.codex/`, `.gemini/`, `.cursor/`, `.vscode/` |
-| Repository policy | `.github/` (workflows, `CODEOWNERS`, templates), `renovate.json` |
+| Repository policy | `.github/` (workflows, `CODEOWNERS`, templates), `renovate.json`, the secret scan's exceptions (`.gitleaks.toml`, `.gitleaksignore`) |
 | Toolchain and package-manager policy | `package.json`, `pnpm-workspace.yaml`, `.node-version`, `.npmrc`, `osv-scanner.toml` |
 | Lockfile | A `pnpm-lock.yaml` diff that adds a package name (slopsquatting); a review rule until a check exists |
 
