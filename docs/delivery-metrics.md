@@ -80,7 +80,8 @@ self-reports:** METR's developers felt about 20% faster while taking 19% longer 
 - Judge at **organization level**, sliced **by agent and by risk lane**
   ([trusted-merge.md](trusted-merge.md#lanes)). Never rank individuals. No source prescribes this exact set; it is assembled from the evidence
   (opinion).
-- Never count raw PRs, lines or tokens as success.
+- Never count raw PRs, lines or tokens as success. Cost per merged PR, failed attempts included,
+  sits next to these numbers, never alone ([agent-cost.md](agent-cost.md)).
 - **The biggest hole:** nobody has published a post-merge revert or incident rate for agent-written
   code. Your own numbers are the only ones you will have.
 

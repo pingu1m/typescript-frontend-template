@@ -30,16 +30,22 @@ advisory.
    plans; on a private personal repository the CI step skips and the evidence file is uploaded
    unsigned.
 7. **Actions are pinned to commit SHAs**, with the release in a trailing comment
-   (`scripts/workflows.test.ts` fails on any other `uses:` line). Bump a pin on purpose, in its
-   own PR, to the newest release at least three days old (the cooldown below), and keep all three
-   templates on the same releases.
-8. **Secrets:** agents run without production credentials, with short-lived scoped tokens and
-   egress limited to the npm registry and GitHub. Never put secrets in the repository; anything a
-   Vite app reads at build time (`import.meta.env`) ships to every browser.
-9. **Dependency bot:** if you enable Renovate or Dependabot, give it the same three-day delay as
-   the [cooldown rule](#one-cooldown-rule-for-all-three-templates) (both support a release-age
-   delay) and never auto-merge `typescript-eslint`, `eslint-plugin-react-hooks` or `typescript`
-   bumps: their rules and diagnostics change in minor releases.
+   (`scripts/workflows.test.ts` fails on any other `uses:` line). Also turn on the Actions policy
+   "require actions to be pinned to a full-length commit SHA" (official). Bump a pin on purpose, in
+   its own PR, to the newest release at least three days old (the cooldown below), and keep all
+   three templates on the same releases.
+8. **Secret scanning and push protection:** turn both on (Settings → Code security). They are free
+   on public repositories; a private one needs GitHub Secret Protection ($19 per active committer per
+   month). Agents push as a GitHub App, so a push-protection block stops the agent; only the human
+   owner bypasses, with a reason. CI also runs gitleaks on every run's new commits.
+9. **Agent credentials:** agents run without production credentials, push with GitHub App tokens
+   (one hour), and work in the sandbox from [security.md](security.md#sandbox-recipe). Never put
+   secrets in the repository; anything a Vite app reads at build time (`import.meta.env`) ships to
+   every browser.
+10. **Renovate:** install the Renovate app; `renovate.json` already holds the policy (below). Create
+    the issue-form labels: `needs-triage`, `needs-clarification`, `relation:equivalence`,
+    `relation:same-contract`, `relation:bug-fix`, `relation:new-behavior`, `lane-d`,
+    `dependencies` (a label that doesn't exist is not added by a form, official).
 
 ## Starting a new project
 
@@ -80,15 +86,24 @@ pnpm exec playwright install chromium     # for pnpm e2e
 cargo install --locked typos-cli          # or brew install typos-cli; the gate calls `typos`
 ```
 
+The gate also calls `osv-scanner` (2.7.1): download it from the project's GitHub release, check it
+against the release's `osv-scanner_SHA256SUMS`, and put it on `PATH`. CI installs the same version
+through `taiki-e/install-action`, which checks the SHA-256 recorded in its pinned manifest.
+
 ## One cooldown rule for all three templates
 
-Never install a package version published less than **three days** ago. Most malicious releases
-are reported and pulled within hours to a couple of days, and three days covers that window
-(opinion, from incident timelines). Each template sets it where its package manager allows:
+Never install a package version published less than **three days** ago. Three days is the default
+in Renovate's best-practices preset and in Dependabot (official), and the malicious releases named in
+2026 were pulled within hours. Each template sets it where its package manager allows:
 `minimumReleaseAge: 4320` (minutes) in this template's `pnpm-workspace.yaml`, and the same three
-days in `rust-template` and `python-template` (see their `docs/repository-setup.md`). A dependency
-bot and action pins use the same delay. When a fix can't wait, pin the one patched version in its
-own PR and say why; don't lower the cooldown.
+days in `rust-template` and `python-template` (see their `docs/repository-setup.md`).
+
+**Bot wait = package-manager floor.** The update bot must wait at least as long as the package
+manager's floor, or its PRs fail to lock. Here Renovate's `minimumReleaseAge: "3 days"` in
+`renovate.json` equals pnpm's 4320 minutes, and tidy fails if either line changes. Renovate can't
+read pnpm's setting, so the two numbers are kept equal by that check. Security updates skip the
+bot's wait; if pnpm's floor blocks one, exempt that one package (`minimumReleaseAgeExclude`) in its
+own lane-D PR and say why. Never lower the cooldown.
 
 ## Toolchain and supply chain
 
@@ -99,9 +114,27 @@ own PR and say why; don't lower the cooldown.
   reviewed and listed; an unlisted one fails the install), `savePrefix: ''` (exact versions) and
   `engineStrict`. Delayed installs reduce exposure to freshly published malicious versions; they
   don't certify an older version as safe.
-- `pnpm gate` runs `pnpm audit --prod`: a known advisory against a runtime dependency fails the
-  gate. Development dependencies are not audited, because they never ship to the browser; review
-  their advisories when you bump them.
+- **Vulnerabilities:** `pnpm gate` runs osv-scanner 2.7.1 over `pnpm-lock.yaml`: a known advisory
+  against any locked package, runtime or development, fails the gate. `pnpm audit` is not used:
+  npm retired the endpoint pnpm 10 calls on 2026-07-15 (vendor report). Accepted advisories go in
+  `osv-scanner.toml`, each with its reason and an expiry date, never for a runtime dependency; on
+  expiry the gate fails again and the owner looks afresh. When the template moves to pnpm 11,
+  `pnpm audit --prod --audit-level high` becomes an option.
+- **Licences:** `pnpm gate` checks `pnpm licenses list --json --prod` against one allow-list shared
+  by all three templates: MIT, Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD-2-Clause,
+  BSD-3-Clause, ISC, Zlib, Unicode-3.0, 0BSD, PSF-2.0 (`scripts/licenses.ts`). Anything else is an
+  owner-approved exception recorded in that file with its reason; there are none today.
+  Development dependencies never ship, so they are not checked.
+- **Renovate** (`renovate.json`): `config:best-practices` (which also pins action digests), a
+  3-day wait, `internalChecksFilter: strict`, at most 10 open PRs and 4 an hour, one dependency per
+  PR, action bumps grouped weekly. **Lane A automerge** only for patch updates of non-0.x packages
+  and pnpm lock-file maintenance, after the wait and every required check (pnpm's floor also applies
+  to lock-file maintenance, which Renovate itself does not age-gate). **Never automerged:** major
+  updates, actions, Node, pnpm, and the packages that change what the gate checks (TypeScript, ESLint
+  and its plugins, typescript-eslint, Vitest, Stryker, fast-check, Playwright, axe, dependency-cruiser,
+  knip, prettier, Vite). `renovate.json` itself is lane D.
+- **SBOM: not generated yet.** `pnpm sbom` needs pnpm 11; see [release.md](release.md#packaging-provenance-sbom).
+  Signed evidence gives SLSA Build L2 on public repositories.
 - The cooldown can bite inside a single package's release: a version of `@playwright/test` old
   enough to install pinned a `playwright-core` released hours later, and the install failed. Pin
   the previous patch rather than excluding the package from the cooldown.

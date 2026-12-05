@@ -14,6 +14,7 @@ model and the browser journey), own the gates, and read the evidence when someth
 | Node 24 (`.node-version`) | Runs the app, the tests and `scripts/` directly, with no build step | Your version manager (fnm, nvm, mise) |
 | pnpm 10 | The only package manager; the exact version is `packageManager` in `package.json` | `corepack enable` |
 | typos | The spelling gate calls `typos` | `brew install typos-cli` or `cargo install --locked typos-cli` |
+| osv-scanner 2.7.1 | The vulnerability gate calls `osv-scanner` | The GitHub release binary, checked against its `SHA256SUMS` ([repository-setup.md](repository-setup.md#local-tools)) |
 | Chromium for Playwright | `pnpm e2e` | `pnpm exec playwright install chromium` |
 | git and the GitHub CLI (`gh`) | Branches, PRs, CI status | Your package manager |
 
@@ -21,14 +22,15 @@ Then, in a clone:
 
 ```bash
 pnpm install --frozen-lockfile   # exact versions from pnpm-lock.yaml, install scripts blocked
-pnpm gate                        # every gate, about 12 seconds
+pnpm gate                        # every gate, about 15 seconds
 ```
 
 ## 2. Run the gate
 
-`pnpm gate` runs prettier, tidy (including the doc-path check), spec-evidence, typos,
-`pnpm audit --prod`, `tsc` on three projects, ESLint, dependency-cruiser, knip, Vitest, the
-production build and the bundle budget, and stops at the first failure. CI runs the same list
+`pnpm gate` runs prettier, tidy (including the doc-path and hidden-character checks),
+spec-evidence, typos, osv-scanner over `pnpm-lock.yaml`, the licence allow-list, `tsc` on three
+projects, ESLint, dependency-cruiser, knip, Vitest, the production build and the bundle budget, and
+stops at the first failure. CI runs the same list
 (`GATES` in `scripts/gate.ts`) in the `gate` job, plus the `e2e`, `mutants` and `evidence` jobs.
 The single checks:
 
@@ -94,5 +96,5 @@ right or that the tests are strong (the mutation score is the hint for that).
 - [ARCHITECTURE.md](../ARCHITECTURE.md) is the codemap.
 - [repository-setup.md](repository-setup.md) lists the GitHub settings to configure and the
   files to change when you start a new project.
-- [agent-setup.md](agent-setup.md#keeping-your-own-frontend-skills) says which judgments to keep
-  doing yourself.
+- [team.md](team.md) names the five roles, who approves which path, the review-capacity rule and
+  how to keep your skills; [security.md](security.md) is the agent threat model.

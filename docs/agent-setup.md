@@ -1,7 +1,7 @@
 # Agent setup
 
 **Status:** `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json` (permissions and hooks) and the
-`decider-core` skill are in the template. The skills, MCP servers and parallel-agent setup below are
+`decider-core` and `incident-rca` skills are in the template. The skills, MCP servers and parallel-agent setup below are
 installed per machine.
 
 ## Instructions
@@ -29,12 +29,18 @@ Research `sk-01`, `sk-02` and `sk-03` (Dec 2026); links are in
   agents wrote for themselves scored 8 to 12 points below no skill on the three setups tested
   (study).
 
-This repository fits that policy: one skill, `decider-core` (92 lines), written in-house, kept in
-`.claude/skills/`, and named in `AGENTS.md` for its trigger ("adding business logic"). It
-scaffolds new business logic in the template's shape, from spec rows through the core, the
-shell's parser and the screen. Its eval is a fixed task set with an offline grader
-([evals/README.md](../evals/README.md)): CI checks the task file and the grader, and the agent runs,
-with and without the skill, are done by hand because they need a model.
+This repository fits that policy: two skills, written in-house, kept in `.claude/skills/` and
+named in `AGENTS.md` with their triggers.
+
+- `decider-core` ("adding business logic") scaffolds new business logic in the template's shape,
+  from spec rows through the core, the shell's parser and the screen. Its eval is a fixed task set
+  with an offline grader ([evals/README.md](../evals/README.md)): CI checks the task file and the
+  grader, and the agent runs, with and without the skill, are done by hand because they need a
+  model.
+- `incident-rca` ("an alert fires or a user reports a broken screen") investigates with evidence
+  for every claimed cause and proposes a revert, flag flip or fix as a PR
+  ([operations.md](operations.md)). It has no eval yet, because there are no incidents to replay;
+  treat its output as a draft until it has one.
 
 ### Planning non-trivial work
 
@@ -84,30 +90,43 @@ Permissions:
 - **ask:** `pnpm add`/`update`/`remove`/plain `install`, `dlx`, `npx`, updating screenshot
   baselines (`--update-snapshots` or `-u`, through `pnpm e2e` or Playwright), `git commit`/`push`,
   edits to `specs/`, `contracts/`, `e2e/`, the close workflow's model, `package.json`, `scripts/`,
-  the Vite, Playwright and Stryker configs, and `.claude/`.
+  the Vite, Playwright and Stryker configs, and the agent and supply-chain config (`AGENTS.md`,
+  `CLAUDE.md`, `.claude/`, `.mcp.json`, other agents' and editors' folders, `renovate.json`,
+  `osv-scanner.toml`, `.node-version`, `.npmrc`).
 - **deny:** publishing, `npm install`, force-push, `reset --hard`, `git add -A`/`.`, `--no-verify`,
   merging PRs, repository settings and rulesets, reading `.env*`, and edits to `.github/`,
   `eslint.config.js`, `tsconfig*.json`, `.dependency-cruiser.cjs`, `pnpm-workspace.yaml`,
   `pnpm-lock.yaml` and screenshot baselines.
 
-Hooks only apply to Claude Code; for other agents, CI is the gate.
+Hooks only apply to Claude Code; for other agents, CI is the gate. Sandboxing, tokens and the
+threat model are in [security.md](security.md).
 
 ## Parallel agents
 
-- One git worktree per agent; separate ports (`pnpm dev --port`, Playwright's `PORT`) and browser
-  profiles per session.
-- pnpm's content-addressed store is shared safely between worktrees; each worktree gets its own
-  `node_modules` with a fast link step.
-- Don't run two agents on the same feature folder at once; serialize merges through the merge queue.
+Research `lc-07` (Dec 2026); links in [sources.md](sources.md#lifecycle).
 
-## Models
+- **Three to five agents per human operator,** one git worktree each (Claude Code's agent-teams
+  docs start at 3–5; two agents editing one file overwrite each other, official).
+- **No overlapping work.** Before starting, an agent lists the paths it will touch in its plan file;
+  don't start work whose paths overlap an open PR's. About 23% of studied rejected agent PRs
+  duplicated another open PR, and co-active agent PR pairs conflicted textually in 42% of
+  different-agent pairs against 20% of same-agent pairs (studies). A script that checks the plan's
+  paths against open PRs is the next step.
+- **Route follow-up work in one area to the same agent or session family**, since same-agent pairs
+  conflicted about half as often.
+- **Fan out only decomposable work** (independent modules, reviews); multi-agent setups ranged from
+  +81% to −70% against one agent depending on whether the task split (study).
+- Separate ports (`pnpm dev --port`, Playwright's `PORT`) and browser profiles per session.
+  pnpm's content-addressed store is shared safely between worktrees; each worktree gets its own
+  `node_modules` with a fast link step. Serialize merges through the merge queue.
 
-Use the strongest model for planning, type and state design, specs and workflow models; a cheaper
-model can fill in component bodies and tests under the compiler, lint and tests. Re-run a small
-evaluation on your own repository when models change; public leaderboards say little about your code.
+## Models and cost
+
+The routing default, per-run caps and starting budgets are in [agent-cost.md](agent-cost.md).
+Re-run a small evaluation on your own repository when models change; public leaderboards say little
+about your code.
 
 ## Keeping your own frontend skills
 
-Hand-write the types, unions and state models of new features, ask agents to explain each type
-error they fixed, and review data flow, Effects, accessibility and dependency changes yourself.
-Those are the judgments the machines can't make for you.
+See [team.md](team.md#keeping-your-skills): hand-written types and state models, explain-the-fix,
+drills, and the judgments to keep making yourself.

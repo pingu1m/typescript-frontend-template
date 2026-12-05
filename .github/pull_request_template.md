@@ -2,12 +2,17 @@
 
 <!-- One or two sentences. Link the issue or spec. -->
 
+Relation: <!-- equivalence | same contract | bug fix | new behavior -->
+Plan: <!-- plans/<issue>-<slug>.md, or "none" for a change the triage table says needs no plan -->
+Launched by: <!-- the person who started the agent run, or "human" -->
+Human reviewer: <!-- a different person from "Launched by" -->
+
 ## Relation to existing behavior (pick one)
 
 - [ ] **equivalence**: refactor only; behavior must not change; name the test or property that pins the behavior:
 - [ ] **same contract**: new implementation, unchanged spec; properties, contracts, models and journeys still pass
 - [ ] **bug fix**: unchanged outside the defect; a failing test was added first
-- [ ] **new behavior**: changes `specs/` and `contracts/` (or a state model) and needs the owner's review
+- [ ] **new behavior**: changes `specs/` and `contracts/` (or a state model) and needs the owner's review; the spec PR merges first
 
 ## Evidence
 

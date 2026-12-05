@@ -17,7 +17,8 @@ export type GateResult = {
 
 /**
  * Paths whose exact content the evidence records: intent, the gates and their config, the agent
- * harness, CI and the supply chain.
+ * config (the lane-D list in docs/trusted-merge.md), CI and the supply chain. A path the
+ * repository lacks records an empty id, so adding one later shows up as a change.
  */
 const POLICY_PATHS = [
   "contracts",
@@ -32,8 +33,19 @@ const POLICY_PATHS = [
   "vite.config.ts",
   "playwright.config.ts",
   "stryker.config.json",
-  ".claude/settings.json",
-  ".github/workflows",
+  "AGENTS.md",
+  "CLAUDE.md",
+  ".claude",
+  ".mcp.json",
+  ".codex",
+  ".gemini",
+  ".cursor",
+  ".vscode",
+  ".github",
+  "renovate.json",
+  "osv-scanner.toml",
+  ".node-version",
+  ".npmrc",
   "pnpm-workspace.yaml",
   "package.json",
 ];

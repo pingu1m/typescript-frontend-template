@@ -1,0 +1,64 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:best-practices"],
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
+  "prConcurrentLimit": 10,
+  "prHourlyLimit": 4,
+  "labels": ["dependencies"],
+  "lockFileMaintenance": {
+    "automerge": true,
+    "automergeType": "pr",
+    "platformAutomerge": true
+  },
+  "packageRules": [
+    {
+      "matchUpdateTypes": ["major"],
+      "automerge": false,
+      "labels": ["dependencies", "lane-d"]
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "groupName": "github-actions",
+      "schedule": ["before 6am on monday"],
+      "automerge": false,
+      "labels": ["dependencies", "lane-d"]
+    },
+    {
+      "matchUpdateTypes": ["patch"],
+      "matchCurrentVersion": "!/^0/",
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": true
+    },
+    {
+      "description": "Toolchain, lint, type-check, test and mutation packages change what the gate checks: never automerge.",
+      "matchPackageNames": [
+        "typescript",
+        "eslint",
+        "@eslint/**",
+        "typescript-eslint",
+        "eslint-plugin-*",
+        "vitest",
+        "@stryker-mutator/**",
+        "fast-check",
+        "@playwright/test",
+        "@axe-core/playwright",
+        "dependency-cruiser",
+        "knip",
+        "prettier",
+        "vite",
+        "node",
+        "pnpm"
+      ],
+      "automerge": false,
+      "labels": ["dependencies", "lane-d"]
+    },
+    {
+      "description": "The packageManager field in package.json is the toolchain: never automerge.",
+      "matchDepTypes": ["packageManager", "engines"],
+      "automerge": false,
+      "labels": ["dependencies", "lane-d"]
+    }
+  ]
+}

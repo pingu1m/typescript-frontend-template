@@ -16,53 +16,60 @@ Every page says what is **in the template today** and what you **build or config
 | [functional-patterns.md](functional-patterns.md) | The eight functional techniques that make agent changes checkable, what enforces each, and the Effect rules for React |
 | [code-quality.md](code-quality.md) | Naming, lint presets, the typing policy, React and agent smells, comments |
 | [test-quality.md](test-quality.md) | Which test goes where, jsdom vs a real browser, query priority, Playwright, Stryker, deferred visual regression and Storybook, what LLM-written tests get wrong, with evidence grades |
-| [trusted-merge.md](trusted-merge.md) | How most PRs merge on evidence and only a few reach a human: lanes, merge controller, evidence, audits, metrics |
-| [spec-governance.md](spec-governance.md) | Humans own meaning: specs, contracts and workflow models, and why the spec is the weak point |
-| [repository-setup.md](repository-setup.md) | The GitHub and identity settings a new project must configure (not possible from inside the repo) |
+| [spec-governance.md](spec-governance.md) | Humans own meaning: from request to PR, specs, contracts, workflow models, ADRs |
+| [trusted-merge.md](trusted-merge.md) | How most PRs merge on evidence and only a few reach a human: lanes, lane-D paths, routing rules, merge controller, audits |
+| [security.md](security.md) | The agent threat model, the Rule of Two, the sandbox recipe, tokens, secrets |
+| [repository-setup.md](repository-setup.md) | The GitHub settings a new project must configure, and the supply-chain policy |
 | [ci-budget.md](ci-budget.md) | Keeping verification fast and affordable at high PR volume, with this template's measured times |
+| [agent-setup.md](agent-setup.md) | Skills, MCP servers, hooks, parallel agents |
+| [agent-cost.md](agent-cost.md) | Token budgets, cost per merged PR, caps for headless runs, model routing |
 | [delivery-metrics.md](delivery-metrics.md) | Whether fast merging works: DORA's five metrics, revert and fix-forward rates, agent slices, how to collect them |
+| [release.md](release.md) | Versioning, the "last fully verified" watermark, flags, canary and rollback |
+| [persistence.md](persistence.md) | Event versioning and upcasters, the backend store, migrations, backups, personal data, the API contract |
+| [operations.md](operations.md), [slo.md](slo.md), [postmortem-template.md](postmortem-template.md) | Telemetry, what pages, on-call context, SLOs and burn-rate alerts, postmortems |
+| [team.md](team.md) | Roles, who approves which path, review capacity, on-call, keeping your skills |
+| [upgrade-cadence.md](upgrade-cadence.md), [large-scale-change.md](large-scale-change.md) | Cooldowns and bumps; codemods, migrations and template updates |
 | [deeper-verification.md](deeper-verification.md) | What is wired, what is not yet (visual regression, Lighthouse, OpenAPI client) and why, and what building it taught us |
-| [agent-setup.md](agent-setup.md) | Skills, MCP servers, hooks, parallel agents and model routing |
 | [sources.md](sources.md) | The research behind all of this: key numbers, studies and links |
-| [adr/](adr/) | Architecture decisions |
+| [adr/](adr/) | Architecture decisions; [adr/0000-template.md](adr/0000-template.md) to start one |
 
 ## Lifecycle map
 
 Every stage of a project's life, the page that covers it here, and how far the template goes.
 **Covered**: documented and applied in the repository. **Documented only**: the docs describe it,
-nothing runs it. **Partly**: a few rules or a partial mechanism. **Not covered yet**: nothing; you
-build it. The three sibling templates carry the same table.
+nothing runs it. **Not built yet**: nothing here; you build it. Where a stage is partly applied,
+the status names what runs and what doesn't. The three sibling templates carry the same table.
 
-| Stage | Where | Status |
-|---|---|---|
-| Choosing a template | [README.md](../README.md#which-template) | Partly: which template; no shared API schema between a backend and the frontend |
-| Starting a new project from it | [repository-setup.md](repository-setup.md#starting-a-new-project), `decider-core` skill | Partly: a checklist; no script |
-| Onboarding a person or an agent | [onboarding.md](onboarding.md), `AGENTS.md` | Partly: no first-session agent prompt |
-| Spec format and governance | [spec-governance.md](spec-governance.md), `specs/`, `contracts/` | Covered; the spec-adequacy gate is documented only |
-| Request to spec to plan | [agent-setup.md](agent-setup.md#planning-non-trivial-work) | Partly: no issue template or plan-file convention |
-| Architecture decisions | [adr/](adr/) | Partly: one ADR, no template |
-| Domain modeling | [functional-patterns.md](functional-patterns.md), `decider-core` skill | Covered; UI workflows as XState models |
-| Event-sourcing evolution | [functional-patterns.md](functional-patterns.md#event-sourcing-pitfalls-reported-from-production) | Partly: a versioned stored history and a version-1 load test; no upcaster example |
-| Agent rules, hooks, permissions, skills | `AGENTS.md`, [agent-setup.md](agent-setup.md), [../evals/README.md](../evals/README.md) | Covered; the skill eval runs by hand |
-| Parallel agents | [agent-setup.md](agent-setup.md#parallel-agents) | Documented only |
-| Context management | [agent-setup.md](agent-setup.md) | Partly |
-| Testing and verification | [verification-stack.md](verification-stack.md), [test-quality.md](test-quality.md), [deeper-verification.md](deeper-verification.md) | Covered; no tests against a real backend, network or load |
-| Review and merge | [trusted-merge.md](trusted-merge.md) | Partly: PR template, CODEOWNERS and signed evidence are applied; lanes, merge controller and audits are documented only |
-| CI and merge queue | [ci-budget.md](ci-budget.md), [repository-setup.md](repository-setup.md) | Covered |
-| Dependencies and licences | [repository-setup.md](repository-setup.md#toolchain-and-supply-chain) | Partly: cooldown, trust policy, frozen lockfile and `pnpm audit --prod`; no licence policy, no update bot |
-| SBOM, signing, provenance | [verification-stack.md](verification-stack.md#the-evidence-file) | Partly: signed evidence; no SBOM |
-| Secrets scanning | [trusted-merge.md](trusted-merge.md) | Not covered yet: named, not set up |
-| Prompt injection and agent tool risk | [repository-setup.md](repository-setup.md), [trusted-merge.md](trusted-merge.md) | Partly: no threat model |
-| Release and deploy | [trusted-merge.md](trusted-merge.md), [delivery-metrics.md](delivery-metrics.md) | Not covered yet: principles only; `vite build` but no versioning or deploy target |
-| Persistence and data | `src/app/store.ts` | Not covered yet: browser storage only, no backend |
-| Observability and operations | [spec-governance.md](spec-governance.md) | Not covered yet: no error tracking or real-user monitoring |
-| CI time and compute cost | [ci-budget.md](ci-budget.md) | Covered |
-| Runtime performance | `scripts/bundle-budget.ts` | Partly: a gzip bundle budget; no Web Vitals or Lighthouse |
-| Agent token cost | none | Not covered yet |
-| Documentation upkeep | `scripts/doc-paths.ts` (every doc path exists), `scripts/agent-settings.test.ts` | Partly: no check that `AGENTS.md` commands match `ci.yml` |
-| Delivery metrics | [delivery-metrics.md](delivery-metrics.md) | Documented only: nothing collects them |
-| Maintenance and template updates | [Keeping this manual current](#keeping-this-manual-current) | Partly: no sync mechanism |
-| Team roles | [repository-setup.md](repository-setup.md), [agent-setup.md](agent-setup.md#keeping-your-own-frontend-skills) | Partly: one owner for every path |
+| # | Stage | Where | Status |
+|---|---|---|---|
+| 1a | Choosing a template | [README.md](../README.md#which-template) | Covered: which template; no shared API schema between a backend and the frontend yet |
+| 1b | Bootstrapping (rename, remove ledger, keep guardrails) | [repository-setup.md](repository-setup.md#starting-a-new-project), `decider-core` skill | Documented only: a checklist; no script or template-update tool ([large-scale-change.md](large-scale-change.md#template-updates)) |
+| 1c | Onboarding a human and an agent | [onboarding.md](onboarding.md), `AGENTS.md`, [team.md](team.md#keeping-your-skills) | Covered; no first-session agent prompt |
+| 2a | Spec format and governance | [spec-governance.md](spec-governance.md), `specs/`, `specs/_template.md`, `contracts/` | Covered; the spec-adequacy gate is documented only |
+| 2b | Request → spec → plan | [spec-governance.md](spec-governance.md#from-request-to-pr), `.github/ISSUE_TEMPLATE/`, [plans/README.md](../plans/README.md) | Covered: issue form, triage table, plan convention with a path check; the spec/core split check is not built yet |
+| 3a | ADRs | [spec-governance.md](spec-governance.md#architecture-decision-records), [adr/](adr/) | Covered: template, triggers, CODEOWNERS; the ADR shape and immutability checks are not built yet |
+| 3b | Domain modeling | [functional-patterns.md](functional-patterns.md), `decider-core` skill, [ARCHITECTURE.md](../ARCHITECTURE.md#where-non-event-sourced-code-goes) | Covered; UI workflows as XState models |
+| 3c | Event-sourcing evolution (versioning, upcasting, snapshots, projections) | [persistence.md](persistence.md#event-versioning-and-upcasters), [functional-patterns.md](functional-patterns.md#event-sourcing-pitfalls-reported-from-production) | Covered: a versioned stored history and a version-1 load test; the shared golden corpus is not built yet |
+| 4a | Agent rules, hooks, permissions, skills | `AGENTS.md`, [agent-setup.md](agent-setup.md), [../evals/README.md](../evals/README.md) | Covered; the skill eval runs by hand; `incident-rca` has no eval |
+| 4b | Parallel agents / worktrees | [agent-setup.md](agent-setup.md#parallel-agents) | Documented only: no overlap check |
+| 4c | Context management | `AGENTS.md` (Context), [agent-cost.md](agent-cost.md) | Documented only |
+| 5 | Testing and verification layers | [verification-stack.md](verification-stack.md), [test-quality.md](test-quality.md), [deeper-verification.md](deeper-verification.md) | Covered; no tests against a real backend, network or load |
+| 6 | Review and merge (incl. trusted lanes) | [trusted-merge.md](trusted-merge.md) | Documented only: PR template, CODEOWNERS and signed evidence run; lanes, routing rules, merge controller and audits do not |
+| 7 | CI and merge queue | [ci-budget.md](ci-budget.md), [repository-setup.md](repository-setup.md) | Covered |
+| 8a | Dependencies and licences | [repository-setup.md](repository-setup.md#toolchain-and-supply-chain), [upgrade-cadence.md](upgrade-cadence.md) | Covered: cooldown, trust policy, osv-scanner, licence allow-list, `renovate.json` (the app is installed per repository) |
+| 8b | SBOM, signing, provenance | [release.md](release.md#packaging-provenance-sbom) | Covered: signed evidence (SLSA Build L2); no SBOM until pnpm 11 |
+| 8c | Secrets scanning | [security.md](security.md), [repository-setup.md](repository-setup.md#checklist-for-a-new-project) | Covered: gitleaks in CI; push protection is a repository setting |
+| 8d | Prompt injection / agent tool risk | [security.md](security.md) | Covered: threat model, lane-D agent config, hidden-character check, zizmor; the sandbox is set up per machine |
+| 9 | Release and deploy | [release.md](release.md) | Documented only: `vite build` runs; no versioning, watermark, flags or deploy target |
+| 10 | Persistence and data | [persistence.md](persistence.md) | Not built yet: browser storage only, no backend |
+| 11 | Observability and operations | [operations.md](operations.md), [slo.md](slo.md), [postmortem-template.md](postmortem-template.md), `incident-rca` skill | Documented only: no telemetry, alerts or replay check |
+| 12a | CI time and compute cost | [ci-budget.md](ci-budget.md) | Covered |
+| 12b | Runtime performance | `scripts/bundle-budget.ts`, [slo.md](slo.md#frontend-runtime-targets) | Covered: a gzip bundle budget; Web Vitals targets documented only |
+| 12c | Agent token cost | [agent-cost.md](agent-cost.md) | Documented only: nothing collects cost |
+| 13 | Documentation upkeep | `scripts/doc-paths.ts`, `scripts/agent-settings.test.ts`, `AGENTS.md` ("the code wins") | Covered: paths in docs and plans exist; no check that `AGENTS.md` commands match `ci.yml` |
+| 14 | Delivery metrics and improvement loop | [delivery-metrics.md](delivery-metrics.md) | Documented only: nothing collects them |
+| 15 | Maintenance and evolution | [upgrade-cadence.md](upgrade-cadence.md), [large-scale-change.md](large-scale-change.md) | Documented only: no Copier, codemod folder or shared-docs check |
+| 16 | Team and process | [team.md](team.md) | Documented only: one owner for every path |
 
 ## The idea in one paragraph
 

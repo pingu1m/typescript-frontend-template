@@ -9,7 +9,7 @@
 | `src/ui` | 3 | React screens that send commands and render the replayed state. | — |
 | `src/main.tsx` | — | Wires the browser's `localStorage` store into the app. | — |
 | `src/testing` | — | Builders and fast-check generators for tests. | Imported only by tests |
-| `scripts/` | — | The project's tooling: the gate, tidy and its doc-path check, spec-evidence, bundle-budget, evidence and the bundle, the skill-eval grader. Run by Node 24 directly. | Anything in `src/` |
+| `scripts/` | — | The project's tooling: the gate, tidy with its doc-path and hidden-character checks, spec-evidence, the licence check, bundle-budget, evidence and the bundle, the skill-eval grader. Run by Node 24 directly. | Anything in `src/` |
 | `e2e/` | — | The one Playwright journey with axe-core. | — |
 
 Layers are enforced by dependency-cruiser (`.dependency-cruiser.cjs`); the core's purity also by
@@ -50,6 +50,20 @@ was checked, *opinion* means it is our judgment):
 
 The screen never holds a copy of the account in React state. It subscribes to the store and
 replays the history during render, so a reload, another tab or a retry all show the same truth.
+
+## Where non-event-sourced code goes
+
+Every domain here is event-sourced, but a real product also has parts that are not. Use the decider
+when the history or the invariants matter, and a plain shape otherwise. This is opinion, from lc-01
+([docs/persistence.md](docs/persistence.md)); no study tests it.
+
+| Concern | Shape |
+|---|---|
+| Auth | Shell code that produces an `Actor` value passed into commands. The core never sees tokens |
+| Integrations (payments, email, analytics) | A port in `src/app` with an adapter. On a backend, outbound calls go through an outbox written in the same transaction as the events, each with an idempotency key |
+| Admin screens over reference data | Plain typed rows and a form; no decider |
+| Reporting | Projections of the event history, or views over them; never a query over raw events in a request path |
+| Telemetry | The shell only ([docs/operations.md](docs/operations.md)) |
 
 ## Invariants
 

@@ -9,6 +9,19 @@
 /.claude/                  @pingu1m
 /.github/                  @pingu1m
 /AGENTS.md                 @pingu1m
+/docs/adr/                 @pingu1m
+# Agent and tool config: a hook, MCP entry or editor task here runs code on the next session.
+/CLAUDE.md                 @pingu1m
+/.mcp.json                 @pingu1m
+/.codex/                   @pingu1m
+/.gemini/                  @pingu1m
+/.cursor/                  @pingu1m
+/.vscode/                  @pingu1m
+# Supply-chain and toolchain policy.
+/renovate.json             @pingu1m
+/osv-scanner.toml          @pingu1m
+/.node-version             @pingu1m
+/.npmrc                    @pingu1m
 # The gates themselves: changing these could switch a guarantee off.
 /scripts/                  @pingu1m
 /eslint.config.js          @pingu1m
