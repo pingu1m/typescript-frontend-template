@@ -124,6 +124,7 @@ Every job has `timeout-minutes`. Measured on ubuntu-latest over the last 32 runs
 | `mutants` | not yet (add once PRs flow) | **15 min**, above the 10-minute budget | 14 s | 38 s |
 | `mutants-full` | no; after each merge, weekly, by hand | 15 min | no run yet | no run yet |
 | `evidence` | no (bundles and signs the others' results) | 5 min | no run yet | no run yet |
+| `generated-project` (own workflow) | no; on `main` and on PRs touching `copier.yml`, `*.jinja`, `docs/` or `scripts/` | 10 min | no run yet | no run yet |
 
 `mutants` is the one job headed for the required path with a timeout above 10 minutes. Its runs so
 far take well under a minute because most PRs change few source files; a PR that touches many

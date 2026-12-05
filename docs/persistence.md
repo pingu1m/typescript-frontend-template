@@ -55,8 +55,8 @@ A frozen set of old stored histories must keep replaying. Built here:
   the round-trip property in `src/app/codec.test.ts` checks `decode(encode(e)) == e`.
 - `scripts/append-only.ts` (part of `tidy`) fails when a corpus JSON file is modified or deleted
   against the merge base with `origin/main`; `expected-state.json` may only gain keys. The one
-  exception: a domain's whole corpus folder may go in the same change as its spec, which is how a
-  project removes the template's example
+  exception: files the owner lists in `append-only-bootstrap.txt` under `.github/` may be deleted, which is
+  how a project removes the template's example
   ([repository-setup.md](repository-setup.md#starting-a-new-project)).
 
 The backends keep a corpus of the same name in their own stored-event envelope (`stream_version`,

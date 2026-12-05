@@ -14,9 +14,8 @@ gate when one is modified or deleted; `expected-state.json` may only gain keys. 
 version adds a new folder (`v2/`) and a new case in the codec, never an edit here. The READMEs are
 documentation and may change.
 
-One exception, for replacing a domain: a domain's whole folder may be deleted in the same change
-that deletes its spec (`specs/<domain>.md`), which needs the owner's review. That is how a project
-removes the template's `ledger/` corpus
+One exception, for replacing the template's example once: a file the owner lists in
+`append-only-bootstrap.txt` under `.github/` (exact paths, one per line) may be deleted, never edited
 ([docs/repository-setup.md](../../docs/repository-setup.md#starting-a-new-project)).
 
 Checked by `src/app/corpus.test.ts`.

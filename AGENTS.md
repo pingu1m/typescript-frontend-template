@@ -99,8 +99,9 @@ weakens a tool or gate. Only a human accepts it.
   `vi.fn`, `vi.spyOn` or `vi.stubGlobal` in `src/domain` tests; no assertion that cannot fail
   (`expect(x).toBe(x)`, `expect(true)…`); no zero-width or bidi control character in any tracked
   file; the guard config is still there; JSON files in `contracts/events/` are only added, never
-  changed or deleted (`expected-state.json` may gain keys; a domain's whole corpus may go with its
-  spec, see [docs/repository-setup.md](docs/repository-setup.md#starting-a-new-project)).
+  changed or deleted (`expected-state.json` may gain keys; only files the owner lists in
+  `append-only-bootstrap.txt` under `.github/` may be deleted, see
+  [docs/repository-setup.md](docs/repository-setup.md#starting-a-new-project)).
 - API contract: the OpenAPI copy in `contracts/api/` hashes to its lock, and `src/api/schema.d.ts`
   is exactly what openapi-typescript generates from it (`scripts/api-types.ts`).
 - Release files: built assets have content-hashed names, `dist/version.json` names the commit, and

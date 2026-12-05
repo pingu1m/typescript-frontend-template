@@ -56,6 +56,8 @@
       "Write(./copier.yml)",
       "Edit(./README.md.jinja)",
       "Write(./README.md.jinja)",
+      "Edit(./.github/append-only-bootstrap.txt)",
+      "Write(./.github/append-only-bootstrap.txt)",
       "Edit(./package.json.jinja)",
       "Write(./package.json.jinja)",
       "Edit(./public/_headers)",

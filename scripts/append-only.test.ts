@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test } from "vitest";
-import { appendOnlyProblems, growingFileProblems } from "./append-only.ts";
+import { BOOTSTRAP_ALLOWANCE, appendOnlyProblems, growingFileProblems } from "./append-only.ts";
 
 /** The corpus folder inside each scratch repository. */
 const CORPUS = "contracts/events/ledger/v1";
@@ -114,21 +114,32 @@ test("the corpus README is documentation and may change", () => {
   expect(appendOnlyProblems(root)).toEqual([]);
 });
 
-test("a domain's whole corpus may go together with its spec", () => {
+test("without an allowance, deleting the whole corpus fails", () => {
   const root = repository();
   rmSync(join(root, "contracts/events/ledger"), { recursive: true });
   rmSync(join(root, SPEC));
-  expect(appendOnlyProblems(root)).toEqual([]);
+  expect(appendOnlyProblems(root)).toHaveLength(2);
 });
 
-test("a corpus stays while its spec stays, and goes only as a whole", () => {
-  const specKept = repository();
-  rmSync(join(specKept, "contracts/events/ledger"), { recursive: true });
-  expect(appendOnlyProblems(specKept)).toHaveLength(2);
-  const partial = repository();
-  rmSync(join(partial, CORPUS, "0001.json"));
-  rmSync(join(partial, SPEC));
-  expect(appendOnlyProblems(partial)).toEqual([
-    `${CORPUS}/0001.json: append-only; add a new file instead of changing this one`,
-  ]);
+test("the owner's allowance lets listed files be deleted, never edited, and never a folder", () => {
+  const listed = repository();
+  mkdirSync(join(listed, ".github"));
+  writeFileSync(
+    join(listed, BOOTSTRAP_ALLOWANCE),
+    `# example corpus\n${CORPUS}/0001.json\n\n${CORPUS}/expected-state.json\n`,
+  );
+  rmSync(join(listed, "contracts/events/ledger"), { recursive: true });
+  expect(appendOnlyProblems(listed)).toEqual([]);
+
+  const edited = repository();
+  mkdirSync(join(edited, ".github"));
+  writeFileSync(join(edited, BOOTSTRAP_ALLOWANCE), `${CORPUS}/0001.json\n`);
+  writeFileSync(join(edited, CORPUS, "0001.json"), '{"version":1,"events":[{}]}');
+  expect(appendOnlyProblems(edited)).toHaveLength(1);
+
+  const folder = repository();
+  mkdirSync(join(folder, ".github"));
+  writeFileSync(join(folder, BOOTSTRAP_ALLOWANCE), `${CORPUS}\n${CORPUS}/\n`);
+  rmSync(join(folder, "contracts/events/ledger"), { recursive: true });
+  expect(appendOnlyProblems(folder)).toHaveLength(2);
 });

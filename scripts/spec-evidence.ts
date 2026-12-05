@@ -228,7 +228,7 @@ export function specEvidence(root: string): SpecEvidence {
     if (result.status !== "draft") {
       problems.push(...result.missing.map((line) => `${line}, which does not exist`));
     } else if (result.missing.length > 0) {
-      pending.push(...result.missing.map((line) => `${line}, not written yet`));
+      pending.push(...result.missing.map((line) => `${line}, which does not exist yet`));
     } else {
       const shown = spec.slice(root.length);
       pending.push(`${shown}: every piece of evidence exists; set \`Status: approved\``);
@@ -241,7 +241,7 @@ export function specEvidence(root: string): SpecEvidence {
 export function checkSpecEvidence(root: string): string[] {
   const { problems, pending } = specEvidence(root);
   pending.forEach((line) => {
-    console.log(`-- pending: ${line}`);
+    console.log(`pending (draft spec): ${line}`);
   });
   return problems;
 }

@@ -2,6 +2,7 @@
 /contracts/                @pingu1m
 /contracts/api/            @pingu1m
 /contracts/events/         @pingu1m
+/.github/append-only-bootstrap.txt @pingu1m
 /specs/                    @pingu1m
 # Stored formats, the build's cache rules and the template-sync config.
 /src/app/codec.ts          @pingu1m

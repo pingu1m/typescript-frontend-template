@@ -1,0 +1,57 @@
+name: generated-project
+
+# Generates a project from this commit with Copier and runs its gate, so a template change that
+# breaks new projects fails here instead of in the next project. Not a required check.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - copier.yml
+      - "**/*.jinja"
+      - "docs/**"
+      - "scripts/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: generated-project-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  generated-project:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: typos@1.53.0,osv-scanner@2.7.1
+      # A local path is fine here: the generated project is thrown away, so its `_src_path` never
+      # matters. The fake `origin/main` gives the append-only check its base.
+      - name: Generate a project from this commit
+        run: |
+          uvx --from 'copier==9.19.1' copier copy --vcs-ref HEAD --defaults \
+            -d project_name=generated-check -d owner=generated-check \
+            "$GITHUB_WORKSPACE" "$RUNNER_TEMP/generated-check"
+          cd "$RUNNER_TEMP/generated-check"
+          git init -q -b main
+          git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -q -m "generated"
+          git update-ref refs/remotes/origin/main HEAD
+      - name: Install and run the generated project's gate
+        working-directory: ${{ runner.temp }}/generated-check
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm gate

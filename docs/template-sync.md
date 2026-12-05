@@ -36,7 +36,7 @@ start ([repository-setup.md](repository-setup.md#starting-a-new-project)).
 ## Creating a project
 
 ```bash
-uvx --from 'copier==9.19.1' copier copy --vcs-ref HEAD git@github.com:pingu1m/typescript-frontend-template.git <dest>
+uvx --from 'copier==9.19.1' copier copy --vcs-ref HEAD git@github.com:pingu1m/typescript-frontend-template.git my-project
 ```
 
 - `--from 'copier==9.19.1' copier` pins Copier and works on every uv release; the shorter
@@ -46,10 +46,16 @@ uvx --from 'copier==9.19.1' copier copy --vcs-ref HEAD git@github.com:pingu1m/ty
 - `--vcs-ref HEAD` takes the default branch's newest commit, because no release is tagged yet.
   Once the owner tags `v0.1.0`, use `--vcs-ref v0.1.0` (or the newest tag) so updates move from one
   release to the next.
+- Generate from the repository URL, never from a local clone's path: Copier records the source in
+  `.copier-answers.yml` (`_src_path`), and every later `copier update` would look for that folder.
+
+CI's `generated-project` workflow generates a project from each commit on `main` (and each PR that
+touches `copier.yml`, a `.jinja` file, `docs/` or `scripts/`) and runs its gate, so a template
+change that breaks new projects shows up before the next project is made.
 
 Commit the generated `.copier-answers.yml`; never edit it by hand (official: Copier docs). Then
-create the GitHub repository (`gh repo create <owner>/<dest> --private --source <dest> --push`, or
-`--public`), configure it ([repository-setup.md](repository-setup.md)) and replace the example
+create the GitHub repository (`gh repo create <owner>/my-project --private --source my-project
+--push`, or `--public`), configure it ([repository-setup.md](repository-setup.md)) and replace the example
 domain ([Starting a new project](repository-setup.md#starting-a-new-project)).
 
 ## The monthly update

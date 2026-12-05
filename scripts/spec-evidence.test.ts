@@ -110,9 +110,9 @@ test("a draft spec reports evidence that does not exist yet as pending, not as a
   expect(specEvidence(root)).toEqual({
     problems: [],
     pending: [
-      "/specs/x.md: `Implemented by` names `src/x`, not written yet",
-      "/specs/x.md: invariant `replay-matches` cites `x replays`, not written yet",
-      "/specs/x.md: invariant `a` cites `src/x/a.ts`, not written yet",
+      "/specs/x.md: `Implemented by` names `src/x`, which does not exist yet",
+      "/specs/x.md: invariant `replay-matches` cites `x replays`, which does not exist yet",
+      "/specs/x.md: invariant `a` cites `src/x/a.ts`, which does not exist yet",
     ],
   });
 });

@@ -93,7 +93,7 @@ The spec's `Status:` line drives `pnpm spec-evidence`:
 
 | Status | Evidence that does not exist yet | Use |
 |---|---|---|
-| `draft` | reported as **pending**, not a failure; the gate prints the list (`-- pending: …`) | the spec PR, before the tests are written |
+| `draft` | reported as **pending**, not a failure; the gate prints each line as `pending (draft spec): …` and passes | the spec PR, before the tests are written |
 | `approved` | fails, as before | from the implementation PR on |
 
 Anything else on the `Status:` line fails. Both statuses still need a `replay-matches` row and
