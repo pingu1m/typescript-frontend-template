@@ -14,10 +14,12 @@
  *   than people do (Hora and Robbes, MSR 2026, correlational), and the core needs none;
  * - no test assertion that cannot fail ({@link isTautologicalAssertion});
  * - the config that keeps the core pure and the types strict is still in place (see
- *   {@link REQUIRED}).
+ *   {@link REQUIRED});
+ * - every backticked repository path in `AGENTS.md` and `docs/` exists (`doc-paths.ts`).
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { checkDocPaths } from "./doc-paths.ts";
 import { listFiles } from "./spec-evidence.ts";
 
 /** The largest a file may grow before it must be split; most modules here are under 150. */
@@ -166,6 +168,11 @@ export const REQUIRED: readonly {
     why: "the gzip budget on the production build",
   },
   {
+    file: "scripts/gate.ts",
+    text: '["pnpm", "audit", "--prod"]',
+    why: "known vulnerabilities in runtime dependencies fail the gate",
+  },
+  {
     file: ".dependency-cruiser.cjs",
     text: 'name: "domain-is-pure"',
     why: "the core imports nothing outside itself",
@@ -182,8 +189,13 @@ export const REQUIRED: readonly {
   },
   {
     file: "pnpm-workspace.yaml",
-    text: "minimumReleaseAge: 1440",
-    why: "the one-day release cooldown",
+    text: "minimumReleaseAge: 4320",
+    why: "the three-day release cooldown",
+  },
+  {
+    file: "pnpm-workspace.yaml",
+    text: "trustPolicy: no-downgrade",
+    why: "a version with weaker publish evidence than its predecessor fails the install",
   },
   {
     file: "pnpm-workspace.yaml",
@@ -331,7 +343,11 @@ export function checkTidy(root: string): string[] {
   const problems = files.flatMap((file) =>
     checkFile(file.slice(root.length), readFileSync(file, "utf8")),
   );
-  return [...problems, ...missingGuards((file) => readFileSync(join(root, file), "utf8"))];
+  return [
+    ...problems,
+    ...missingGuards((file) => readFileSync(join(root, file), "utf8")),
+    ...checkDocPaths(root),
+  ];
 }
 
 /** One problem for each {@link REQUIRED} guard whose text is gone from its file. */

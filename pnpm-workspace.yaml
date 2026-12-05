@@ -1,9 +1,14 @@
 # Supply-chain policy for every install (pnpm 10 reads its settings from this file).
 # Human-owned: agents may not edit it (.claude/settings.json), and CODEOWNERS requires review.
 
-# Never install a version published less than a day ago (minutes); most malicious releases are
-# caught and pulled within hours.
-minimumReleaseAge: 1440
+# Never install a version published less than three days ago (minutes), the cooldown all three
+# templates share (docs/repository-setup.md); most malicious releases are caught and pulled within
+# hours.
+minimumReleaseAge: 4320
+
+# Refuse a version published with weaker trust evidence (no provenance, no trusted publisher) than
+# an earlier version of the same package: the usual sign of a stolen publish token.
+trustPolicy: no-downgrade
 
 # Dependency install scripts run arbitrary code on the developer's machine and in CI. None run
 # unless listed here after review; an unlisted package that wants to build fails the install.

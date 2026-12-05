@@ -25,6 +25,22 @@ test("any amount survives encoding", () => {
   );
 });
 
+test("a version-1 history written before any format change still loads", () => {
+  const versionOne =
+    '{"version":1,"events":[{"kind":"opened","commandId":"a"},' +
+    '{"kind":"deposited","commandId":"b","amount":"18446744073709551615"},' +
+    '{"kind":"withdrew","commandId":"c","amount":"5"},{"kind":"closed","commandId":"d"}]}';
+  expect(decodeHistory(versionOne)).toEqual({
+    ok: true,
+    value: [
+      { kind: "opened", commandId: id("a") },
+      { kind: "deposited", commandId: id("b"), amount: units(MAX_AMOUNT_UNITS) },
+      { kind: "withdrew", commandId: id("c"), amount: units(5) },
+      { kind: "closed", commandId: id("d") },
+    ],
+  });
+});
+
 test("nothing stored is an empty history", () => {
   expect(decodeHistory(null)).toEqual({ ok: true, value: [] });
 });

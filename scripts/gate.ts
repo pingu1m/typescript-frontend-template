@@ -4,6 +4,8 @@
  * - `ci` runs every gate in order and stops at the first failure. It must pass before anyone
  *   says "done".
  * - `evidence` runs every gate without stopping and writes `target/evidence/evidence.json`.
+ * - `bundle` wraps that file and every CI job's result (the JSON of CI's `needs` context, in the
+ *   `NEEDS` environment variable) into `target/evidence/bundle.json`.
  * - `tidy` and `spec-evidence` run one structural check on its own.
  *
  * Run directly by Node 24 (`node scripts/gate.ts`), which strips the types; no build step.
@@ -12,7 +14,7 @@ import { spawnSync } from "node:child_process";
 import { delimiter, join } from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
-import { type GateResult, writeEvidence } from "./evidence.ts";
+import { type GateResult, writeBundle, writeEvidence } from "./evidence.ts";
 import { checkBundleBudget } from "./bundle-budget.ts";
 import { checkSpecEvidence } from "./spec-evidence.ts";
 import { checkTidy } from "./tidy.ts";
@@ -29,6 +31,7 @@ const GATES: readonly { readonly name: string; readonly check: Check }[] = [
   { name: "tidy", check: checkTidy },
   { name: "spec-evidence", check: checkSpecEvidence },
   { name: "typos", check: ["typos"] },
+  { name: "audit", check: ["pnpm", "audit", "--prod"] },
   { name: "types", check: ["tsc", "-p", "tsconfig.json"] },
   { name: "types-tooling", check: ["tsc", "-p", "tsconfig.node.json"] },
   { name: "core-purity", check: ["tsc", "-p", "tsconfig.domain.json"] },
@@ -46,6 +49,7 @@ const HELP = `usage: node scripts/gate.ts <command>
 commands:
   ci             run every gate, stop at the first failure
   evidence       run every gate, write target/evidence/evidence.json
+  bundle         add every CI job's result (NEEDS) to it, write target/evidence/bundle.json
   spec-evidence  check every invariant in specs/ names evidence that exists
   tidy           check file size, suppressions, to-do markers, comments and guard config
 `;
@@ -113,6 +117,8 @@ function main(command: string): number {
       console.log(`evidence: wrote ${writeEvidence(ROOT, results)}`);
       return report(results);
     }
+    case "bundle":
+      return writeBundle(ROOT, JSON.parse(process.env["NEEDS"] ?? "{}")) ? 0 : 1;
     case "tidy":
       return single(checkTidy(ROOT), "tidy");
     case "spec-evidence":

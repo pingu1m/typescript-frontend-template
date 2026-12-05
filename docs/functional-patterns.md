@@ -202,6 +202,24 @@ Add these when a project needs them.
   spec; a frontend can run the same compiled oracle in a differential test when the stakes justify
   it.
 
+## Event-sourcing pitfalls reported from production
+
+The best evidence is a grounded-theory study of 19 event-sourced systems and 25 engineers (Overeem
+et al., *Journal of Systems and Software*, 2021; study). None of the 19 is a browser app; the
+lessons are about the pattern, not the platform. Its five challenges, and where this template
+stands:
+
+| Reported challenge | Here |
+|---|---|
+| Evolving events (12 engineers use upcasters; loading slows as upcasters stack up, and a store of many schemas is harder to analyse; rewriting events in place breaks immutability) | The stored history carries a version (`HISTORY_VERSION` in `src/app/codec.ts`), and `src/app/codec.test.ts` keeps a version-1 history that must still load. When an event's shape changes: a new version number, an upcaster in the codec that turns the old shape into the new one on read, never a rewrite of stored events, and a property test per upcaster that replays old events |
+| Rebuilding projections is slow (10 engineers) | The screens replay the whole history during render, which is fine for one account; when histories grow, give each read model its own position so it can be rebuilt alone |
+| Steep learning curve | The `decider-core` skill and this page |
+| Lack of mature tooling | The core needs none: the store is the `EventStore` type in `src/app/store.ts` |
+| Personal data in an immutable log | Out of scope; the study's systems anonymise and rewrite events, or keep personal data in a separate store. Here the log stays in the user's own browser storage |
+
+Practitioner reports (opinion, not measurement) add: projections must tolerate the same event
+twice, and snapshots must be regenerated when the aggregate's shape changes.
+
 ## Two things that are not FP techniques but make the FP pay off
 
 - **The spec, contracts and workflow models are owned by a human.** Agents may draft changes, but

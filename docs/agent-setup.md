@@ -32,7 +32,9 @@ Research `sk-01`, `sk-02` and `sk-03` (Dec 2026); links are in
 This repository fits that policy: one skill, `decider-core` (92 lines), written in-house, kept in
 `.claude/skills/`, and named in `AGENTS.md` for its trigger ("adding business logic"). It
 scaffolds new business logic in the template's shape, from spec rows through the core, the
-shell's parser and the screen. It has **no eval yet**; that is the missing piece.
+shell's parser and the screen. Its eval is a fixed task set with an offline grader
+([evals/README.md](../evals/README.md)): CI checks the task file and the grader, and the agent runs,
+with and without the skill, are done by hand because they need a model.
 
 ### Planning non-trivial work
 

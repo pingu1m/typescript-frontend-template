@@ -17,7 +17,10 @@ import {
   ok,
 } from "../domain/index.ts";
 
-/** The format of the stored history; bump it with a migration when the event shape changes. */
+/**
+ * The format of the stored history. A new event shape gets a new number and an upcaster on read,
+ * so older histories still load; `codec.test.ts` keeps a version-1 history to prove it.
+ */
 const HISTORY_VERSION = 1;
 
 /** A whole number written in base 10 with no sign or leading zeros, at most 20 digits. */

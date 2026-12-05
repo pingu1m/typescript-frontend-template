@@ -55,6 +55,8 @@
       "Write(./scripts/**)",
       "Edit(./e2e/**)",
       "Write(./e2e/**)",
+      "Edit(./evals/**)",
+      "Write(./evals/**)",
       "Edit(./vite.config.ts)",
       "Write(./vite.config.ts)",
       "Edit(./playwright.config.ts)",

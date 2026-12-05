@@ -4,7 +4,7 @@ A TypeScript + React frontend built so that agent-written changes arrive with ma
 evidence. The example domain is a small event-sourced ledger; the shape (pure core, thin shell,
 screens that render replayed state, human-owned intent) is the point. Read
 [ARCHITECTURE.md](ARCHITECTURE.md) for the codemap and [docs/README.md](docs/README.md) for the
-engineering manual (how changes are verified and merged).
+engineering manual (how changes are verified and merged, and the lifecycle map of what it covers).
 
 ## The gate
 
@@ -84,8 +84,12 @@ Every PR says which one it is (the PR template asks):
   keyboard-only dialog test.
 - Bundle size: a gzip budget on the production build (`scripts/bundle-budget.ts`).
 - Dead code: knip (unused files, exports, dependencies). Spelling: typos.
-- Supply chain: pnpm only, exact versions, a one-day release-age cooldown, install scripts blocked
-  (`pnpm-workspace.yaml`).
+- Supply chain: pnpm only, exact versions, a three-day release-age cooldown, no trust downgrades,
+  install scripts blocked (`pnpm-workspace.yaml`); `pnpm audit --prod` finds no known advisory.
+- Docs and settings: every backticked repository path in `AGENTS.md` and `docs/` exists (tidy);
+  every path in the two zone lists below is in `.claude/settings.json` for both `Edit` and `Write`
+  (`scripts/agent-settings.test.ts`); every workflow action is pinned to a commit
+  (`scripts/workflows.test.ts`).
 
 ## Write code like this
 
@@ -140,8 +144,8 @@ How merged work is judged: [docs/delivery-metrics.md](docs/delivery-metrics.md).
 
 ## Owner-approved zones
 
-- `contracts/`, `specs/`, `e2e/` (the journey) and `src/ui/close-dialog.ts` (the close
-  workflow's model): draft changes only for **new behavior**, and only after the owner approves
+- `contracts/`, `specs/`, `e2e/` (the journey), `evals/` (the skill eval's tasks) and
+  `src/ui/close-dialog.ts` (the close workflow's model): draft changes only for **new behavior**, and only after the owner approves
   the edit (the session asks). A failing contract means the code changed behavior; fix the code,
   don't edit the contract.
 - Dependencies and tooling: `package.json`, `scripts/`, `vite.config.ts`, `playwright.config.ts`,
