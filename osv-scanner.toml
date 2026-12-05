@@ -1,0 +1,38 @@
+# Known advisories the vulnerability gate (osv-scanner over pnpm-lock.yaml) accepts for now.
+# Human-owned (CODEOWNERS, .claude/settings.json asks). Every entry names the package, why it is
+# accepted and an expiry; on that date the gate fails again and the owner looks afresh.
+# Never add an entry for a runtime dependency (one that ships to the browser).
+
+# minimatch 10.2.6: development only, pulled in by @stryker-mutator/core 10.1.1. The fix is in
+# minimatch 11, which Stryker 10.1.1 does not depend on yet. Stryker runs in CI and locally only.
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
+ignoreUntil = 2027-03-04
+reason = "minimatch 10.2.6, development only via @stryker-mutator/core; fix needs minimatch 11"
+
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+ignoreUntil = 2027-03-04
+reason = "minimatch 10.2.6, development only via @stryker-mutator/core; fix needs minimatch 11"
+
+# qs 6.15.1: development only, pulled in by typed-rest-client through @stryker-mutator/core
+# 10.1.1. typed-rest-client 2.3.1 pins qs 6.15.1 exactly.
+[[IgnoredVulns]]
+id = "GHSA-4mjr-xmp4-gh2g"
+ignoreUntil = 2027-03-04
+reason = "qs 6.15.1, development only via @stryker-mutator/core (typed-rest-client)"
+
+[[IgnoredVulns]]
+id = "GHSA-6pq8-jhm2-2vcw"
+ignoreUntil = 2027-03-04
+reason = "qs 6.15.1, development only via @stryker-mutator/core (typed-rest-client)"
+
+[[IgnoredVulns]]
+id = "GHSA-q8mj-m7cp-5q26"
+ignoreUntil = 2027-03-04
+reason = "qs 6.15.1, development only via @stryker-mutator/core (typed-rest-client)"
+
+[[IgnoredVulns]]
+id = "GHSA-x5fp-wj9c-mxmx"
+ignoreUntil = 2027-03-04
+reason = "qs 6.15.1, development only via @stryker-mutator/core (typed-rest-client)"

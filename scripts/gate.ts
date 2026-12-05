@@ -16,6 +16,7 @@ import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
 import { type GateResult, writeBundle, writeEvidence } from "./evidence.ts";
 import { checkBundleBudget } from "./bundle-budget.ts";
+import { checkLicenses } from "./licenses.ts";
 import { checkSpecEvidence } from "./spec-evidence.ts";
 import { checkTidy } from "./tidy.ts";
 
@@ -31,7 +32,19 @@ const GATES: readonly { readonly name: string; readonly check: Check }[] = [
   { name: "tidy", check: checkTidy },
   { name: "spec-evidence", check: checkSpecEvidence },
   { name: "typos", check: ["typos"] },
-  { name: "audit", check: ["pnpm", "audit", "--prod"] },
+  {
+    name: "audit",
+    check: [
+      "osv-scanner",
+      "scan",
+      "source",
+      "--verbosity",
+      "error",
+      "--lockfile",
+      "pnpm-lock.yaml",
+    ],
+  },
+  { name: "licenses", check: checkLicenses },
   { name: "types", check: ["tsc", "-p", "tsconfig.json"] },
   { name: "types-tooling", check: ["tsc", "-p", "tsconfig.node.json"] },
   { name: "core-purity", check: ["tsc", "-p", "tsconfig.domain.json"] },
@@ -51,7 +64,8 @@ commands:
   evidence       run every gate, write target/evidence/evidence.json
   bundle         add every CI job's result (NEEDS) to it, write target/evidence/bundle.json
   spec-evidence  check every invariant in specs/ names evidence that exists
-  tidy           check file size, suppressions, to-do markers, comments and guard config
+  tidy           check file size, suppressions, to-do markers, comments, guard config, doc paths
+                 and hidden characters
 `;
 
 function runProgram(root: string, [program = "", ...args]: readonly string[]): readonly string[] {

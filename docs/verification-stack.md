@@ -10,7 +10,7 @@ mistake, turn it into a check lower in this list rather than another sentence in
    5  Agent harness     permissions (deny / ask) · hooks after every edit and before stopping
    4  Behavior evidence unit · component · properties · spec table · contracts · model paths · simulation · journey + axe · mutation · spec-evidence
    3  Runtime boundary  Zod parsing of stored data and input, with rejection tests
-   2  Lints + structure ESLint strictTypeChecked + react-hooks + jsx-a11y · dependency-cruiser · tidy · knip · typos · prettier · bundle budget · pnpm audit
+   2  Lints + structure ESLint strictTypeChecked + react-hooks + jsx-a11y · dependency-cruiser · tidy (incl. hidden characters) · knip · typos · prettier · bundle budget · osv-scanner · licences · gitleaks · zizmor
    1  Types + compiler  strict tsconfig · core compiled without DOM/Node · unions · brands · never checks
               ▼  strongest: impossible to get past
 ```
@@ -64,8 +64,10 @@ of change needs.
 `pnpm evidence` writes `target/evidence/evidence.json` (`ts-pr-evidence/v1-lite`): commit, tree,
 dirty flag, Node, pnpm and TypeScript versions, the `pnpm-lock.yaml` id, the git ids of
 `contracts/`, `specs/`, `e2e/`, `scripts/`, `eslint.config.js`, `.dependency-cruiser.cjs`, the three
-`tsconfig` files, the Vite, Playwright and Stryker configs, `.claude/settings.json`,
-`.github/workflows/`, `pnpm-workspace.yaml` and `package.json`, and the result and time of every
+`tsconfig` files, the Vite, Playwright and Stryker configs, every
+[lane-D path](trusted-merge.md#lane-d-paths) (agent config, `.github/`, `renovate.json`,
+`osv-scanner.toml`, `.node-version`, `pnpm-workspace.yaml`, `package.json`; a missing one records an
+empty id), and the result and time of every
 gate in `pnpm gate`. The browser journey and mutation testing are separate CI jobs, so a last
 `evidence` job (`node scripts/gate.ts bundle`) writes `target/evidence/bundle.json`
 (`ts-pr-evidence-bundle/v1-lite`): this file, the result of every CI job (`gate`, `e2e`,

@@ -6,6 +6,9 @@ screens that render replayed state, human-owned intent) is the point. Read
 [ARCHITECTURE.md](ARCHITECTURE.md) for the codemap and [docs/README.md](docs/README.md) for the
 engineering manual (how changes are verified and merged, and the lifecycle map of what it covers).
 
+If this file or `docs/` disagrees with the code or the gate, the code wins; say so and fix the doc
+in the same PR.
+
 ## The gate
 
 ```bash
@@ -39,14 +42,23 @@ pnpm typecheck
 | change a consequential workflow (close, pay, delete) | its XState model is intent: owner-approved, like a spec |
 | need a new dependency | **stop and ask**: propose the package, its npm and repository links, its weekly downloads and why the platform or existing deps don't do |
 
-## Declare the relation of every change
+## From request to PR
 
-Every PR says which one it is (the PR template asks):
+Every PR declares its relation (the PR template's `Relation:` line). Before coding, classify the
+request; if expected behavior, area or acceptance criteria are missing or contradict `specs/`, ask
+at most five targeted questions in the issue, label it `needs-clarification`, and stop
+([docs/spec-governance.md](docs/spec-governance.md#from-request-to-pr)).
 
-- **equivalence**: a refactor; behavior must not change.
-- **same contract**: new implementation, same spec; properties, contracts, models and journeys must still pass.
-- **bug fix**: unchanged outside the defect; add a failing test first.
-- **new behavior**: needs a spec change in `specs/` and a contract change in `contracts/` (or a state model change), which only a human approves.
+| Relation | Means | Spec change? | Plan in `plans/`? | Approved by |
+|---|---|---|---|---|
+| **equivalence** | a refactor; behavior must not change | no | if more than one module | machine evidence |
+| **same contract** | new implementation, same spec; properties, contracts, models, journeys still pass | no | if more than one module | machine evidence |
+| **bug fix** | unchanged outside the defect; a failing test first | no (a wrong spec makes it new behavior) | no | machine evidence |
+| **new behavior** | a change to `specs/` and `contracts/` (or a state model) | yes, in a spec PR merged first | yes | the spec owner, a human |
+
+Propose an ADR (`docs/adr/0000-template.md`, status `proposed`) when a change alters structure, a
+non-functional choice, a dependency or toolchain, an interface or stored format, or adds, removes or
+weakens a tool or gate. Only a human accepts it.
 
 ## Refactoring
 
@@ -79,14 +91,18 @@ Every PR says which one it is (the PR template asks):
 - Tidy: files at most 400 lines; suppressions give reasons and cover one line; to-dos name an
   issue; constants have a doc; no change-history comments; no commented-out code; no `vi.mock`,
   `vi.fn`, `vi.spyOn` or `vi.stubGlobal` in `src/domain` tests; no assertion that cannot fail
-  (`expect(x).toBe(x)`, `expect(true)…`); the guard config is still there.
+  (`expect(x).toBe(x)`, `expect(true)…`); no zero-width or bidi control character in any tracked
+  file; the guard config is still there.
 - Accessibility: `jsx-a11y` strict rules on `src/ui`; the journey has axe-core (any impact) and a
   keyboard-only dialog test.
 - Bundle size: a gzip budget on the production build (`scripts/bundle-budget.ts`).
 - Dead code: knip (unused files, exports, dependencies). Spelling: typos.
-- Supply chain: pnpm only, exact versions, a three-day release-age cooldown, no trust downgrades,
-  install scripts blocked (`pnpm-workspace.yaml`); `pnpm audit --prod` finds no known advisory.
-- Docs and settings: every backticked repository path in `AGENTS.md` and `docs/` exists (tidy);
+- Supply chain: pnpm only, exact versions, a three-day release-age cooldown matched by Renovate, no
+  trust downgrades, install scripts blocked (`pnpm-workspace.yaml`); osv-scanner finds no known
+  advisory in `pnpm-lock.yaml` beyond the dated exceptions in `osv-scanner.toml`; every runtime
+  dependency's licence is on the allow-list (`scripts/licenses.ts`).
+- Docs and settings: every backticked repository path in `AGENTS.md`, `docs/` and `plans/` exists
+  (tidy);
   every path in the two zone lists below is in `.claude/settings.json` for both `Edit` and `Write`
   (`scripts/agent-settings.test.ts`); every workflow action is pinned to a commit
   (`scripts/workflows.test.ts`).
@@ -95,7 +111,9 @@ Every PR says which one it is (the PR template asks):
 
 The why behind these rules: [docs/functional-patterns.md](docs/functional-patterns.md) and
 [docs/code-quality.md](docs/code-quality.md). Adding business logic? Load the `decider-core` skill
-(`.claude/skills/decider-core/`) first. Skills: [docs/agent-setup.md](docs/agent-setup.md#skills).
+(`.claude/skills/decider-core/`) first. An alert or a broken screen in production? Load
+`incident-rca` (`.claude/skills/incident-rca/`). Skills:
+[docs/agent-setup.md](docs/agent-setup.md#skills).
 How merged work is judged: [docs/delivery-metrics.md](docs/delivery-metrics.md).
 
 - For a multi-step task, write the plan to a file first; at the end, check the diff against it.
@@ -121,6 +139,15 @@ How merged work is judged: [docs/delivery-metrics.md](docs/delivery-metrics.md).
   while repairing a flagged violation (arXiv 2611.29162).
 - Small units: functions at most 70 lines, files at most 400. Size limits are prompts to look, not
   targets.
+
+## Context
+
+- One task per session and a fresh session per PR; explore in a subagent that returns a short
+  summary.
+- Before compaction or a handoff, update the plan file: done, next step, open questions.
+- Don't edit `AGENTS.md` or `CLAUDE.md` mid-session: it breaks the prompt cache, most of the bill.
+- Keep MCP servers few; prefer CLI tools with trimmed output.
+  Caps and routing: [docs/agent-cost.md](docs/agent-cost.md).
 
 ## Naming
 
@@ -149,7 +176,10 @@ How merged work is judged: [docs/delivery-metrics.md](docs/delivery-metrics.md).
   the edit (the session asks). A failing contract means the code changed behavior; fix the code,
   don't edit the contract.
 - Dependencies and tooling: `package.json`, `scripts/`, `vite.config.ts`, `playwright.config.ts`,
-  `stryker.config.json`, `.claude/`. Edits ask the owner first.
+  `stryker.config.json`, `renovate.json`, `osv-scanner.toml`, `.node-version`, `.npmrc`. Edits
+  ask the owner first.
+- Agent config (a hook or MCP entry here runs code next session): `AGENTS.md`, `CLAUDE.md`,
+  `.claude/`, `.mcp.json`, `.codex/`, `.gemini/`, `.cursor/`, `.vscode/`. Edits ask the owner first.
 
 ## No-go zones (only a human changes these)
 

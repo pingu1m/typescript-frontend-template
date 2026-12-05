@@ -23,8 +23,9 @@ already has the whole setup:
   testing on changed files.
 - **One gate:** `pnpm gate` runs prettier, tidy, spec-evidence, typos, `tsc` (three projects),
   ESLint (`strictTypeChecked`, react-hooks v7, jsx-a11y strict, zero warnings), dependency-cruiser,
-  knip, Vitest, the production build, a gzip bundle budget and `pnpm audit --prod`, in about 12
-  seconds.
+  knip, Vitest, the production build, a gzip bundle budget, osv-scanner over the lockfile and a
+  licence allow-list, in about 15 seconds. CI also scans new commits for secrets (gitleaks) and
+  audits the workflows (zizmor).
 - **An evidence file:** `pnpm evidence` writes `target/evidence/evidence.json`, binding gate results
   to the commit, toolchain, lockfile and policy files. In CI a final `evidence` job bundles it with
   every other job's result and signs the bundle.

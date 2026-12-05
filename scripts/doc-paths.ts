@@ -1,6 +1,6 @@
 /**
- * Every backticked repository path in `AGENTS.md` and `docs/` exists, so a rename can't leave the
- * docs pointing at nothing. A token counts as a path when it has a `/`, no spaces and no pattern
+ * Every backticked repository path in `AGENTS.md`, `docs/` (ADRs included) and `plans/` exists, so a
+ * rename can't leave the docs pointing at nothing. A token counts as a path when it has a `/`, no spaces and no pattern
  * characters, sits outside a code block, and its first segment is a folder in the repository.
  */
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -50,11 +50,14 @@ function isRepositoryFolder(root: string, name: string): boolean {
   );
 }
 
-/** One problem for each backticked path in `AGENTS.md` or `docs/` that does not exist. */
+/** Folders whose Markdown files are checked, every level down. */
+const DOC_DIRS = ["docs", "plans"];
+
+/** One problem for each backticked path in `AGENTS.md`, `docs/` or `plans/` that does not exist. */
 export function checkDocPaths(root: string): string[] {
   const docs = [
     join(root, "AGENTS.md"),
-    ...listFiles(join(root, "docs"), (name) => name.endsWith(".md")),
+    ...DOC_DIRS.flatMap((dir) => listFiles(join(root, dir), (name) => name.endsWith(".md"))),
   ];
   return docs.flatMap((doc) =>
     docPaths(readFileSync(doc, "utf8"))

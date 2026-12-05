@@ -30,6 +30,70 @@ mismatch, where types pass, screenshots match and the screen still does the wron
 | The journey (`e2e/journey.spec.ts`) | The golden path a user must be able to complete | Playwright, in CI |
 | Screenshot baselines (when added) | What the screen looks like | a human approves every new baseline |
 
+## From request to PR
+
+Research `lc-05` (Dec 2026); links in [sources.md](sources.md#lifecycle). Requests arrive through
+the issue form (`.github/ISSUE_TEMPLATE/change-request.yml`; blank issues are off), which asks for
+the relation, the expected behavior as EARS lines ("WHEN … THE SYSTEM SHALL …"), the current error,
+the area and the acceptance criteria. Those are the fields that measurably help agents: making
+issues underspecified cut agent success from 43.8% to 23.7%, localization and expected behavior
+mattered, longer reports and prose repro steps did not, and asking clarifying questions recovered
+most of the loss (22.4% to 36.8% against a 41.6% ceiling; studies, preprints).
+
+**Before coding, classify the request.** If expected behavior, area or acceptance criteria are
+missing or contradict `specs/`, ask at most five targeted questions in the issue, label it
+`needs-clarification`, and stop. Then:
+
+| Relation | Spec change? | Plan file? | Who approves |
+|---|---|---|---|
+| equivalence | no ("changing shape does not change meaning") | only if it touches more than one module | machine evidence |
+| same contract | no | yes if more than one module | machine evidence |
+| bug fix | no if the code is wrong; yes if the spec is wrong (then it is new behavior) | no; a failing test first | machine evidence |
+| new behavior | **yes, in a separate spec PR merged first** | yes | spec owner (CODEOWNERS) |
+
+A spec PR changes `specs/` and `contracts/` (or a workflow model) only. The implementation lands in
+later PRs against the merged spec; never edit a spec and the core in the same PR. This is how Rust
+decides "RFC or plain PR" (official). Plans follow [plans/README.md](../plans/README.md).
+
+Public agent PRs today are about 33% docs, tests, refactors and chores, 24% fixes and 43% features
+(classifier labels, study), so most change behavior. Nobody has measured how many PRs keep an
+approved contract in a repository with specs; the PR template's `Relation:` line is how this one
+measures its own number.
+
+### One checker per spec kind
+
+| Kind | Where it lives | Check |
+|---|---|---|
+| Decider rules | `specs/<domain>.md` and `contracts/` | properties, the spec table, contract scenarios |
+| UI flow | the XState model and its spec rows | model-based path tests |
+| Accessibility | the spec's non-functional rows | Playwright with axe; axe finds about 57% of issues by volume (vendor), so keep a manual row |
+| HTTP API (from a backend) | an OpenAPI file in `contracts/` | generated types plus a breaking-change diff ([persistence.md](persistence.md#the-api-contract-when-a-backend-exists)) |
+| Runtime targets | [slo.md](slo.md) | documented only until telemetry exists |
+
+A new domain starts from `specs/_template.md` (EARS requirement rows, invariants with evidence,
+interfaces, non-functional rows, and a Changes section listing ADDED, MODIFIED and REMOVED
+requirement ids per version). Copy the formats; don't adopt a spec toolkit.
+
+## Architecture decision records
+
+ADRs are cheap and nearly evidence-free on outcomes: in 921 open-source repositories about 63% of
+5,800 ADRs were created already "accepted", and their links to quality metrics were small (study).
+So keep them light and tie each to the check that enforces it.
+
+- **Propose one** (status `proposed`, from `docs/adr/0000-template.md`) when a change alters
+  structure (layers, packages, the core/shell split), a non-functional choice (security,
+  availability, a performance budget), a dependency (any new runtime dependency or toolchain), an
+  interface (a published API, the stored-history format, a `contracts/` format), or a construction
+  technique (a new framework, tool or gate, or a check removed or weakened). Otherwise a plan's
+  decision log is enough.
+- Agents may draft; only a human sets `accepted` (CODEOWNERS covers `docs/adr/`). Draft with the
+  3–5 most recent ADRs as context, which improved LLM drafts in one study.
+- Numbers are sequential and never reused. An accepted ADR is never edited except its Status line;
+  a changed decision is a new ADR that supersedes it.
+- "Enforced by" names a gate, lint, layer rule or test, or says "review only". Next step: tidy
+  checks the shape, that accepted ADRs change only their Status line, and that what "Enforced by"
+  names exists.
+
 ## The spec package
 
 One file per domain in `specs/`. It holds: owner, status, version; the contract; every invariant

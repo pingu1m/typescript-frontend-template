@@ -1,7 +1,8 @@
 # CI budget
 
 **Status:** the template's CI runs the gate, one browser journey and mutation testing on changed
-files. The budget rules, caching and deferred-check machinery below apply as volume grows.
+files. The budget rules, caching and deferred-check machinery below apply as volume grows. Tokens,
+not CI, are the larger machine cost per PR: [agent-cost.md](agent-cost.md).
 
 ## What this template costs today
 

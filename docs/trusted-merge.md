@@ -46,8 +46,22 @@ The lane is **computed by the controller** from the diff and policy, never decla
 
 **Hard exclusions** (always lane D, whatever a risk score says): auth, payments, privacy, persisted
 formats and migrations (`codec.ts`'s history version), destructive or irreversible actions, public
-APIs, specs, contracts, workflow models, screenshot baselines, gate and CI config, dependencies,
-toolchain.
+APIs, specs, contracts, workflow models, screenshot baselines, gate and CI config, agent config,
+dependencies, toolchain.
+
+### Lane-D paths
+
+A change to any of these is lane D. A hook, MCP entry or editor task in them runs code in the next
+session, before any review ([security.md](security.md#injection-paths-one-real-incident-each)).
+CODEOWNERS requires the owner's review; `.claude/settings.json` makes an agent session ask (or, for
+`.github/` and `pnpm-workspace.yaml`, refuse); the evidence file records each one's git id.
+
+| Kind | Paths |
+|---|---|
+| Agent config | `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.mcp.json`, `.codex/`, `.gemini/`, `.cursor/`, `.vscode/` |
+| Repository policy | `.github/` (workflows, `CODEOWNERS`, templates), `renovate.json` |
+| Toolchain and package-manager policy | `package.json`, `pnpm-workspace.yaml`, `.node-version`, `.npmrc`, `osv-scanner.toml` |
+| Lockfile | A `pnpm-lock.yaml` diff that adds a package name (slopsquatting); a review rule until a check exists |
 
 **Agents never approve their own screenshot baselines.** A pre-approved transformation may update
 baselines automatically; an unexplained visual change goes back to the agent or to lane D.
@@ -77,6 +91,64 @@ Write the policy as default-deny OPA/Rego over the verified evidence facts, test
 and protect it like a spec. Copy Claude Ship's split: the reviewer *finds*, the repair agent
 *fixes* (and cannot approve or merge), the approval policy *decides*, the merge queue *merges*.
 
+## Routing: rules first, score second, audit always
+
+Research `rr-01` (Dec 2026). The pattern that works in production: hard rules send a fixed set of
+changes to a human whatever else is true, a cheap score sends the riskiest few percent of the rest,
+and a random sample of the "safe" lanes is audited. Vercel runs exactly this and merges 58% of PRs
+with no human, with 0 of 671 skipped PRs reverted; its one incident came from a PR the classifier
+flagged and a human approved (self-reported, read once). Meta runs a scaled-up version.
+
+### Routing rules v0 (shadow mode: label only, do not enforce)
+
+A PR goes to lane D if any rule fires. Rules are checked before any score. Anyone may raise a PR's
+lane; only the code owner may lower it.
+
+| Rule | This template |
+|---|---|
+| A CODEOWNERS path with required owner approval | yes |
+| CI, gate or policy config | `.github/`, the [lane-D paths](#lane-d-paths) |
+| Dependencies added or major-bumped (patch bumps from the bot are lane A) | `package.json` dependencies, a new package in `pnpm-lock.yaml` |
+| Toolchain | `.node-version`, `vite.config.ts`, `tsconfig*.json` |
+| Persistence formats | `src/app/codec.ts` |
+| Trust boundary added in the diff | `eval`, `dangerouslySetInnerHTML`, CSP or headers config |
+| Sensitive areas, by path | auth, payments, privacy, crypto, env and secrets handling |
+| Specs, contracts and models | `specs/`, `contracts/`, `e2e/`, `src/ui/close-dialog.ts` |
+| Tests weakened | a test file deleted, net assertions removed, a new `.skip` or `.only`, a threshold lowered |
+| New lint or type suppression | `eslint-disable`, `@ts-expect-error` |
+| Very large diff | 100+ files changed, or 400+ lines added: split it or a human reviews it |
+| Unknown author or agent; evidence bundle missing or contradictory | yes |
+
+Test-weakening rules weigh more for agents: within a repository, agents delete tests less often than
+humans do (study), so a deletion stands out.
+
+### The score: lines added, logged not enforced
+
+- **Start with lines added.** A logistic regression on lines added alone matched or beat deep
+  models (AUC 0.72 against 0.71, study), and every model loses accuracy on a new repository. Rank per
+  repository, with files touched as a tie-breaker; in shadow mode mark the top 5% of the remaining
+  PRs "would go to a human".
+- **A score ranks; it never decides.** Offline, Meta's diff-risk model caught 42.3% of incidents
+  when gating 10% of diffs, against 27.9% for a logistic regression baseline (self-reported). Even
+  the best model misses most incidents at that budget. The evidence bundle and the gates authorize
+  a merge; the score only says where people look.
+- **An LLM classifier is an upgrade path only:** it may raise a PR to lane D, never lower a rule
+  hit; no tools, two allowed outputs, invalid output means a human.
+- **Model only later:** after a few hundred revert- or incident-linked positives (our pick; no
+  source gives a number), compared with the rules at the same review budget on a strictly
+  time-ordered split.
+
+### Log per PR from day one
+
+Repository, agent and model, lane, every rule that fired, score and rank, files and lines, plan
+file, tests and assertions added and removed, suppressions added, CI retries, reviewer, outcome and
+time to merge. Then, linked back to the PR: **revert within 30 and 90 days, the hotfix PR that
+references it, incident links, rollbacks**. Revert-anchored labels were about 92% precise in one
+audit; SZZ-style blame labels add about one wrong label per right one (studies), so don't use SZZ.
+
+**Kill switches, set in advance:** freeze a lane when its revert rate passes 3× the human-reviewed
+baseline, on any severe escape, or when audits find a miss.
+
 ## Risk features (computed outside the agent)
 
 | Feature | Inputs | Effect |
@@ -87,8 +159,7 @@ and protect it like a spec. Copy Claude Ship's split: the reviewer *finds*, the 
 | Churn | Lines, files, overlapping PRs | Expanded checks |
 | Novelty | New change type, missing features, calibration drift | Abstain to lane D or defer |
 
-Risk scores allocate attention; they never authorize a merge. Meta's diff risk model caught about
-61% of severe incidents at a matched gating volume: useful, not a safety boundary.
+Risk scores allocate attention; they never authorize a merge (see the score rules above).
 
 ## The full evidence bundle
 
@@ -109,7 +180,8 @@ obligations and provenance:
 ```
 
 Package it as an in-toto statement, sign it with Sigstore (GitHub artifact attestations do this on
-public repositories), and verify it against SLSA rules. The controller re-derives the obligation
+public repositories), and verify it against SLSA rules. GitHub attestations alone reach SLSA Build
+L2; L3 needs the build in a reusable workflow (official). The controller re-derives the obligation
 list itself and compares; a missing obligation, unknown result, unsupported configuration or
 changed assumption is a denial.
 
@@ -123,6 +195,7 @@ changed assumption is a denial.
 | Random audits | A full review of a sampled auto-mergeable PR | Hand-picked PRs |
 
 If demand exceeds review capacity, queue the work or add reviewers. Never lower the thresholds.
+The capacity rule and response times are in [team.md](team.md#review-capacity).
 
 ## Review policy at volume
 
@@ -163,7 +236,9 @@ With zero defects in *n* independent random audits, the 95% upper bound on the e
 degradation; they can't certify tiny escape rates. Prevention (types, contracts, models) carries the
 assurance. Use confidence sequences for live dashboards, keep random and targeted audits separate,
 and freeze a lane on a severe escape, a verifier compromise or unexplained drift (an error-budget
-policy).
+policy). At 2% of lanes A–C and about 700 auto-merged PRs a day, that is about 14 audits a day and
+300 a month; 300 clean audits put the upper bound near 1%. When the service's error budget is spent,
+only reverts, P0 and security fixes merge ([operations.md](operations.md#error-budget-freeze-tied-to-the-lanes)).
 
 ## Metrics
 
@@ -177,7 +252,8 @@ delivery numbers (DORA, revert and fix-forward rates, agent slices):
 
 ## After merge
 
-Merge and deployment are separate gates. Keep a deployable "last fully verified" watermark:
+Merge and deployment are separate gates; the release rule, watermark, flags and rollback are in
+[release.md](release.md). Keep a deployable "last fully verified" watermark:
 artifacts with pending checks don't deploy; a post-merge failure freezes descendants, bisects, and
 reverts or quarantines. Ship behavior changes behind flags with guarded rollout and automatic
 rollback on domain metrics (duplicate submissions, completion rate, JavaScript errors). Rollback

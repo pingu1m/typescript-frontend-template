@@ -15,11 +15,13 @@
  * - no test assertion that cannot fail ({@link isTautologicalAssertion});
  * - the config that keeps the core pure and the types strict is still in place (see
  *   {@link REQUIRED});
- * - every backticked repository path in `AGENTS.md` and `docs/` exists (`doc-paths.ts`).
+ * - every backticked repository path in `AGENTS.md`, `docs/` and `plans/` exists (`doc-paths.ts`);
+ * - no tracked file holds a zero-width or bidirectional control character (`hidden-chars.ts`).
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { checkDocPaths } from "./doc-paths.ts";
+import { checkHiddenCharacters } from "./hidden-chars.ts";
 import { listFiles } from "./spec-evidence.ts";
 
 /** The largest a file may grow before it must be split; most modules here are under 150. */
@@ -169,8 +171,13 @@ export const REQUIRED: readonly {
   },
   {
     file: "scripts/gate.ts",
-    text: '["pnpm", "audit", "--prod"]',
-    why: "known vulnerabilities in runtime dependencies fail the gate",
+    text: '"osv-scanner",\n      "scan",\n      "source",',
+    why: "known vulnerabilities in any locked dependency fail the gate",
+  },
+  {
+    file: "scripts/gate.ts",
+    text: '{ name: "licenses", check: checkLicenses }',
+    why: "runtime dependencies stay on the licence allow-list",
   },
   {
     file: ".dependency-cruiser.cjs",
@@ -191,6 +198,11 @@ export const REQUIRED: readonly {
     file: "pnpm-workspace.yaml",
     text: "minimumReleaseAge: 4320",
     why: "the three-day release cooldown",
+  },
+  {
+    file: "renovate.json",
+    text: '"minimumReleaseAge": "3 days"',
+    why: "the update bot waits as long as pnpm's floor, or its PRs fail to lock",
   },
   {
     file: "pnpm-workspace.yaml",
@@ -347,6 +359,7 @@ export function checkTidy(root: string): string[] {
     ...problems,
     ...missingGuards((file) => readFileSync(join(root, file), "utf8")),
     ...checkDocPaths(root),
+    ...checkHiddenCharacters(root),
   ];
 }
 

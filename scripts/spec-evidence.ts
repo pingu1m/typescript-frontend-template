@@ -5,6 +5,7 @@
  * names at least one piece of evidence in backticks: a test title (which must exist as
  * `test("title", ...)` in a test file) or a path (which must exist in the repository). Every spec
  * must also contain a `replay-matches` invariant, because every domain here is event-sourced.
+ * `README.md` and files starting with `_` (the `_template.md` for a new domain) are not packages.
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -65,6 +66,11 @@ export function evidenceRows(markdown: string): [string, string][] {
   return rows;
 }
 
+/** Whether a file in `specs/` is a spec package rather than its README or a template. */
+export function isSpecPackage(name: string): boolean {
+  return name.endsWith(".md") && name !== "README.md" && !name.startsWith("_");
+}
+
 function backticked(text: string): string[] {
   return text.split("`").filter((_, index) => index % 2 === 1);
 }
@@ -72,10 +78,7 @@ function backticked(text: string): string[] {
 export function checkSpecEvidence(root: string): string[] {
   const titles = testTitles(root);
   const problems: string[] = [];
-  const specs = listFiles(
-    join(root, "specs"),
-    (name) => name.endsWith(".md") && name !== "README.md",
-  );
+  const specs = listFiles(join(root, "specs"), isSpecPackage);
   if (specs.length === 0) problems.push("specs/: no spec package found");
   for (const spec of specs) {
     const shown = spec.slice(root.length);
