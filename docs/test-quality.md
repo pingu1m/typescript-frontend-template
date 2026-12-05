@@ -76,6 +76,33 @@ assertions that wait (`await expect(locator).toBeVisible()`), never
   <mutator>: <reason>` comment, never a lower threshold.
 - Equivalent mutants (changes that don't alter behavior) can't be killed. No verified rate for
   TypeScript; treat a survivor as "read it", not "write a test" (**opinion**).
+
+### Equivalent mutants: the common shapes and the accepted wording
+
+Before disabling, try once to kill it: a boundary value, the other branch's input, or a test that
+observes the result instead of the call. Don't restructure working code only to satisfy Stryker;
+if the mutant really can't change behavior, disable that one line and say why. The comment names
+the mutator and the reason a reader can check, in this form:
+
+```ts
+// Stryker disable next-line ConditionalExpression: <why no input can tell the two versions apart>
+```
+
+Shapes that come up again and again in this code (examples are in `src/`, search for
+`Stryker disable`):
+
+| Shape | Why the mutant survives | Usual reason text |
+|---|---|---|
+| A guard made redundant by a later comparison: `state.kind === "held" && state.until <= now` where only `held` has `until` | on any other variant `undefined <= now` is already `false`, so dropping the kind check changes nothing | "only `held` has `until`, so the comparison alone already excludes the other states" |
+| The default branch of an exhaustive `switch` | the compiler proves it unreachable; a test would need an `as` assertion | "unreachable while the types hold; the compiler proves the switch exhaustive" |
+| An initial value that is always replaced before it is read | no observable state ever holds it | "never read; the first load always replaces it" |
+| A stand-in literal that only has to differ from valid input | any other literal fails the same check | "any non-digit stand-in fails the digits test the same way" |
+| React cleanup or dependency arrays where the library already guarantees the effect | the hook stops or keeps the actor itself | "`useActorRef` keeps one actor for the component's life" |
+
+Tighten the code rather than disable when a shape hides a real gap: if two checks are both needed
+for the reader, prefer a type that makes the redundant one unnecessary (a union narrowed once)
+over a comment. Prefer `disable next-line`; a block disable ends with `// Stryker restore` right
+after the lines it covers.
 - The TypeScript checker groups mutants since Stryker 6.4, up to 50% faster with 99.1% accuracy on
   Stryker's own code (**verified**, self-reported).
 

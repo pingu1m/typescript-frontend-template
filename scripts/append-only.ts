@@ -1,15 +1,28 @@
 /**
- * Files under {@link APPEND_ONLY_DIRS} (the golden event corpus) are only ever added, never
+ * JSON files under {@link CORPUS_DIR} (the golden event corpus) are only ever added, never
  * modified or deleted, compared with the merge base of {@link BASE_REF}. An `expected-state.json`
  * there may gain keys but never change or lose one. Old histories in users' browsers can't be
- * rewritten, so the files that stand for them can't be either.
+ * rewritten, so the files that stand for them can't be either. The READMEs beside them are
+ * documentation and may change.
+ *
+ * One exception lets a project replace the template's example domain once: the owner lists exact
+ * file paths, one per line, in {@link BOOTSTRAP_ALLOWANCE}, and a listed file may be deleted (never
+ * edited). A folder is never matched, so files added beside the listed ones stay protected. The
+ * file sits under `.github/`, where CODEOWNERS routes every change to the owner. Without it,
+ * nothing may be deleted.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
-/** Stored histories every later build must still read. */
-const APPEND_ONLY_DIRS = ["contracts/events"];
+/** Stored histories every later build must still read, one folder per domain. */
+const CORPUS_DIR = "contracts/events";
+
+/** The guarded files: the histories and their expected states, at any depth of the corpus. */
+const GUARDED = `${CORPUS_DIR}/**/*.json`;
+
+/** The owner's one-time list of example corpus files a new project may delete, one per line. */
+export const BOOTSTRAP_ALLOWANCE = ".github/append-only-bootstrap.txt";
 
 /** The one file name in an append-only folder that grows: a new corpus file adds its key. */
 const GROWING_FILE = "expected-state.json";
@@ -47,6 +60,15 @@ export function growingFileProblems(path: string, before: string, after: string)
     .map((key) => `${path}: \`${key}\` changed or was removed; this file only gains keys`);
 }
 
+/** The exact paths the allowance lists; blank lines and `#` comments are skipped. */
+function bootstrapAllowance(root: string): ReadonlySet<string> {
+  const path = join(root, BOOTSTRAP_ALLOWANCE);
+  const lines = existsSync(path) ? readFileSync(path, "utf8").split("\n") : [];
+  return new Set(
+    lines.map((line) => line.trim()).filter((line) => line !== "" && !line.startsWith("#")),
+  );
+}
+
 /**
  * One problem per append-only file changed or deleted since the merge base. A folder that is not
  * a git checkout has nothing to compare and passes; a checkout without the base passes outside CI
@@ -67,13 +89,15 @@ export function appendOnlyProblems(
     "--diff-filter=MD",
     base,
     "--",
-    ...APPEND_ONLY_DIRS,
+    `:(glob)${GUARDED}`,
   );
+  const allowed = bootstrapAllowance(root);
   return (changed ?? "")
     .split("\n")
     .filter((line) => line !== "")
     .flatMap((line) => {
       const [status = "", path = ""] = line.split("\t");
+      if (status === "D" && allowed.has(path)) return [];
       if (status === "M" && basename(path) === GROWING_FILE) {
         const after = existsSync(join(root, path)) ? readFileSync(join(root, path), "utf8") : "";
         return growingFileProblems(path, git("show", `${base}:${path}`) ?? "{}", after);

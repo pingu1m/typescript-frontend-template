@@ -16,7 +16,9 @@ New behavior starts as a spec change, not code.
 1. Add or change rows in `specs/<domain>.md`: the contract table, one invariant row per law with an
    `Evidence` column naming the test titles (or paths) that will check it, in backticks. Screens
    and workflows get rows too (what the user must be able to do, what must never happen).
-   `pnpm spec-evidence` fails until those tests exist.
+   Give each test a title of its own (a title another spec cites fails). Keep `Status: draft`
+   while the tests don't exist: `pnpm spec-evidence` lists them as pending; the implementation PR
+   sets `Status: approved`, after which a missing test fails.
 2. Add or change scenarios in `contracts/<domain>/*.scenario`.
 3. These edits need the owner's approval (the session asks; CODEOWNERS enforces it on the PR). Mark
    the PR **new behavior**.

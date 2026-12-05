@@ -1,15 +1,21 @@
 # contracts/events/
 
-The golden event corpus: stored histories, exactly as the browser keeps them under
-`ledger:history`, that every later build must still read. The sibling templates keep a corpus with
-the same layout and rule in their own stored-event envelope; the browser's format differs.
+The golden event corpus: stored histories, exactly as the browser keeps them, that every later
+build must still read. One folder per domain (`<domain>/`); the template ships the example's,
+`ledger/`, stored under the `ledger:history` key. The sibling templates keep a corpus with the same
+layout and rule in their own stored-event envelope; the browser's format differs.
 
-- `ledger/v1/*.json`: one history each, in the codec's version-1 format (`src/app/codec.ts`).
-- `ledger/v1/expected-state.json`: for each history, the status, balance (decimal text) and applied
-  command ids, in event order, that it replays to.
+- `<domain>/v1/*.json`: one history each, in the codec's version-1 format (`src/app/codec.ts`).
+- `<domain>/v1/expected-state.json`: for each history, the state (for the ledger: status, balance
+  as decimal text and applied command ids, in event order) that it replays to.
 
-Files here are **append-only**. `scripts/append-only.ts` (part of `pnpm tidy`) fails the gate when a
-corpus file is modified or deleted; `expected-state.json` may only gain keys. A new history version
-adds a new folder (`v2/`) and a new case in the codec, never an edit here.
+The JSON files here are **append-only**. `scripts/append-only.ts` (part of `pnpm tidy`) fails the
+gate when one is modified or deleted; `expected-state.json` may only gain keys. A new history
+version adds a new folder (`v2/`) and a new case in the codec, never an edit here. The READMEs are
+documentation and may change.
+
+One exception, for replacing the template's example once: a file the owner lists in
+`append-only-bootstrap.txt` under `.github/` (exact paths, one per line) may be deleted, never edited
+([docs/repository-setup.md](../../docs/repository-setup.md#starting-a-new-project)).
 
 Checked by `src/app/corpus.test.ts`.

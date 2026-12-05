@@ -22,7 +22,7 @@ Then, in a clone:
 
 ```bash
 pnpm install --frozen-lockfile   # exact versions from pnpm-lock.yaml, install scripts blocked
-pnpm gate                        # every gate, about 15 seconds
+pnpm gate                        # every gate, about 20 seconds
 ```
 
 ## 2. Run the gate
@@ -52,8 +52,10 @@ else in it is checked by machines. Review it like this:
 2. Read the scenario diff in `contracts/`: each new line is an example a stranger could check by
    hand. Ask for one that exercises each new error code. The same scenarios run in the sibling
    templates, so keep the format identical.
-3. Check that each new invariant names a test that exists; the `spec-evidence` gate fails
-   otherwise, so a green `gate` check means the names resolve, not that the tests are strong.
+3. Check that each new invariant names a test of its own. In a spec PR the spec is
+   `Status: draft` and the gate lists the tests not written yet as pending; the implementation PR
+   sets `Status: approved`, and from then on a green `gate` check means the names resolve, not
+   that the tests are strong.
 4. For a workflow or journey change, read the state model or the journey steps as the intended
    behavior: they are the expected result the browser checks against.
 5. Approve only the meaning. The code is approved by the required checks.

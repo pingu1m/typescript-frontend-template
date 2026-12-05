@@ -1,17 +1,31 @@
 /**
- * Each Copier `.jinja` twin renders, with the default answers, to the plain file beside it. The
- * template keeps both: the plain file is what GitHub and the gate read here, the twin is what
- * Copier writes into a new project (it skips a file whose `.jinja` sibling exists). Editing one
- * without the other fails here. A project made from the template has no `copier.yml`, so these
- * tests skip there.
+ * The template keeps a plain file and a Copier `.jinja` twin side by side: the plain file is what
+ * GitHub and the gate read here, the twin is what Copier writes into a new project (it skips a file
+ * whose `.jinja` sibling exists). Three kinds:
+ *
+ * - `.github/CODEOWNERS.jinja` renders, with the default answers, to the plain file; editing one
+ *   without the other fails here.
+ * - `package.json.jinja` reads the plain `package.json` and renames the package, so the two can't
+ *   drift and the update bot only ever edits the plain file.
+ * - `README.md.jinja` is the project's own README, not the template's pitch: it uses only
+ *   `{{ name }}` substitutions and every path it names exists.
+ *
+ * A project made from the template has no `copier.yml`, so these tests skip there.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
+import { docPaths } from "./doc-paths.ts";
 import { ROOT } from "./gate.ts";
 
-/** The plain files that have a `.jinja` twin. */
-const TWINS = ["README.md", ".github/CODEOWNERS"];
+/** The plain files whose `.jinja` twin renders to exactly the same text with the defaults. */
+const MIRRORS = [".github/CODEOWNERS"];
+
+/** Every plain file with a `.jinja` twin. */
+const TWINS = [...MIRRORS, "package.json", "README.md"];
+
+/** The whole `package.json.jinja`: the plain file, with the template's name replaced. */
+const PACKAGE_TWIN = `{% filter replace('"name": "typescript-frontend-template"', '"name": "' ~ project_name ~ '"') %}{% include 'package.json' %}{% endfilter %}`;
 
 /** Copier's config, present only in the template itself. */
 const COPIER = join(ROOT, "copier.yml");
@@ -56,12 +70,29 @@ describe.skipIf(!existsSync(COPIER))("the Copier template", () => {
     });
   });
 
-  test.each(TWINS)("the %s twin renders to the plain file", (plain) => {
+  test.each(MIRRORS)("the %s twin renders to the plain file", (plain) => {
     const twin = readFileSync(join(ROOT, `${plain}.jinja`), "utf8");
     expect(render(twin, defaultAnswers(copierYml))).toBe(readFileSync(join(ROOT, plain), "utf8"));
   });
 
   test.each(TWINS)("Copier does not exclude the rendered %s twin", (plain) => {
     expect(copierYml).not.toContain(`  - ${plain}\n`);
+  });
+
+  test("the package.json twin renames the plain file, whose name is the default answer", () => {
+    expect(readFileSync(join(ROOT, "package.json.jinja"), "utf8")).toBe(PACKAGE_TWIN);
+    const name = defaultAnswers(copierYml).get("project_name");
+    const pkg = readFileSync(join(ROOT, "package.json"), "utf8");
+    expect(pkg.split(`"name": "${name ?? ""}"`)).toHaveLength(2);
+  });
+
+  test("the project README renders and every path it names exists", () => {
+    const readme = render(
+      readFileSync(join(ROOT, "README.md.jinja"), "utf8"),
+      defaultAnswers(copierYml),
+    );
+    const missing = docPaths(readme).filter((path) => !existsSync(join(ROOT, path)));
+    expect(missing).toEqual([]);
+    expect(readme).not.toContain("Use this template");
   });
 });

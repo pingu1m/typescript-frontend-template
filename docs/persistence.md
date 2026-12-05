@@ -53,8 +53,11 @@ A frozen set of old stored histories must keep replaying. Built here:
   `expected-state.json` with the status, balance and applied ids each replays to.
 - `src/app/corpus.test.ts` decodes and replays every file and compares it with its expected state;
   the round-trip property in `src/app/codec.test.ts` checks `decode(encode(e)) == e`.
-- `scripts/append-only.ts` (part of `tidy`) fails when a corpus file is modified or deleted against
-  the merge base with `origin/main`; `expected-state.json` may only gain keys.
+- `scripts/append-only.ts` (part of `tidy`) fails when a corpus JSON file is modified or deleted
+  against the merge base with `origin/main`; `expected-state.json` may only gain keys. The one
+  exception: files the owner lists in `append-only-bootstrap.txt` under `.github/` may be deleted, which is
+  how a project removes the template's example
+  ([repository-setup.md](repository-setup.md#starting-a-new-project)).
 
 The backends keep a corpus of the same name in their own stored-event envelope (`stream_version`,
 `event_type`, `event_version`, `payload`); the browser's format differs, so the files differ while
@@ -96,13 +99,16 @@ Built here:
 
 - `python-template` generates `contracts/api/ledger.openapi.json` from FastAPI (and `rust-template`
   matches it); its gate regenerates the file and fails on any diff.
-- This repository keeps a copy at the same path. `contracts/api/ledger.openapi.lock.json` records
-  the upstream repository, the commit it was copied from and the file's SHA-256; the `api-contract`
-  gate fails when the copy's hash differs, so the copy can only change by copying a merged upstream
-  file and updating the lock together (owner-approved paths).
+- This repository keeps a copy in `contracts/api/` under the upstream file name.
+  `contracts/api/ledger.openapi.lock.json` records the upstream repository, the commit it was copied
+  from, the file's path there and its SHA-256; the `api-contract` gate reads the copy's name from
+  the lock and fails when its hash differs, so the copy can only change by copying a merged upstream
+  file and updating the lock together (owner-approved paths). A project's own backend replaces both
+  files, with no script change
+  ([contracts/api/README.md](../contracts/api/README.md#switch-to-your-own-backend)).
 - `scripts/api-types.ts` generates `src/api/schema.d.ts` with `openapi-typescript` 7.13.0 pinned
   exactly, and the same gate fails when the committed types differ. The contract's unsigned 64-bit
-  integers become `bigint`, and `src/api/json.ts` reads and writes them as exact digits (JSON
+  integers become `bigint`, and `src/api/json.ts` (domain-free) reads and writes them as exact digits (JSON
   numbers above 2^53 − 1 would otherwise round). openapi-typescript is in **maintenance mode**
   (official), so orval 8 is the replacement path.
 - `src/api/http-store.ts` calls the API through `openapi-fetch` 0.17.0 and parses every body with

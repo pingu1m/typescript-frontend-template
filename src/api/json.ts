@@ -1,12 +1,19 @@
 /**
- * JSON for the HTTP contract, whose ids and amounts are unsigned 64-bit integers. `JSON.parse`
- * turns a number above 2^53 - 1 into the nearest double, silently; these functions keep every
- * integer exact as a `bigint`.
+ * JSON for an HTTP contract whose integers may pass 2^53 - 1 (the backends' ids and amounts are
+ * unsigned 64-bit). `JSON.parse` turns such a number into the nearest double, silently; these
+ * functions keep every integer exact as a `bigint`. Nothing here knows a domain, so it stays when
+ * the example is replaced.
  */
-import type { components } from "./schema.d.ts";
 
-/** A command body, as the contract types it. */
-export type CommandBody = components["schemas"]["CommandRequest"];
+/** A JSON value whose integers are `bigint`; an `undefined` field is left out, as `JSON` does. */
+export type Json =
+  | bigint
+  | string
+  | number
+  | boolean
+  | null
+  | readonly Json[]
+  | { readonly [key: string]: Json | undefined };
 
 /** Stands in for an integer this runtime can't read exactly, so schemas reject it. */
 const INEXACT = Symbol("inexact integer");
@@ -29,8 +36,13 @@ function isWholeNumber(value: unknown): value is number {
   return Number.isInteger(value);
 }
 
-/** Writes a command body with its integers as exact digits. */
-export function encodeCommand(body: CommandBody): string {
-  const amount = body.amount === undefined ? "" : `,"amount":${body.amount.toString()}`;
-  return `{"id":${body.id.toString()},"command":${JSON.stringify(body.command)}${amount}}`;
+/** Writes `value` as JSON with every `bigint` as exact digits. */
+export function stringifyJson(value: Json): string {
+  if (typeof value === "bigint") return value.toString();
+  if (Array.isArray(value)) return `[${value.map(stringifyJson).join(",")}]`;
+  if (typeof value !== "object" || value === null) return JSON.stringify(value);
+  const fields = Object.entries(value).flatMap(([key, field]) =>
+    field === undefined ? [] : [`${JSON.stringify(key)}:${stringifyJson(field)}`],
+  );
+  return `{${fields.join(",")}}`;
 }

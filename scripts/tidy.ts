@@ -15,7 +15,7 @@
  * - no test assertion that cannot fail ({@link isTautologicalAssertion});
  * - the config that keeps the core pure and the types strict is still in place (see
  *   {@link REQUIRED});
- * - every backticked repository path in `AGENTS.md`, `docs/` and `plans/` exists (`doc-paths.ts`);
+ * - every backticked repository path in the docs exists (`doc-paths.ts`);
  * - the golden event corpus is append-only (`append-only.ts`);
  * - no tracked file holds a zero-width or bidirectional control character (`hidden-chars.ts`).
  */
