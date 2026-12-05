@@ -71,3 +71,80 @@ Runner-minutes include parallel jobs and are not wall time.
 - Checks that run after merge can't vouch for a change retroactively. Keep a "last fully verified"
   marker: nothing deploys until its deferred checks pass; a failure freezes everything built on the
   change, bisects, and reverts or quarantines it.
+
+## Budget at high PR volume
+
+Research `ci-01` and `ci-02` (Dec 2026). Links are in [sources.md](sources.md#delivery-at-volume).
+
+### The target
+
+- Keep the **required gate at or under 10 minutes wall time**, and track **p95 as well as the
+  median**. The 10 minutes is guidance, not an experiment: DORA's "upper limit of about 10 minutes"
+  (official), the XP ten-minute build (guideline) and Meta's design goal for test selection (study,
+  self-reported).
+- Google's build-latency study found **no magic threshold**: every cut helps, and
+  **predictability matters on its own**, because developers decide to switch tasks from how long
+  they expect a build to take (study, read through a vendor summary).
+- BMW, with selection, still averages 34 min pre-submit and 56 min post-submit (study): at scale
+  the gap between guidance and practice is wide, so measure your own numbers.
+
+### The shape every large operator uses
+
+Fast pre-merge gate → merge queue → full post-merge run that catches what selection missed and
+triggers a revert. Google, Meta, Uber, BMW, GitHub and Shopify all use it (study, mostly
+self-reported). In this template:
+
+| Stage | Here today | Trigger |
+|---|---|---|
+| Fast pre-merge gate | `gate` and `e2e`, the required checks ([repository-setup.md](repository-setup.md)); `mutants` on changed files | `pull_request` |
+| Merge queue | the same `gate` and `e2e` on the merge candidate | `merge_group` |
+| Post-merge run | `gate` and `e2e` on `main` | `push` to `main` |
+| Scheduled deep check | `mutants-full`: every mutant, no incremental file | weekly `schedule` |
+
+The suite is small enough that the gate runs everything except mutation, so nothing is selected
+yet. Once a stage selects tests, the post-merge run must run the full set: selection is only safe
+because of it (Google: a fixed per-commit budget caught regressions pre-merge for 40% of failing
+commits; the rest relied on post-submit). The "last fully verified" marker above is what stops an
+unverified change from deploying.
+
+`ci.yml` sets `cancel-in-progress: true` per event and ref, so a newer push to `main` cancels the
+post-merge run of the one before it. At volume, not every merge then gets its own post-merge run;
+bisection has to start from the last run that finished.
+
+### Job timeouts and measured times
+
+Every job has `timeout-minutes`. Measured on ubuntu-latest over the last 32 runs (Dec 2026):
+
+| Job | Required | Timeout | p50 | p95 |
+|---|---|---:|---:|---:|
+| `gate` | yes | 10 min | 37 s | 49 s |
+| `e2e` | yes | 10 min | 40 s | 82 s |
+| `mutants` | not yet (add once PRs flow) | **15 min**, above the 10-minute budget | 14 s | 38 s |
+| `mutants-full` | no, weekly | 15 min | no run yet | no run yet |
+
+`mutants` is the one job headed for the required path with a timeout above 10 minutes. Its runs so
+far take well under a minute because most PRs change few source files; a PR that touches many
+files is what would approach the timeout.
+
+### What to do as volume grows
+
+| Lever | What the evidence says | Policy |
+|---|---|---|
+| Test selection | The biggest lever once the suite is big: Meta runs under a third of dependency-selected tests at half the cost and still catches over 99.9% of faulty changes (study, self-reported; recall measured against dependency selection) | Add only together with a post-merge full run; never count a selected run as merge evidence |
+| Caches | 10–30% median wall-time cuts in independent reports, not the 2–8× vendor headlines (study, self-reported). Reuse is safe only for reproducible builds (Bazel docs, official) | Keep exact, lockfile-keyed caches. Only CI on `main` writes a shared cache; PR and agent jobs read it |
+| Flaky tests | Uber and Slack detect them automatically and route them to the owning team (study, self-reported) | See below |
+| Merge queue | A serial queue collapses near 1,000 changes a day: 1,000 × 30-minute builds is about 21 days for the last PR (study, arithmetic). GitHub's queue tests each PR on top of the PRs ahead of it (official) | Raise build concurrency well above 1 and the group size as volume grows; shrink groups when group failures rise |
+| Auto-revert | Google's SafeRevert reverts automatically only when CI has enough evidence of the culprit; flake-aware culprit finding beat plain bisection (study) | Recommendation only: rerun to rule out a flake, find the culprit, open a revert PR through the queue; never revert on one red run |
+| Volume | Anthropic reports 25× more CI jobs in six months from agentic coding, and had to rebuild its test-impact service (vendor) | Budget the queue, not just the job: runner-minutes and builds per merged PR, queue wait p50 and p95 |
+
+**Flaky-test policy** (adopt when flakes appear; no tooling is built here). The gate keeps
+retries at 0.
+
+1. Detect automatically: a test that fails and then passes an identical retry, or fails once in a
+   sliding window of recent runs, is flaky.
+2. Move it off the blocking path but keep running it and reporting its result.
+3. File it automatically to the owning area (CODEOWNERS).
+4. Bring it back automatically after N consecutive passes, or with a fix PR. No source publishes
+   N; pick one and write it down.
+5. Never quarantine critical tests: spec invariants, contract scenarios, workflow model paths and
+   the journey.

@@ -13,11 +13,40 @@ installed per machine.
 
 ## Skills
 
-Project skill (in this repository): `decider-core` scaffolds new business logic in the template's
-shape, from spec rows through the core, the shell's parser and the screen.
+Research `sk-01`, `sk-02` and `sk-03` (Dec 2026); links are in
+[sources.md](sources.md#delivery-at-volume).
 
-Worth adding per project as they prove themselves (the research behind this template lists them;
-none is shipped yet):
+- **SKILL.md is the neutral standard**: a folder with a `SKILL.md` file, now held by the Linux
+  Foundation's Agentic AI Foundation next to MCP (official).
+- **Must-apply rules live in `AGENTS.md`, not in skills.** In Vercel's evals an `AGENTS.md` docs
+  index scored 100% against 53–79% for skills, mostly because the agent never invoked the skill
+  (vendor, not replicated).
+- **A few in-house skills, pinned, for long and occasional procedures.** Name each one in
+  `AGENTS.md` with the task that should trigger it, and run a small with-and-without eval on this
+  repository's own tasks before trusting it.
+- **Don't bulk-install public skills.** 92 of 98 public software-engineering skills had no
+  significant effect, and single skills ranged from +17.7 to −17.0 points (study). Skills that
+  agents wrote for themselves scored 8 to 12 points below no skill on the three setups tested
+  (study).
+
+This repository fits that policy: one skill, `decider-core` (92 lines), written in-house, kept in
+`.claude/skills/`, and named in `AGENTS.md` for its trigger ("adding business logic"). It
+scaffolds new business logic in the template's shape, from spec rows through the core, the
+shell's parser and the screen. It has **no eval yet**; that is the missing piece.
+
+### Planning non-trivial work
+
+For multi-step work: clarify → write a plan or spec file → build in a fresh context against it →
+check the diff against the plan. Anthropic and OpenAI both document this (official). Plans
+measurably help coding agents, by 5 to 15 points on SWE-bench Verified, while a bad plan does
+worse than none (study). Spec-driven-development toolkits themselves have weak, self-reported
+evidence (study), so use the pattern, not a framework. Size the plan to the task: a clear one-line
+change needs none.
+
+### Skills worth adding
+
+Add per project, only as each proves itself with an eval (the research behind this template lists
+them; none is shipped yet):
 
 | Skill | Use it when |
 |---|---|

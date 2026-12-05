@@ -124,6 +124,38 @@ changed assumption is a denial.
 
 If demand exceeds review capacity, queue the work or add reviewers. Never lower the thresholds.
 
+## Review policy at volume
+
+Research `sk-04` and `dora-03` (Dec 2026); links are in
+[sources.md](sources.md#delivery-at-volume).
+
+| Rule | Why |
+|---|---|
+| Deterministic checks block: the gate, secret push protection, dependency policy | They give the same answer every time |
+| At most **one** AI reviewer, posting comments only, **never a required check** | Developers accepted 36.4% of one AI reviewer's comments that got a reply, and adopted AI suggestions at 16.6% against 56.5% for human ones (study). At 1,000 PRs a day a required check that is wrong that often blocks hundreds of good PRs (our arithmetic) |
+| Route humans to risky PRs by cheap metadata: paths (CODEOWNERS), PR size, file types | A model on patch size and file types predicted the highest-review-effort agent PRs with AUC 0.96, 0.84 across repositories; a model on the PR text did no better than chance (study; it predicts review cost, not defects) |
+| AI security triage is not a gate | An LLM triaging Semgrep findings reached precision 0.14 (study) |
+| Run Anthropic's security-review action only on trusted PRs | Its README says it is not hardened against prompt injection; never on untrusted or fork PRs (official) |
+
+Merge rate is not a quality signal either: most agent PRs in open-source data got no explicit
+review, and reviewer abandonment, not code defects, was the top reason agent PRs failed (study).
+Track AI comment acceptance per week; [delivery-metrics.md](delivery-metrics.md) has the rest.
+
+## Ops agents
+
+Research `sk-05`. Incident root-cause agents are the most mature ops agents, yet independent
+benchmarks put the best root-cause accuracy at 0.68–0.78 on replayed faults, and the best tested
+model fixed 18.9% of real CI failures (study).
+
+- **Every agent change is a PR** that re-runs the full CI, including bot fixes, upgrades and
+  mitigations written as code. A CI fix counts only when the whole workflow re-runs green, never
+  when the one failing step passes.
+- **A root cause needs evidence:** log lines, metrics or a reproduction for each claimed cause.
+  Longer investigations added false causes (study).
+- **Guardrails** for any ops tool an agent can call (Google SRE, guideline): its own
+  least-privilege identity, a dry-run mode, rate limits and circuit breakers, and a pause button
+  that stops every in-flight agent action.
+
 ## Audits and statistics
 
 With zero defects in *n* independent random audits, the 95% upper bound on the escape rate is
@@ -139,7 +171,9 @@ Track from day one: share of PRs preserving contracts (the decisive number), une
 escalations (a 1% false-alarm rate alone is 30 investigations a day at 3,000 PRs), baseline
 approvals, bad-approval risk (harmful auto-merged ÷ all auto-merged), miss rate,
 reverts and fix-forwards, incidents, escalations per day, queue age, CI minutes per PR, spec
-coverage of changes. Never reward raw PR or token volume.
+coverage of changes. Never reward raw PR or token volume. How to define, read and collect the
+delivery numbers (DORA, revert and fix-forward rates, agent slices):
+[delivery-metrics.md](delivery-metrics.md).
 
 ## After merge
 

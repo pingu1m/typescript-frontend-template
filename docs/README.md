@@ -19,6 +19,7 @@ Every page says what is **in the template today** and what you **build or config
 | [spec-governance.md](spec-governance.md) | Humans own meaning: specs, contracts and workflow models, and why the spec is the weak point |
 | [repository-setup.md](repository-setup.md) | The GitHub and identity settings a new project must configure (not possible from inside the repo) |
 | [ci-budget.md](ci-budget.md) | Keeping verification fast and affordable at high PR volume, with this template's measured times |
+| [delivery-metrics.md](delivery-metrics.md) | Whether fast merging works: DORA's five metrics, revert and fix-forward rates, agent slices, how to collect them |
 | [deeper-verification.md](deeper-verification.md) | What is wired, what is not yet (visual regression, Lighthouse, OpenAPI client) and why, and what building it taught us |
 | [agent-setup.md](agent-setup.md) | Skills, MCP servers, hooks, parallel agents and model routing |
 | [sources.md](sources.md) | The research behind all of this: key numbers, studies and links |
