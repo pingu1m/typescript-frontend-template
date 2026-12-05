@@ -49,7 +49,7 @@ that polls by position can skip an event that commits late. Marten shipped exact
 A frozen set of old stored histories must keep replaying. Built here:
 
 - `contracts/events/ledger/v1/`: histories exactly as the browser stores them (`HISTORY_VERSION`
-  1), including the largest amount, unordered numeric ids and the UUID ids the app generates, plus
+  1), including the largest amount, unordered numeric ids and UUID ids (any valid command id loads), plus
   `expected-state.json` with the status, balance and applied ids each replays to.
 - `src/app/corpus.test.ts` decodes and replays every file and compares it with its expected state;
   the round-trip property in `src/app/codec.test.ts` checks `decode(encode(e)) == e`.
@@ -113,13 +113,39 @@ Built here:
   (official), so orval 8 is the replacement path.
 - `src/api/http-store.ts` calls the API through `openapi-fetch` 0.17.0 and parses every body with
   Zod at the boundary; a body that breaks the contract is a `bad-response` error, never a guess.
+  It holds only the ledger's routes, codes and shapes. The domain-free part of an adapter sits in
+  `src/api/http.ts` (decimal 64-bit ids, the `{code, message}` error body, body parsing, a thrown
+  `fetch` as `unreachable`) beside `src/api/json.ts`; both survive replacing the example.
 - `src/api/http-store.test.ts` runs the same tests on the local adapter and on `HttpStore` over an
   in-process stand-in for the backend (`src/testing/ledger-server.ts`), then the error mapping, the
   integers above 2^53 and malformed bodies. No live backend runs in CI.
 
-Known gap: the contract's command ids are unsigned 64-bit integers, while the app generates UUIDs.
-`HttpStore` refuses a non-numeric id as `invalid-request` before sending it; switching the screens
-to the HTTP adapter needs numeric ids or a contract change (owner decision).
+**Command ids.** The backends' contract takes unsigned 64-bit integers as command ids. The
+screens' `newCommandId` (`src/app/handle.ts`) makes 64 random bits written in decimal, which the
+local store and `HttpStore` both accept, so a screen can move to the HTTP adapter without changing
+how it names commands; a test sends ids from `newCommandId` through `HttpStore`. `HttpStore` still
+refuses any other id (a UUID, a leading zero, 2^64 or more) as `invalid-request` before sending it.
+Random 64-bit ids are unique per account with overwhelming odds at a client's command rate; a
+backend that wants stronger ids changes its contract, and the generator follows.
+
+### Calling the backend from the browser
+
+The template wires no backend into the screens, so it ships no API URL setting and no CORS rule.
+When you wire one:
+
+- **The URL** comes from a build-time variable read in `src/main.tsx`, the one place that builds
+  services, for example `import.meta.env.VITE_API_URL` (Vite only exposes names starting with
+  `VITE_`, official). Pass it to `createHttpStore({ baseUrl })`; never read it in the core or the
+  screens. It ships in the bundle, so it is never a secret.
+- **One origin is the default.** Serve the built app and the API under the same origin (a reverse
+  proxy routes `/api/` to the backend), so the browser sends no preflight and the backend needs no
+  CORS rule; set the URL to the path prefix (`/api`). In development, Vite's `server.proxy` does
+  the same.
+- **Two origins** need the backend to send CORS headers for an allow-list of exact frontend
+  origins, never `*` with credentials (official: MDN, Fetch standard). Backends built from
+  `python-template` and `rust-template` send none until you add that middleware there.
+- Calls from Node (a script, an SSH tunnel, the tests) skip CORS entirely, so a working call from
+  Node says nothing about the page; check it once from the built app in a browser.
 
 Next step: an oasdiff breaking-change check upstream (lane D), and a shared fixture set (integers
 above 2^53, missing against null, unknown enum values, timestamps, error shapes) that the backend

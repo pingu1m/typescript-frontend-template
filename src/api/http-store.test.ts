@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
+import { newCommandId } from "../app/handle.ts";
 import { type LedgerService, localLedger } from "../app/ledger-service.ts";
 import { STORAGE_KEY, createEventStore, memoryStorage } from "../app/store.ts";
 import { MAX_AMOUNT_UNITS, type Request } from "../domain/index.ts";
@@ -123,6 +124,18 @@ test("HttpStore refuses a non-numeric command id without a request", async () =>
     error: { code: "bad-response" },
   });
   expect(requests).toBe(1);
+});
+
+test("HttpStore accepts the command ids the screens make", async () => {
+  const service = overHttp(localLedger(createEventStore(memoryStorage())));
+  expect(await service.send({ id: newCommandId(), kind: "open" })).toEqual({
+    ok: true,
+    value: null,
+  });
+  for (let deposit = 0; deposit < 20; deposit += 1) {
+    await service.send({ id: newCommandId(), kind: "deposit", amount: units(1) });
+  }
+  expect(await service.read()).toMatchObject({ ok: true, value: { balance: 20n, version: 21 } });
 });
 
 test("HttpStore sends the command the contract describes", async () => {
