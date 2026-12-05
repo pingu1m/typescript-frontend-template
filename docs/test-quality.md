@@ -44,6 +44,9 @@ assertions that wait (`await expect(locator).toBeVisible()`), never
 ## Playwright journeys
 
 - One journey per consequential workflow, run against the production build.
+- `e2e/` compiles with the DOM library (`tsconfig.e2e.json`), because callbacks such as
+  `locator.evaluate((element) => element.tagName)` run in the page; the scripts' Node config has no
+  DOM, so a browser global used in `scripts/` still fails to compile.
 - Each test owns its storage and data; mock third parties through the Network API (**verified**).
   Mocking trades away some real-world fidelity, so mock only what you don't own.
 - `retries: 0` and one worker are deliberate here: with one journey, a retry hides a flaky test
@@ -71,7 +74,12 @@ assertions that wait (`await expect(locator).toBeVisible()`), never
 - It does **not** notice changes to dev dependencies, environment variables, snapshots or other
   files outside the mutated and test files, nor test changes for static mutants (**verified**). So a
   cached result can be stale: CI's `mutants-full` job runs `pnpm mutants --force` after each
-  merge and weekly; start it by hand (`workflow_dispatch`) after changing the toolchain. The break
+  merge and weekly; start it by hand (`workflow_dispatch`) after changing the toolchain.
+- A changed test helper is a common way to get a stale result: when a helper the killing test calls
+  changes (a builder in `src/testing/`, or a shared function such as a `submitForm` that starts
+  clearing fields), the cached "killed" is reused locally while CI's per-PR `mutants` run, which
+  starts without the cache, finds the survivor. In a test drive that turned a local 100% into a
+  red PR at 99.84%. After changing a helper, run `pnpm mutants --force` before opening the PR. The break
   threshold is 100%: a mutant that can't be killed gets a `// Stryker disable next-line
   <mutator>: <reason>` comment, never a lower threshold.
 - Equivalent mutants (changes that don't alter behavior) can't be killed. No verified rate for

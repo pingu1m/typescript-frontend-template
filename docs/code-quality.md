@@ -24,6 +24,14 @@ evidence: they are prompts to look, not laws.
 | Hooks | `use` + noun | `useSelector` | react-hooks rules-of-hooks |
 | Discriminants | `kind` for variants, `code` for errors, lower-case kebab or camel strings | `{ kind: "open" }`, `"insufficient-funds"` | review |
 | Non-component files | kebab-case | `close-dialog.ts` | review |
+| Object keys | camelCase, UPPER_CASE or snake_case; any format when the key needs quotes | `{ commandId }`, `{ "Bin id": "B-1" }` | naming-convention |
+
+**On-screen labels as keys (tests too).** The object-key rule applies in tests and `e2e/`, so a
+table of form fields keyed by their labels fails when a label is one capitalised word:
+`{ Order: "o-1" }` is refused, while `{ "Bin id": "B-1" }` passes because it needs quotes. Don't
+loosen the rule for tests; write such a table as tuples, which also keeps the order the form shows:
+`const fields: [label: string, value: string][] = [["Order", "o-1"], ["Bin id", "B-1"]]`, then
+`for (const [label, value] of fields)`.
 
 **What the lint can and cannot do.** Verified against the tool docs (2026-12-02):
 

@@ -18,7 +18,7 @@
     "api-types": "node scripts/api-types.ts",
     "test": "vitest run",
     "lint": "eslint --max-warnings 0 .",
-    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && tsc -p tsconfig.domain.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && tsc -p tsconfig.e2e.json && tsc -p tsconfig.domain.json",
     "format": "prettier --write .",
     "e2e": "playwright test",
     "mutants": "stryker run"

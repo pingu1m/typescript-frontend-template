@@ -32,6 +32,7 @@ const POLICY_PATHS = [
   "tsconfig.json",
   "tsconfig.domain.json",
   "tsconfig.node.json",
+  "tsconfig.e2e.json",
   "vite.config.ts",
   "playwright.config.ts",
   "stryker.config.json",

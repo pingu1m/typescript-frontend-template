@@ -49,6 +49,7 @@ const GATES: readonly { readonly name: string; readonly check: Check }[] = [
   { name: "api-contract", check: ["node", "scripts/api-types.ts", "--check"] },
   { name: "types", check: ["tsc", "-p", "tsconfig.json"] },
   { name: "types-tooling", check: ["tsc", "-p", "tsconfig.node.json"] },
+  { name: "types-e2e", check: ["tsc", "-p", "tsconfig.e2e.json"] },
   { name: "core-purity", check: ["tsc", "-p", "tsconfig.domain.json"] },
   { name: "lint", check: ["eslint", "--max-warnings", "0", "."] },
   { name: "boundaries", check: ["depcruise", "src", "scripts"] },
