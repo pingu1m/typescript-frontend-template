@@ -64,8 +64,8 @@ Meta's rule (guideline): in one session an agent holds at most two of (A) untrus
 ## A gitleaks false positive
 
 gitleaks' `generic-api-key` rule fires on a key name that contains a keyword and a value with
-enough entropy: in a test drive, `"therapist": "Physio_Ana-01"` in a corpus file matched
-(the-rapi-st). `pnpm gate` doesn't run gitleaks, so it shows up in CI first; the CI log prints each
+enough entropy: in a test drive, a corpus file's therapist id matched, because "therapist"
+contains "api" (the-rapi-st); so did this page's first draft, which quoted that line. `pnpm gate` doesn't run gitleaks, so it shows up in CI first; the CI log prints each
 finding, redacted, with its fingerprint. When gitleaks is installed, run it before you push, on the
 commits you are about to add:
 
@@ -79,8 +79,10 @@ with one of these two files at the root. gitleaks reads both from the checkout, 
 its own leak with them: both are owner-approved (CODEOWNERS, `.claude/settings.json`).
 
 - **One finding:** add its fingerprint, printed with the finding as
-  `<commit>:<file>:<rule>:<line>`, as a line of `.gitleaksignore`. It covers that commit's line
-  only.
+  `<commit>:<file>:<rule>:<line>`, as a line of `.gitleaksignore`. It covers that line in that
+  commit only, which is enough when a later commit of the PR removes the line. When the line stays,
+  drop the commit (`<file>:<rule>:<line>`): a squash merge or a merge queue makes a new commit that
+  CI on `main` scans again, and a commit-bound line doesn't cover it.
 - **A value shape that keeps coming back:** a `.gitleaks.toml` that keeps the default rules and
   allows only that shape, in that folder. `condition = "AND"` makes both the path and the regex
   required; without it either one alone allows the line.
