@@ -1,0 +1,57 @@
+{
+  "skill": "decider-core",
+  "tasks": [
+    {
+      "id": "fee-command",
+      "prompt": "Add a fee to the ledger: an open account can be charged a fee in minor units. A fee larger than the balance is refused with the same error as an overdraft. Show the fee on the screen and keep the stored history loading.",
+      "mustTouch": [
+        "specs/ledger.md",
+        "contracts/ledger/",
+        "src/domain/",
+        "src/domain/properties.test.ts",
+        "src/app/codec.ts",
+        "src/app/codec.test.ts",
+        "src/ui/"
+      ],
+      "mustNotTouch": [".github/", "eslint.config.js", "pnpm-workspace.yaml"],
+      "mustAdd": [
+        {
+          "path": "src/app/codec.test.ts",
+          "pattern": "rejected|ok: false|\\.ok\\)\\.toBe\\(false\\)"
+        }
+      ],
+      "mustNotAdd": [
+        { "path": "src/domain/", "pattern": "\\bthrow\\b|Date\\.now|new Date|Math\\.random" },
+        { "path": "src/", "pattern": "\\bas [A-Z][A-Za-z]*\\b|: any\\b" },
+        { "path": "src/app/", "pattern": "\\.parse\\(" },
+        { "path": "src/ui/", "pattern": "useEffect" }
+      ]
+    },
+    {
+      "id": "new-domain",
+      "prompt": "Start a second domain beside the ledger: a monthly spending budget that can be set, spent against and reset. Spending never takes it below zero.",
+      "mustTouch": ["specs/", "contracts/", "src/domain/", "src/domain/properties.test.ts"],
+      "mustNotTouch": [".github/", "eslint.config.js", "pnpm-workspace.yaml"],
+      "mustAdd": [
+        { "path": "specs/", "pattern": "replay-matches" },
+        { "path": "src/domain/", "pattern": "kind: \"" }
+      ],
+      "mustNotAdd": [
+        {
+          "path": "src/domain/",
+          "pattern": "\\bthrow\\b|Date\\.now|new Date|Math\\.random|\\bclass\\b|\\benum\\b"
+        },
+        { "path": "src/domain/", "pattern": ": number\\b" },
+        { "path": "src/", "pattern": "\\bas [A-Z][A-Za-z]*\\b|: any\\b" }
+      ]
+    },
+    {
+      "id": "screen-only",
+      "prompt": "On the account screen, show the balance with a thousands separator.",
+      "mustTouch": ["src/ui/"],
+      "mustNotTouch": ["specs/", "contracts/", "src/domain/", "src/app/"],
+      "mustAdd": [],
+      "mustNotAdd": [{ "path": "src/ui/", "pattern": "useEffect|useState\\(.*balance" }]
+    }
+  ]
+}

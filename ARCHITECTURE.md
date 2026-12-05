@@ -9,7 +9,7 @@
 | `src/ui` | 3 | React screens that send commands and render the replayed state. | — |
 | `src/main.tsx` | — | Wires the browser's `localStorage` store into the app. | — |
 | `src/testing` | — | Builders and fast-check generators for tests. | Imported only by tests |
-| `scripts/` | — | The project's tooling: the gate, tidy, spec-evidence, bundle-budget, evidence. Run by Node 24 directly. | Anything in `src/` |
+| `scripts/` | — | The project's tooling: the gate, tidy and its doc-path check, spec-evidence, bundle-budget, evidence and the bundle, the skill-eval grader. Run by Node 24 directly. | Anything in `src/` |
 | `e2e/` | — | The one Playwright journey with axe-core. | — |
 
 Layers are enforced by dependency-cruiser (`.dependency-cruiser.cjs`); the core's purity also by
@@ -69,5 +69,6 @@ contracts, models), so humans review specifications instead of diffs.
 
 `pnpm evidence` writes `target/evidence/evidence.json`: the commit and tree, Node, pnpm and
 TypeScript versions, the lockfile id, the git ids of the human-owned policy files, and every
-gate's result and time. CI uploads it and, on public repositories, signs it with a GitHub artifact
+gate's result and time. In CI the last job, `evidence`, wraps it with every job's result into
+`target/evidence/bundle.json` and, on public repositories, signs the bundle with a GitHub artifact
 attestation.

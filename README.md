@@ -2,7 +2,8 @@
 
 A starting point for TypeScript + React frontends where most code is written by AI agents and most
 changes should merge on machine-checked evidence instead of a human reading the diff. It is the
-frontend sibling of [`pingu1m/rust-template`](https://github.com/pingu1m/rust-template).
+frontend sibling of [`pingu1m/rust-template`](https://github.com/pingu1m/rust-template) and
+[`pingu1m/python-template`](https://github.com/pingu1m/python-template).
 
 It is a small, working app (an event-sourced ledger account: open, deposit, withdraw, close) that
 already has the whole setup:
@@ -22,14 +23,34 @@ already has the whole setup:
   testing on changed files.
 - **One gate:** `pnpm gate` runs prettier, tidy, spec-evidence, typos, `tsc` (three projects),
   ESLint (`strictTypeChecked`, react-hooks v7, jsx-a11y strict, zero warnings), dependency-cruiser,
-  knip, Vitest, the production build and a gzip bundle budget, in about 10 seconds.
+  knip, Vitest, the production build, a gzip bundle budget and `pnpm audit --prod`, in about 12
+  seconds.
 - **An evidence file:** `pnpm evidence` writes `target/evidence/evidence.json`, binding gate results
-  to the commit, toolchain, lockfile and policy files.
+  to the commit, toolchain, lockfile and policy files. In CI a final `evidence` job bundles it with
+  every other job's result and signs the bundle.
 - **Agent setup:** `AGENTS.md`, `CLAUDE.md` (imports it), `.claude/settings.json` (permissions and
   hooks: format, type-check and lint after every edit, lint, types and tests before stopping), and a
   `decider-core` skill.
-- **Supply chain:** pnpm with exact versions, a one-day release-age cooldown, install scripts
-  blocked unless reviewed, a frozen lockfile in CI.
+- **Supply chain:** pnpm with exact versions, a three-day release-age cooldown, no trust
+  downgrades, install scripts blocked unless reviewed, a frozen lockfile in CI, a vulnerability
+  audit in the gate, and every CI action pinned to a commit.
+
+## Which template?
+
+Three sibling templates share one example domain, one spec, one set of contract scenarios and one
+evidence idea. Pick by what you are building:
+
+| You are building | Use | Why |
+|---|---|---|
+| A backend, CLI or library where some rules need a proof about the shipped code | [`rust-template`](https://github.com/pingu1m/rust-template) | Kani proves harnesses over the real code; Lean and Aeneas connect proofs to it |
+| A Python service, data tool or library | [`python-template`](https://github.com/pingu1m/python-template) | A strongly checked core inside a tested shell; a Lean model tied to the core by differential testing, not proof |
+| A browser frontend (TypeScript and React) | `typescript-frontend-template` (this one) | The same decider core in TypeScript, UI flows as XState machines, Playwright and axe for the browser |
+
+**Backend plus frontend:** use two repositories, one from a backend template and one from the
+frontend template. Keep one copy of the shared contract scenarios (`contracts/`) as the source of
+truth and run them in both, as the three templates already do with `contracts/ledger/`. Neither
+template ships an HTTP API or a shared API schema yet; that is the gap listed in the lifecycle map
+([docs/README.md](docs/README.md#lifecycle-map)).
 
 ## The engineering manual
 
@@ -37,12 +58,15 @@ already has the whole setup:
 verification stack, the functional patterns, code quality, how most PRs merge on evidence, spec
 governance, the GitHub settings you must configure, the CI budget, delivery metrics
 ([`docs/delivery-metrics.md`](docs/delivery-metrics.md)), deeper verification, agent setup and the
-research behind it.
+research behind it. People new to the project start at
+[`docs/onboarding.md`](docs/onboarding.md); the lifecycle map in `docs/README.md` lists every stage
+of a project's life and what the template does and doesn't cover.
 
 ## Use it for a new project
 
 1. On GitHub, **Use this template → Create a new repository**, then clone it.
-2. Set `name` in `package.json` and the owner in `.github/CODEOWNERS` and `specs/`.
+2. Set `name` in `package.json` and the owner in `.github/CODEOWNERS` and `specs/`, then follow
+   [Starting a new project](docs/repository-setup.md#starting-a-new-project).
 3. Replace the ledger with your domain, keeping the shape: pure `decide`/`evolve`/`replay` in
    `src/domain`, effects and parsing in `src/app`, screens that render replayed state in `src/ui`,
    a spec in `specs/`, scenarios in `contracts/`, properties and a spec-table check for each

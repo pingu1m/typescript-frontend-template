@@ -1,4 +1,4 @@
-# Testing
+# Test quality
 
 How this template tests agent-written React, what each tool is for, and what the evidence behind
 each choice is worth. Evidence grades: **verified** (confirmed against the source by a 3-vote

@@ -54,7 +54,7 @@ industry figures are self-reported or observational, so treat them as directiona
 
 ## Testing
 
-Used by [testing.md](testing.md); research run of 2026-12-02 (23 of 25 claims confirmed, plus
+Used by [test-quality.md](test-quality.md); research run of 2026-12-02 (23 of 25 claims confirmed, plus
 unverified follow-up searches). Mostly vendor documentation.
 
 - **Vitest:** why Browser Mode https://v3.vitest.dev/guide/browser/why · announcement
@@ -147,6 +147,11 @@ unverified follow-up searches). Mostly vendor documentation.
   https://github.com/pingu1m/rust-template
 
 ## Frontend state and effects
+
+- **Overeem, Spoor, Jansen, Brinkkemper**, "An Empirical Characterization of Event Sourced Systems
+  and Their Schema Evolution — Lessons from Industry", JSS 178 (2021): 19 systems, 25 engineers,
+  five challenges. Used by [functional-patterns.md](functional-patterns.md#event-sourcing-pitfalls-reported-from-production).
+  https://arxiv.org/abs/2104.01146
 
 Research `ts-04-state-effects` (Dec 2026), two runs: 171 claims extracted, 50 verified by three
 votes each, 39 confirmed. The primary sources in the verified sets are the Next.js docs, the
