@@ -69,6 +69,7 @@ test("closing needs a confirmation and an empty balance", async () => {
 
   expect(screen.getByText("Status: Closed")).toBeDefined();
   expect(screen.queryByRole("button")).toBeNull();
+  expect(historyItems().at(-1)).toBe("Closed");
 });
 
 test("a change saved by another tab shows up", () => {
@@ -86,5 +87,24 @@ test("a corrupt saved history is reported and offers no actions", () => {
   storage.setItem(STORAGE_KEY, '{"version":1,"events":[{"kind":"opened"}]}');
   renderApp(storage);
   expect(screen.getByRole("alert").textContent).toMatch(/can't be read/);
+  expect(screen.queryByRole("button")).toBeNull();
+});
+
+test("a new account says its history is empty", () => {
+  renderApp();
+  expect(screen.getByText("No events yet.")).toBeDefined();
+  expect(historyItems()).toEqual([]);
+});
+
+test("a saved history that reads but doesn't replay is reported and offers no actions", () => {
+  const storage = memoryStorage();
+  storage.setItem(
+    STORAGE_KEY,
+    '{"version":1,"events":[{"kind":"deposited","commandId":"a","amount":"5"}]}',
+  );
+  renderApp(storage);
+  expect(screen.getByRole("alert").textContent).toBe(
+    "The saved history is inconsistent and can't be shown.",
+  );
   expect(screen.queryByRole("button")).toBeNull();
 });

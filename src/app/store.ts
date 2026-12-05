@@ -43,6 +43,7 @@ export const STORAGE_KEY = "ledger:history";
 export function createEventStore(storage: TextStorage, events?: StorageEvents): EventStore {
   const listeners = new Set<() => void>();
   let cachedText: string | null | undefined;
+  // Stryker disable next-line ArrayDeclaration: never read; `cachedText` starts undefined and `getItem` returns a string or null, so the first load always replaces it
   let cached: History = ok([]);
 
   function load(): History {

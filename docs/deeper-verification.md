@@ -32,7 +32,7 @@ on fast-moving glue.
 | Bundle budget | `scripts/bundle-budget.ts` | `gate` | The gzip size of the production build stays under 128 KiB (about 107 KiB on 2026-12-05, Web Vitals included); byte counts are deterministic, so no flake |
 | Generated API types and an HTTP adapter | `contracts/api/` (copy plus lock), `scripts/api-types.ts`, `src/api/` | `gate` | The copy is byte-identical to a recorded upstream commit, the types match it, and `HttpStore` behaves like the local adapter over an in-process stand-in for the backend, keeping integers above 2^53 exact and refusing bodies that break the contract ([persistence.md](persistence.md#the-api-contract)) |
 | Golden corpus | `contracts/events/`, `src/app/corpus.test.ts`, `scripts/append-only.ts` | `gate` | Every old stored history still decodes and replays to its recorded state, and no corpus file is changed or deleted |
-| Mutation testing | `stryker.config.json`, `pnpm mutants --mutate …` | `mutants` (PRs), `mutants-full` (weekly) | The tests notice deliberate breakage in the changed files, and weekly in every file with `--force` (break threshold 75%) |
+| Mutation testing | `stryker.config.json`, `pnpm mutants --mutate …` | `mutants` (PRs), `mutants-full` (after each merge, weekly, by hand) | The tests notice deliberate breakage in the changed files, and after each merge in every file with `--force` (break threshold 100%) |
 
 ## Not wired yet
 
@@ -105,8 +105,12 @@ warning on ESLint 10 and the rules run. Re-check on each ESLint bump.
    names both rules and the reason.
 7. **Mutation testing found what the tests didn't check.** The first Stryker run on the core left
    surviving mutants in `evolve`'s rejection of impossible events and `replay`'s early stop; nothing
-   tested corrupt histories. Two tests later, no mutant in the core survives. The remaining
-   uncovered mutants are the `never` branches, which can't be reached while the types hold.
+   tested corrupt histories. Two tests later, no mutant in the core survives. The first full run
+   over every file scored 90.75% (24 survived, 24 uncovered); tests now kill every killable one,
+   and the break threshold is 100%. The rest carry a `// Stryker disable next-line <mutator>:
+   <reason>` comment: the `never` branches, which can't be reached while the types hold, and a few
+   equivalent mutants (a dead initial value, a redundant kind check, a cleanup the actor's own
+   stop already does).
 8. **Stryker skips the state model.** With `ignoreStatic`, the machine definition (module-level,
    evaluated once) produces no mutants; the model is the oracle anyway, protected by ownership and
    the path tests rather than by mutation.

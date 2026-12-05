@@ -15,7 +15,7 @@ not CI, are the larger machine cost per PR: [agent-cost.md](agent-cost.md).
 | of which `api-contract` (hash plus type generation) and `release-files` | about 1 s | 0.8 s |
 | `pnpm e2e`: build, serve, one journey with 3 axe scans | about 3 s | `e2e`: 1 min 22 s job; 57 s installing Chromium and its system packages, 8 s the journey |
 | Stryker on two changed core files | about 7 s | `mutants`: PRs only; skipped when no source file changed |
-| Stryker on every source file | about 40 s | `mutants-full`: weekly schedule, not per PR |
+| Stryker on every source file | about 40 s | `mutants-full`: after each merge to `main`, weekly and by hand; not per PR |
 | After-edit hook / before-stop hook | 2 s / 4.5 s | — |
 
 The easiest CI saving left is the browser install: running the `e2e` job in Playwright's container
@@ -46,8 +46,8 @@ Runner-minutes include parallel jobs and are not wall time.
 | Kind | Examples | Assurance lost |
 |---|---|---|
 | Exact reuse | pnpm store cache keyed by the lockfile; Playwright browser cache keyed by its version; `tsc --incremental` in hooks; Stryker's incremental file | None, if cache keys are complete and the producer is trusted |
-| Scoped work | Stryker only on changed files; one browser, one journey | Some: a test elsewhere may cover the change; the weekly `mutants-full` job runs the full set |
-| Stale incremental mutation results | Stryker's incremental file is not invalidated by dev-dependency, environment or snapshot changes, nor by test changes for static mutants | The weekly `mutants-full` job runs `pnpm mutants --force`; run it by hand after toolchain changes (see [test-quality.md](test-quality.md)) |
+| Scoped work | Stryker only on changed files; one browser, one journey | Some: a test elsewhere may cover the change; `mutants-full` runs the full set after each merge |
+| Stale incremental mutation results | Stryker's incremental file is not invalidated by dev-dependency, environment or snapshot changes, nor by test changes for static mutants | `mutants-full` runs `pnpm mutants --force` after each merge and weekly; start it by hand (`workflow_dispatch`) after toolchain changes (see [test-quality.md](test-quality.md)) |
 | Probabilistic omission | Predictive test selection; fewer property runs | Some; never in place of a required check |
 
 ## Never count these as merge evidence
@@ -101,8 +101,8 @@ self-reported). In this template:
 |---|---|---|
 | Fast pre-merge gate | `gate` and `e2e`, the required checks ([repository-setup.md](repository-setup.md)); `mutants` on changed files | `pull_request` |
 | Merge queue | the same `gate` and `e2e` on the merge candidate | `merge_group` |
-| Post-merge run | `gate` and `e2e` on `main` | `push` to `main` |
-| Scheduled deep check | `mutants-full`: every mutant, no incremental file | weekly `schedule` |
+| Post-merge run | `gate`, `e2e` and `mutants-full` (every mutant, no incremental file) on `main` | `push` to `main` |
+| Scheduled deep check | `mutants-full` again, so toolchain drift shows up without a merge | weekly `schedule`, or `workflow_dispatch` by hand |
 
 The suite is small enough that the gate runs everything except mutation, so nothing is selected
 yet. Once a stage selects tests, the post-merge run must run the full set: selection is only safe
@@ -122,7 +122,7 @@ Every job has `timeout-minutes`. Measured on ubuntu-latest over the last 32 runs
 | `gate` | yes | 10 min | 37 s | 49 s |
 | `e2e` | yes | 10 min | 40 s | 82 s |
 | `mutants` | not yet (add once PRs flow) | **15 min**, above the 10-minute budget | 14 s | 38 s |
-| `mutants-full` | no, weekly | 15 min | no run yet | no run yet |
+| `mutants-full` | no; after each merge, weekly, by hand | 15 min | no run yet | no run yet |
 | `evidence` | no (bundles and signs the others' results) | 5 min | no run yet | no run yet |
 
 `mutants` is the one job headed for the required path with a timeout above 10 minutes. Its runs so

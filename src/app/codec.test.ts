@@ -64,6 +64,20 @@ test.each([
   expect(decodeHistory(text).ok).toBe(false);
 });
 
+test.each([
+  ["{", "the stored history is not JSON"],
+  [
+    stored([{ kind: "deposited", commandId: "a", amount: "18446744073709551616" }]),
+    "✖ at most 2^64 - 1\n  → at events[0].amount",
+  ],
+  [
+    stored([{ kind: "opened", commandId: "a b" }]),
+    "✖ not a valid command id\n  → at events[0].commandId",
+  ],
+])("the rejection of %j says why and where", (text, reason) => {
+  expect(decodeHistory(text)).toEqual({ ok: false, error: reason });
+});
+
 test.each(["", "abc", "-1", "1.5", "1e3", "01", "18446744073709551616"])(
   "the amount input %j is rejected",
   (text) => {

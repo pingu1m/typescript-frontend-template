@@ -32,7 +32,7 @@ const amountSchema = z
   .transform((text, context): Amount => {
     const parsed = amount(BigInt(text));
     if (parsed === undefined) {
-      context.addIssue({ code: "custom", message: "at most 2^64 - 1" });
+      context.addIssue("at most 2^64 - 1");
       return z.NEVER;
     }
     return parsed;
@@ -41,7 +41,7 @@ const amountSchema = z
 const commandIdSchema = z.string().transform((text, context): CommandId => {
   const parsed = commandId(text);
   if (parsed === undefined) {
-    context.addIssue({ code: "custom", message: "not a valid command id" });
+    context.addIssue("not a valid command id");
     return z.NEVER;
   }
   return parsed;
