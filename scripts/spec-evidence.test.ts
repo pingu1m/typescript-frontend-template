@@ -98,7 +98,7 @@ test("an approved spec fails on evidence that does not exist", () => {
     "src/x.test.ts": 'test("x replays", () => {});',
   });
   expect(specEvidence(root)).toEqual({
-    problems: ["/specs/x.md: invariant `a` cites `x is a`, which does not exist"],
+    problems: ["/specs/x.md: row `a` cites `x is a`, which does not exist"],
     pending: [],
   });
 });
@@ -111,8 +111,8 @@ test("a draft spec reports evidence that does not exist yet as pending, not as a
     problems: [],
     pending: [
       "/specs/x.md: `Implemented by` names `src/x`, which does not exist yet",
-      "/specs/x.md: invariant `replay-matches` cites `x replays`, which does not exist yet",
-      "/specs/x.md: invariant `a` cites `src/x/a.ts`, which does not exist yet",
+      "/specs/x.md: row `replay-matches` cites `x replays`, which does not exist yet",
+      "/specs/x.md: row `a` cites `src/x/a.ts`, which does not exist yet",
     ],
   });
 });
@@ -135,7 +135,7 @@ test("a draft spec still needs a status, a replay invariant and evidence in ever
   expect(specEvidence(root).problems).toEqual([
     "/specs/x.md: `Status:` must be `draft` or `approved`",
     "/specs/x.md: missing the `replay-matches` invariant (every domain is event-sourced)",
-    "/specs/x.md: invariant `a` names no evidence",
+    "/specs/x.md: row `a` names no evidence",
   ]);
 });
 
@@ -156,8 +156,8 @@ test("a title cited by two specs fails in both, even while one is a draft", () =
     "src/a.test.ts": 'test("the shared replay test", () => {});',
   });
   expect(specEvidence(root).problems.sort()).toEqual([
-    "/specs/a.md: invariant `replay-matches` cites `the shared replay test`, which /specs/b.md also cites; give each domain's test its own title",
-    "/specs/b.md: invariant `replay-matches` cites `the shared replay test`, which /specs/a.md also cites; give each domain's test its own title",
+    "/specs/a.md: row `replay-matches` cites `the shared replay test`, which /specs/b.md also cites; give each domain's test its own title",
+    "/specs/b.md: row `replay-matches` cites `the shared replay test`, which /specs/a.md also cites; give each domain's test its own title",
   ]);
 });
 
@@ -168,7 +168,7 @@ test("a cited title shared by two tests is ambiguous and fails", () => {
     "src/b.test.ts": 'it("x replays", () => {});',
   });
   expect(specEvidence(root).problems).toEqual([
-    "/specs/x.md: invariant `replay-matches` cites `x replays`, which is the title of 2 tests; give the evidence a unique title",
+    "/specs/x.md: row `replay-matches` cites `x replays`, which is the title of 2 tests; give the evidence a unique title",
   ]);
 });
 

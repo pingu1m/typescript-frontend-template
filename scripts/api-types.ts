@@ -7,7 +7,10 @@
  *   never an edit here;
  * - the copy must hash to the lock's SHA-256, next to the upstream commit it was copied from, so a
  *   hand edit of the copy fails and every update names its source;
- * - `src/api/schema.d.ts` must equal what openapi-typescript generates from that file.
+ * - `src/api/schema.d.ts` must equal what openapi-typescript generates from that file;
+ * - any other copy under `contracts/` (a backend's scenarios) has a lock beside it,
+ *   `<name>.lock.json`, in the same format, and must hash to it too. The copy sits in the lock's
+ *   folder under the file name of the lock's `path`.
  *
  * A project with no backend yet has no lock and no `src/api/schema.d.ts`, and passes; a types file
  * without a lock fails. `node scripts/api-types.ts` writes the types; `--check` only compares (the
@@ -17,15 +20,19 @@
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
 import openapiTS, { astToString } from "openapi-typescript";
 import { format, resolveConfig } from "prettier";
 import ts from "typescript";
 
+/** Everything copied from other repositories lives under here. */
+const CONTRACTS_DIR = "contracts";
 /** The folder holding the copied OpenAPI document and its lock. */
 export const API_DIR = "contracts/api";
 /** The lock's file-name ending: where the copy came from and the hash it must have. */
 const LOCK_SUFFIX = ".openapi.lock.json";
+/** The ending of every other copy's lock under `contracts/`. */
+const COPY_LOCK_SUFFIX = ".lock.json";
 /** The generated types. */
 export const TYPES = "src/api/schema.d.ts";
 
@@ -88,8 +95,18 @@ export function contractPath(lock: Lock): string {
   return `${API_DIR}/${basename(lock.path)}`;
 }
 
+/** Where a scenario copy sits: beside its lock, under the upstream file name. */
+export function copyPath(lockPath: string, lock: Lock): string {
+  return `${dirname(lockPath)}/${basename(lock.path)}`;
+}
+
 /** Problems with the lock file at `lockPath`, or with the copy's hash against it. */
-export function lockProblems(lockPath: string, lockText: string, contractText: string): string[] {
+export function lockProblems(
+  lockPath: string,
+  lockText: string,
+  contractText: string,
+  copyOf: (lock: Lock) => string = contractPath,
+): string[] {
   const lock = parseLock(lockText);
   if (lock === undefined) {
     return [`${lockPath}: needs to be JSON with string fields source, commit, path and sha256`];
@@ -101,7 +118,7 @@ export function lockProblems(lockPath: string, lockText: string, contractText: s
   const actual = sha256(contractText);
   if (actual !== lock.sha256) {
     problems.push(
-      `${contractPath(lock)}: SHA-256 ${actual} differs from the lock's ${lock.sha256}; copy the file from ${lock.source}@${lock.commit} and update the lock, never edit the copy`,
+      `${copyOf(lock)}: SHA-256 ${actual} differs from the lock's ${lock.sha256}; copy the file from ${lock.source}@${lock.commit} and update the lock, never edit the copy`,
     );
   }
   return problems;
@@ -125,11 +142,41 @@ export async function generateTypes(
   return format(banner(contract) + astToString(ast), { ...options, filepath: path });
 }
 
+/** The locks under `contracts/` outside `contracts/api/`, as repository paths. */
+export function copyLockFiles(root: string): string[] {
+  const dir = join(root, CONTRACTS_DIR);
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { recursive: true, encoding: "utf8" })
+    .filter((name) => name.endsWith(COPY_LOCK_SUFFIX))
+    .map((name) => `${CONTRACTS_DIR}/${name.split(sep).join("/")}`)
+    .filter((path) => !path.startsWith(`${API_DIR}/`))
+    .sort();
+}
+
+/** Problems with each copy outside `contracts/api/` against the lock beside it. */
+export function copyProblems(root: string): string[] {
+  return copyLockFiles(root).flatMap((lockPath) => {
+    const lockText = readFileSync(join(root, lockPath), "utf8");
+    const lock = parseLock(lockText);
+    if (lock === undefined) return lockProblems(lockPath, lockText, "");
+    const copy = copyPath(lockPath, lock);
+    if (!existsSync(join(root, copy))) {
+      return [`${lockPath}: names \`${lock.path}\`, but \`${copy}\` is missing`];
+    }
+    const copyText = readFileSync(join(root, copy), "utf8");
+    return lockProblems(lockPath, lockText, copyText, (locked) => copyPath(lockPath, locked));
+  });
+}
+
 /**
- * Every problem with the API contract in `root`. With `shouldWrite`, the types file is rewritten
- * instead of compared.
+ * Every problem with the copied contracts in `root`: the API contract and its types, then every
+ * other locked copy. With `shouldWrite`, the types file is rewritten instead of compared.
  */
 export async function contractProblems(root: string, shouldWrite: boolean): Promise<string[]> {
+  return [...(await apiProblems(root, shouldWrite)), ...copyProblems(root)];
+}
+
+async function apiProblems(root: string, shouldWrite: boolean): Promise<string[]> {
   const read = (path: string): string => readFileSync(join(root, path), "utf8");
   const locks = lockFiles(root);
   if (locks.length > 1) {

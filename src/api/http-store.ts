@@ -1,7 +1,8 @@
 /**
  * The ledger service over HTTP: an adapter for a backend built from `python-template` or
  * `rust-template`, typed by the generated `schema.d.ts`. Every response is parsed at this trust
- * boundary; a body that doesn't match the contract is a `bad-response`, never a guess.
+ * boundary; a body that doesn't match the contract is a `bad-response`, never a guess. The
+ * ledger's routes, codes and shapes live here; the domain-free helpers live in `http.ts`.
  */
 import createClient from "openapi-fetch";
 import * as z from "zod";
@@ -20,17 +21,19 @@ import {
   err,
   ok,
 } from "../domain/index.ts";
-import { parseJson, stringifyJson } from "./json.ts";
+import {
+  type ClientFailure,
+  UNSIGNED_64_MAX,
+  decimalId,
+  errorBody,
+  parseBody,
+  reachable,
+} from "./http.ts";
+import { stringifyJson } from "./json.ts";
 import type { components, paths } from "./schema.d.ts";
 
 /** A command body, as the contract types it. */
 type CommandBody = components["schemas"]["CommandRequest"];
-
-/** The largest unsigned 64-bit integer: the contract's bound on ids. */
-const UNSIGNED_64_MAX = 2n ** 64n - 1n;
-
-/** A decimal command id that fits in 64 bits, the only kind the HTTP contract accepts. */
-const DECIMAL_ID = /^(0|[1-9][0-9]{0,19})$/;
 
 /** HTTP 409: another writer appended first. */
 const STATUS_CONFLICT = 409;
@@ -75,8 +78,6 @@ const commandResultSchema = z.object({
   outcome: z.string(),
 });
 
-const errorBodySchema = z.object({ code: z.string(), message: z.string() });
-
 function isDomainCode(code: string): code is DomainError["code"] {
   return Object.hasOwn(DOMAIN_CODES, code);
 }
@@ -89,11 +90,20 @@ function failed(code: FailureCode, message: string): ServiceError {
   return { kind: "failed", code, message };
 }
 
+function clientFailed({ code, message }: ClientFailure): ServiceError {
+  return failed(code, message);
+}
+
+/** Parses a success body; a body that breaks the contract becomes the service's error. */
+function parsed<T>(schema: z.ZodType<T>, text: string): Result<T, ServiceError> {
+  const result = parseBody(schema, text);
+  return result.ok ? result : err(clientFailed(result.error));
+}
+
 /** The contract's body for a command, or `undefined` when its id is not a 64-bit number. */
 function commandBody(command: Command): CommandBody | undefined {
-  if (!DECIMAL_ID.test(command.id)) return undefined;
-  const id = BigInt(command.id);
-  if (id > UNSIGNED_64_MAX) return undefined;
+  const id = decimalId(command.id);
+  if (id === undefined) return undefined;
   switch (command.kind) {
     case "deposit":
     case "withdraw":
@@ -106,39 +116,15 @@ function commandBody(command: Command): CommandBody | undefined {
 
 /** Maps a refusal to the service's error, from the status and the `{code, message}` body. */
 function refusal(status: number, body: unknown): ServiceError {
-  const parsed = errorBodySchema.safeParse(body);
-  if (!parsed.success) {
+  const refused = errorBody(body);
+  if (refused === undefined) {
     return failed("bad-response", `HTTP ${String(status)} without an error body`);
   }
-  const { code, message } = parsed.data;
+  const { code, message } = refused;
   if (status === STATUS_CONFLICT) return { kind: "conflict" };
   if (status === STATUS_REJECTED && isDomainCode(code)) return { kind: "rejected", code };
   if (status !== STATUS_REJECTED && isServerFailure(code)) return failed(code, message);
   return failed("bad-response", `HTTP ${String(status)} with unknown code \`${code}\``);
-}
-
-/** Parses a success body with `schema`, or reports it as a `bad-response`. */
-function parseBody<T>(schema: z.ZodType<T>, text: string): Result<T, ServiceError> {
-  let json: unknown;
-  try {
-    json = parseJson(text);
-  } catch {
-    return err(failed("bad-response", "the response is not JSON"));
-  }
-  const parsed = schema.safeParse(json);
-  return parsed.success
-    ? ok(parsed.data)
-    : err(failed("bad-response", z.prettifyError(parsed.error)));
-}
-
-async function reachable<T>(
-  call: () => Promise<Result<T, ServiceError>>,
-): Promise<Result<T, ServiceError>> {
-  try {
-    return await call();
-  } catch (error) {
-    return err(failed("unreachable", error instanceof Error ? error.message : String(error)));
-  }
 }
 
 export type HttpStoreOptions = {
@@ -153,6 +139,7 @@ export type HttpStoreOptions = {
 /**
  * The service over the HTTP contract. Command ids must be decimal numbers below 2^64, because
  * the contract's ids are; any other id is refused as `invalid-request` before a request is sent.
+ * `newCommandId` in `src/app/handle.ts` makes ids of that kind, so the shipped screens work over it.
  */
 export function createHttpStore(options: HttpStoreOptions): LedgerService {
   const client = createClient<paths>({
@@ -168,7 +155,7 @@ export function createHttpStore(options: HttpStoreOptions): LedgerService {
     });
     return data === undefined
       ? err(refusal(response.status, error))
-      : parseBody(accountViewSchema, data);
+      : parsed(accountViewSchema, data);
   }
 
   async function send(command: Command): Promise<Result<null, ServiceError>> {
@@ -183,9 +170,12 @@ export function createHttpStore(options: HttpStoreOptions): LedgerService {
       parseAs: "text",
     });
     if (data === undefined) return err(refusal(response.status, error));
-    const result = parseBody(commandResultSchema, data);
+    const result = parsed(commandResultSchema, data);
     return result.ok ? ok(null) : result;
   }
 
-  return { read: () => reachable(read), send: (command) => reachable(() => send(command)) };
+  return {
+    read: () => reachable(read, clientFailed),
+    send: (command) => reachable(() => send(command), clientFailed),
+  };
 }

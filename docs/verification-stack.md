@@ -69,7 +69,7 @@ against Y, trusting Z". What each check here trusts is in the
 dirty flag, Node, pnpm and TypeScript versions, the `pnpm-lock.yaml` id, the git ids of
 `contracts/`, `specs/`, `e2e/`, the reference rules (`src/domain/spec-table.test.ts`,
 `src/domain/properties.test.ts`), `scripts/`, `eslint.config.js`, `.dependency-cruiser.cjs`, the
-three `tsconfig` files, the Vite, Playwright and Stryker configs, every
+four `tsconfig` files, the Vite, Playwright and Stryker configs, every
 [lane-D path](trusted-merge.md#lane-d-paths) (agent config, `.github/`, `renovate.json`,
 `osv-scanner.toml`, `.node-version`, `pnpm-workspace.yaml`, `package.json`; a missing one records an
 empty id), and the result and time of every

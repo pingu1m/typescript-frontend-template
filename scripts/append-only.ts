@@ -27,6 +27,11 @@ export const BOOTSTRAP_ALLOWANCE = ".github/append-only-bootstrap.txt";
 /** The one file name in an append-only folder that grows: a new corpus file adds its key. */
 const GROWING_FILE = "expected-state.json";
 
+/** Points a deletion at the one way to delete: the owner's allowance for the example corpus. */
+const DELETE_HINT =
+  `Replacing the template's example? The owner lists the file in ${BOOTSTRAP_ALLOWANCE} ` +
+  "(docs/repository-setup.md#starting-a-new-project)";
+
 /** What the check compares against; CI checks out full history, so it exists there. */
 const BASE_REF = "origin/main";
 
@@ -102,6 +107,8 @@ export function appendOnlyProblems(
         const after = existsSync(join(root, path)) ? readFileSync(join(root, path), "utf8") : "";
         return growingFileProblems(path, git("show", `${base}:${path}`) ?? "{}", after);
       }
-      return [`${path}: append-only; add a new file instead of changing this one`];
+      return status === "D"
+        ? [`${path}: append-only; add a new file instead of deleting this one. ${DELETE_HINT}`]
+        : [`${path}: append-only; add a new file instead of changing this one`];
     });
 }

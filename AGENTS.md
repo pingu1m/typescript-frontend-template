@@ -40,6 +40,7 @@ pnpm typecheck
 | change parsing in `src/app/codec.ts` | add a rejection case to `src/app/codec.test.ts` for each new shape; every file in `contracts/events/` must still replay (`src/app/corpus.test.ts`) |
 | need a newer API contract, or your own backend's | copy the OpenAPI file from a merged commit of the backend repository named in the lock (or your backend's), write the lock's `source`, `commit`, `path` and SHA-256 (owner-approved), then `pnpm api-types`; recipe in [contracts/api/README.md](contracts/api/README.md) |
 | change a screen in `src/ui` | `pnpm test` and `pnpm e2e` |
+| change a test helper (`src/testing/`, or a function several tests call) | `pnpm mutants --force` before opening the PR: incremental mode reuses cached results that the changed helper may no longer earn ([docs/test-quality.md](docs/test-quality.md#mutation-testing-stryker)) |
 | change a consequential workflow (close, pay, delete) | its XState model is intent: owner-approved, like a spec |
 | need a new dependency | **stop and ask**: propose the package, its npm and repository links, its weekly downloads and why the platform or existing deps don't do |
 

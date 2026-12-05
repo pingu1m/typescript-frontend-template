@@ -64,11 +64,15 @@ function isConflict(result: Result<unknown, HandleError>): boolean {
   return result.error.error.code === "conflict";
 }
 
-/** A fresh idempotency key. The shell owns randomness so the core never reads it. */
+/**
+ * A fresh idempotency key: 64 random bits written in decimal, the id the backends' HTTP contract
+ * takes (`src/api/http-store.ts` refuses any other), so a screen works over either service. The
+ * shell owns randomness so the core never reads it.
+ */
 export function newCommandId(): CommandId {
-  const fresh = commandId(crypto.randomUUID());
+  const fresh = commandId(String(crypto.getRandomValues(new BigUint64Array(1))));
   if (fresh === undefined) {
-    throw new Error("crypto.randomUUID returned a malformed id");
+    throw new Error("crypto.getRandomValues returned a malformed id");
   }
   return fresh;
 }

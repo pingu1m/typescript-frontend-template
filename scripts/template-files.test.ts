@@ -3,8 +3,8 @@
  * GitHub and the gate read here, the twin is what Copier writes into a new project (it skips a file
  * whose `.jinja` sibling exists). Three kinds:
  *
- * - `.github/CODEOWNERS.jinja` renders, with the default answers, to the plain file; editing one
- *   without the other fails here.
+ * - `.github/CODEOWNERS.jinja` renders, with the default answers, to the plain file minus its last
+ *   block, which lists the template-only files; editing one without the other fails here.
  * - `package.json.jinja` reads the plain `package.json` and renames the package, so the two can't
  *   drift and the update bot only ever edits the plain file.
  * - `README.md.jinja` is the project's own README, not the template's pitch: it uses only
@@ -18,11 +18,20 @@ import { describe, expect, test } from "vitest";
 import { docPaths } from "./doc-paths.ts";
 import { ROOT } from "./gate.ts";
 
-/** The plain files whose `.jinja` twin renders to exactly the same text with the defaults. */
+/**
+ * The plain files whose `.jinja` twin renders to the same text with the defaults, up to the line
+ * that starts the template-only block.
+ */
 const MIRRORS = [".github/CODEOWNERS"];
 
 /** Every plain file with a `.jinja` twin. */
 const TWINS = [...MIRRORS, "package.json", "README.md"];
+
+/** Starts the plain CODEOWNERS block that only the template has. */
+const TEMPLATE_ONLY_HEADER = "# Template only:";
+
+/** Files the template runs that a generated project must not get. */
+const TEMPLATE_ONLY_FILES = [".github/workflows/generated-project.yml"];
 
 /** The whole `package.json.jinja`: the plain file, with the template's name replaced. */
 const PACKAGE_TWIN = `{% filter replace('"name": "typescript-frontend-template"', '"name": "' ~ project_name ~ '"') %}{% include 'package.json' %}{% endfilter %}`;
@@ -41,6 +50,17 @@ function defaultAnswers(copierYml: string): ReadonlyMap<string, string> {
     else if (value !== undefined && question !== undefined) answers.set(question, value);
   }
   return answers;
+}
+
+/** The paths listed in Copier's `_exclude:` block. */
+function excluded(copierYml: string): readonly string[] {
+  const block = /^_exclude:\n((?: {2}- .+\n)+)/m.exec(copierYml)?.[1] ?? "";
+  return block.split("\n").flatMap((line) => /^ {2}- (.+)$/.exec(line)?.[1] ?? []);
+}
+
+/** The path of each CODEOWNERS rule, without its leading slash. */
+function ownedPaths(codeowners: string): readonly string[] {
+  return codeowners.split("\n").flatMap((line) => /^\/(\S+)\s/.exec(line)?.[1] ?? []);
 }
 
 /** Replaces each `{{ name }}` with its answer; any other Jinja syntax is an error. */
@@ -72,7 +92,29 @@ describe.skipIf(!existsSync(COPIER))("the Copier template", () => {
 
   test.each(MIRRORS)("the %s twin renders to the plain file", (plain) => {
     const twin = readFileSync(join(ROOT, `${plain}.jinja`), "utf8");
-    expect(render(twin, defaultAnswers(copierYml))).toBe(readFileSync(join(ROOT, plain), "utf8"));
+    const [shared] = readFileSync(join(ROOT, plain), "utf8").split(TEMPLATE_ONLY_HEADER);
+    expect(render(twin, defaultAnswers(copierYml))).toBe(shared);
+  });
+
+  test("Copier leaves the template-only files out of a project", () => {
+    expect(excluded(copierYml)).toEqual(expect.arrayContaining(TEMPLATE_ONLY_FILES));
+    expect(TEMPLATE_ONLY_FILES.filter((path) => !existsSync(join(ROOT, path)))).toEqual([]);
+  });
+
+  test("the project's CODEOWNERS lists no file that only the template has", () => {
+    const projectOwners = ownedPaths(readFileSync(join(ROOT, ".github/CODEOWNERS.jinja"), "utf8"));
+    const templateOnly = (path: string): boolean =>
+      excluded(copierYml).includes(path) || path.endsWith(".jinja");
+    expect(projectOwners.filter(templateOnly)).toEqual([]);
+    const [, block = ""] = readFileSync(join(ROOT, ".github/CODEOWNERS"), "utf8").split(
+      TEMPLATE_ONLY_HEADER,
+    );
+    expect(ownedPaths(block).filter((path) => !templateOnly(path))).toEqual([]);
+  });
+
+  test("excluded reads the _exclude block and ownedPaths reads rule paths", () => {
+    expect(excluded("x: 1\n_exclude:\n  - a\n  - b/c.yml\nq:\n")).toEqual(["a", "b/c.yml"]);
+    expect(ownedPaths("# c\n/a/  @o\n/b.ts @o\n")).toEqual(["a/", "b.ts"]);
   });
 
   test.each(TWINS)("Copier does not exclude the rendered %s twin", (plain) => {

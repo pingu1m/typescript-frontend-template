@@ -7,6 +7,7 @@ import {
   TYPES,
   contractPath,
   contractProblems,
+  copyLockFiles,
   generateTypes,
   lockProblems,
   sha256,
@@ -37,7 +38,10 @@ function repository(files: Readonly<Record<string, string>>): string {
   scratch.push(root);
   mkdirSync(join(root, API_DIR), { recursive: true });
   mkdirSync(join(root, "src", "api"), { recursive: true });
-  for (const [path, text] of Object.entries(files)) writeFileSync(join(root, path), text);
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(join(root, path, ".."), { recursive: true });
+    writeFileSync(join(root, path), text);
+  }
   return root;
 }
 
@@ -112,4 +116,52 @@ test("the Unsigned64 schema becomes bigint in the generated types", async () => 
   });
   const generated = await generateTypes(ROOT, "contracts/api/x.json", contract);
   expect(generated).toContain("readonly Unsigned64: bigint;");
+});
+
+/** A backend scenario copied with its lock, the way `contracts/api/` copies its OpenAPI file. */
+const SCENARIO = "scenario: receive\ngiven nothing\nwhen receive 5\nthen on-hand 5\n";
+/** See {@link SCENARIO}. */
+const SCENARIO_LOCK = JSON.stringify({
+  ...LOCKED,
+  path: "contracts/inventory/basic.scenario",
+  sha256: sha256(SCENARIO),
+});
+
+test("a scenario copy that hashes to the lock beside it passes", async () => {
+  const root = repository({
+    "contracts/inventory/basic.scenario": SCENARIO,
+    "contracts/inventory/basic.lock.json": SCENARIO_LOCK,
+  });
+  expect(await contractProblems(root, false)).toEqual([]);
+});
+
+test("an edited, missing or unlocked-format scenario copy fails", async () => {
+  const edited = repository({
+    "contracts/inventory/basic.scenario": `${SCENARIO}then on-hand 6\n`,
+    "contracts/inventory/basic.lock.json": SCENARIO_LOCK,
+  });
+  const [problem = ""] = await contractProblems(edited, false);
+  expect(problem).toMatch(/^contracts\/inventory\/basic\.scenario: SHA-256 [0-9a-f]{64} differs/);
+  expect(problem).toContain(
+    "copy the file from pingu1m/ride-booking@8cb54e6961f7633bed47f2049997d634eb69fe7d",
+  );
+  const missing = repository({ "contracts/inventory/basic.lock.json": SCENARIO_LOCK });
+  expect(await contractProblems(missing, false)).toEqual([
+    "contracts/inventory/basic.lock.json: names `contracts/inventory/basic.scenario`, but `contracts/inventory/basic.scenario` is missing",
+  ]);
+  const broken = repository({ "contracts/inventory/basic.lock.json": "{}" });
+  expect(await contractProblems(broken, false)).toEqual([
+    "contracts/inventory/basic.lock.json: needs to be JSON with string fields source, commit, path and sha256",
+  ]);
+});
+
+test("scenario locks are found at any depth, and the API lock is left to its own check", () => {
+  const root = repository({
+    "contracts/api/booking.openapi.lock.json": JSON.stringify(LOCKED),
+    "contracts/b/x.lock.json": "{}",
+    "contracts/a/deep/y.lock.json": "{}",
+    "contracts/a/notes.json": "{}",
+  });
+  expect(copyLockFiles(root)).toEqual(["contracts/a/deep/y.lock.json", "contracts/b/x.lock.json"]);
+  expect(copyLockFiles(join(root, "nowhere"))).toEqual([]);
 });

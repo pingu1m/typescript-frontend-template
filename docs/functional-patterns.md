@@ -160,6 +160,26 @@ same state" smell with extra steps. `useOptimistic` must be called inside an Act
 and its value reverts when the Action ends; here the log already updates synchronously, so it is
 not needed.
 
+## Dialogs and focus
+
+The example's confirm dialog (`src/ui/CloseAccount.tsx`) is a **non-modal** `<dialog open>`,
+because jsdom, where the component tests run, has no `showModal()`. It moves focus into itself
+(`autoFocus` on the safe button) and nothing more: Tab can leave it, Escape does not close it, and
+focus is not returned to the trigger when it closes. That is enough for this example's journey; it
+is not a modal dialog in the WAI-ARIA sense. If your spec promises a modal (focus trapped,
+Escape closes, focus returns):
+
+- **Open it with `showModal()`** from a ref in the component that owns the `<dialog>`: the browser
+  then makes the rest of the page inert (focus can't leave) and turns Escape into a `cancel` event
+  (official: HTML standard, MDN). Send the workflow's cancel event from `onCancel`, so the XState
+  model stays the only place that decides what closing means.
+- **Return focus** to the button that opened it when the dialog closes: keep that button in a ref
+  and call `focus()` on it in the same handler that sends `cancel` or `confirm`.
+- **Test it in two places.** In Vitest, assert that Escape sends `cancel` and that focus lands back
+  on the trigger; stub `HTMLDialogElement.prototype.showModal` there, since jsdom lacks it. Test that
+  Tab stays inside only in the Playwright journey (`e2e/journey.spec.ts`), because only a real
+  browser makes the page inert.
+
 ## How each technique is enforced
 
 Guidance (this page, `AGENTS.md`, the `decider-core` skill, the example code) tells agents what to

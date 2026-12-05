@@ -18,7 +18,7 @@ Human reviewer: <!-- a different person from "Launched by" -->
 
 <!-- These boxes are self-asserted, so they are not evidence; the CI results are. -->
 
-- [ ] `pnpm gate` passes locally (and `pnpm e2e` if a screen changed)
+- [ ] `pnpm gate` passes locally (and `pnpm e2e` if a screen changed; `pnpm mutants --force` if a test helper changed)
 - [ ] New or changed invariants have a property or spec-table check; new workflows have a state model with path tests
 - [ ] No gate, property, contract, model or journey was weakened
 - [ ] I reread the diff for removed behavior

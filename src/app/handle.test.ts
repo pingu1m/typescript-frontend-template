@@ -92,9 +92,13 @@ test("submit gives up after three conflicts in a row", () => {
   expect(attempts).toBe(3);
 });
 
-test("fresh command ids are valid and distinct", () => {
-  const ids = new Set(Array.from({ length: 100 }, newCommandId));
-  expect(ids.size).toBe(100);
+test("fresh command ids are distinct 64-bit decimal numbers", () => {
+  const ids = Array.from({ length: 100 }, newCommandId);
+  expect(new Set(ids).size).toBe(100);
+  for (const fresh of ids) {
+    expect(fresh).toMatch(/^(0|[1-9][0-9]{0,19})$/);
+    expect(BigInt(fresh)).toBeLessThan(2n ** 64n);
+  }
 });
 
 test.each([
@@ -123,10 +127,19 @@ test.each([
 });
 
 test("a malformed random id fails loudly instead of becoming a command id", () => {
-  const randomUUID = vi.spyOn(crypto, "randomUUID").mockReturnValue("a-b-c-d-e f");
+  vi.stubGlobal(
+    "BigUint64Array",
+    class {
+      toString() {
+        return "a b";
+      }
+    },
+  );
+  const random = vi.spyOn(crypto, "getRandomValues").mockImplementation((array) => array);
   try {
-    expect(newCommandId).toThrow("crypto.randomUUID returned a malformed id");
+    expect(newCommandId).toThrow("crypto.getRandomValues returned a malformed id");
   } finally {
-    randomUUID.mockRestore();
+    random.mockRestore();
+    vi.unstubAllGlobals();
   }
 });

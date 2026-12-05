@@ -7,9 +7,12 @@ _answers_file: .copier-answers.yml
 # `README.md`, `package.json` and `.github/CODEOWNERS` have a `.jinja` twin: Copier writes the
 # rendered twin and skips the plain file. Never list them here, or the project gets neither. A test
 # keeps each pair in step (scripts/template-files.test.ts).
+# `generated-project.yml` tests the template by generating a project from it; in a project it
+# would generate nothing and still bill a runner on every push.
 _exclude:
   - copier.yml
   - .git
+  - .github/workflows/generated-project.yml
 
 project_name:
   type: str

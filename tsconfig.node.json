@@ -6,5 +6,5 @@
     "moduleResolution": "NodeNext",
     "types": ["node"]
   },
-  "include": ["scripts", "e2e", "vite.config.ts", "playwright.config.ts"]
+  "include": ["scripts", "vite.config.ts", "playwright.config.ts"]
 }
