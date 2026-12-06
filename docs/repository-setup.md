@@ -137,7 +137,9 @@ deleted. It lives under `.github/`, so CODEOWNERS routes it to the owner and age
 git ls-files contracts/events/ledger > .github/append-only-bootstrap.txt
 ```
 
-Delete the file once the example is gone. A merged plan that names it moves into a `done/` folder
+The removal PR needs the file, because the check compares that PR with `origin/main`, where the
+corpus still exists. Delete it (the owner, since it is under `.github/`) in the first PR after the
+removal merges, so a listed path that ever comes back is protected again. A merged plan that names it moves into a `done/` folder
 in `plans/` rather than being edited ([plans/README.md](../plans/README.md)).
 
 | What | Where | What to do |

@@ -5,6 +5,9 @@
  * `README.md`, `ARCHITECTURE.md`, `AGENTS.md`, `docs/` (ADRs included), `plans/` and every
  * `README.md` under `contracts/`. A plan under `plans/done/` is a record of finished work and is
  * not checked: a later PR that removes a path it names moves the plan there instead of editing it.
+ * A plan not yet done may list the files its work creates or deletes, as backticked paths in its
+ * `## Creates` and `## Deletes` sections; those paths may be missing anywhere in that plan. Every
+ * other path in a plan, and every path on every other page, must exist.
  *
  * The example domain is the one exception. The template's own manual (`AGENTS.md` and `docs/`,
  * which `copier update` keeps in sync) shows the example's files by name; a project that replaced
@@ -44,11 +47,14 @@ export function docPaths(text: string): string[] {
   return paths;
 }
 
+/** The folder of implementation plans. */
+const PLANS = "plans";
+
 /** Folders whose Markdown files are checked, every level down. */
-const DOC_DIRS = ["docs", "plans"];
+const DOC_DIRS = ["docs", PLANS];
 
 /** Where finished plans go; they record what was done, so the paths they name may be gone. */
-const DONE_PLANS = join("plans", "done");
+const DONE_PLANS = join(PLANS, "done");
 
 /** Root pages that are checked. */
 const ROOT_DOCS = ["README.md", "ARCHITECTURE.md", "AGENTS.md"];
@@ -64,6 +70,27 @@ const CHECKLIST_HEADING = "## Starting a new project";
 
 /** The checklist's column of example paths. */
 const WHERE = "Where";
+
+/** Sections of a plan listing files its work creates or deletes, which may not exist yet or any more. */
+const PLANNED_SECTIONS = ["## Creates", "## Deletes"];
+
+/** The backticked paths in a plan's {@link PLANNED_SECTIONS}. */
+function plannedPaths(plan: string): string[] {
+  let isPlanned = false;
+  const lines = plan.split("\n").filter((line) => {
+    if (line.startsWith("## ")) isPlanned = PLANNED_SECTIONS.includes(line.trim());
+    return isPlanned;
+  });
+  return docPaths(lines.join("\n"));
+}
+
+/** The paths a doc names, minus a plan's own Creates and Deletes paths. */
+function planned(relative: string, text: string): string[] {
+  const paths = docPaths(text);
+  if (!relative.startsWith(`${PLANS}/`)) return paths;
+  const exempt = new Set(plannedPaths(text));
+  return paths.filter((path) => !exempt.has(path));
+}
 
 /** The template's own manual: pages that may name the example's files after it is replaced. */
 function isTemplatePage(relative: string): boolean {
@@ -119,7 +146,7 @@ export function checkDocPaths(root: string): string[] {
   ];
   const isReplacedExample = replacedExample(root);
   return docs.flatMap((doc) =>
-    docPaths(readFileSync(doc, "utf8"))
+    planned(relativePath(root, doc), readFileSync(doc, "utf8"))
       .filter((path) => {
         const relative = path.replace(/^\.\//, "");
         const top = relative.split("/")[0] ?? "";

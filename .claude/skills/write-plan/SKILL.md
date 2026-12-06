@@ -42,14 +42,18 @@ plans, apply these rules, each because a smaller model follows the plan literall
    it. A wrong fact forces improvisation.
 2. **Test first, per step.** Each step opens with the exact test (file, title, assertions). Never
    collect the tests in a final step: a trimmed last step hides every gap before it.
-3. **A Done-when command per step** with its expected output, e.g. `pnpm exec vitest run <file>`
-   prints `3 passed`.
+3. **A Done-when command per step** with its expected output, and it includes a type check:
+   `pnpm typecheck` exits 0 and `pnpm exec vitest run <file>` prints `3 passed`, or `pnpm gate`.
+   Vitest strips types, so a step finished on Vitest alone can leave `tsc` red; `pnpm tidy` fails
+   a cheap step whose Done when line has none. Order the steps so the project type-checks after
+   each one.
 4. **Exact code for fragile logic** (parsing, ids, retries, state transitions, the store's
    version check). Prose is fine for wiring.
 5. **A reason for every non-obvious rule**, in one clause, so conflicts are resolved by reason
    and not by guess.
 6. **Interfaces per step:** what the step consumes (functions, types, events it calls or reads)
-   and what it produces (exports, events, props) for later steps.
+   and what it produces (exports, events, props) for later steps. Export only what a later step or
+   existing code imports: knip fails the gate on any other export.
 7. **No soft words** in step bodies: "about", "similar", "as needed", "etc.", "something like".
    Name the function, file, test and command.
 8. **Small steps:** at most about 150 diff lines each.
@@ -58,13 +62,17 @@ plans, apply these rules, each because a smaller model follows the plan literall
 10. **Review focus:** end with up to five inputs the tests don't cover that are most likely to
     bite (the largest amount, an empty history, a retry after a conflict, a closed account), so
     the reviewer knows where to look.
+11. **Creates and Deletes:** list every file a step creates under `## Creates` and every file it
+    deletes under `## Deletes`, one backticked path per bullet, so `pnpm tidy` accepts them.
 
 Frontier plans hold only the goal, spec ids, area and the gate command: no step list, no emphasis
 words, no rules the spec already states.
 
 ## 4. Check before handing off
 
-- [ ] `pnpm tidy` passes (paths in the plan exist; a cheap plan is complete).
+- [ ] `pnpm tidy` passes: every path in the plan exists, except the files listed in its
+      `## Creates` and `## Deletes` sections (one backticked path per bullet); a cheap plan is
+      complete.
 - [ ] No two instructions conflict; where they could, the plan says which wins.
 - [ ] The completion report asks for each step's Done-when output, each deviation and each test
       weakened or skipped.

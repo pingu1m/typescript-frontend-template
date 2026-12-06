@@ -20,6 +20,9 @@ const REQUIREMENT_ID = /^R\d+$/;
 const EARS =
   /^(?:WHILE [^,]+?,? )?(?:(?:WHEN|IF) [^,]+?,? (?:THEN )?)?(?:WHERE [^,]+?,? )?THE [A-Z0-9 _-]+? SHALL (?:NOT )?\S.*$/i;
 
+/** A comma that does not open the next clause: a list inside a clause, which {@link EARS} reads as its end. */
+const LIST_COMMA = /,(?! (?:THE|THEN|WHEN|IF|WHERE) )/i;
+
 /** Each SHALL in a row; a row holds exactly one behavior. */
 const SHALL = /\bshall\b/gi;
 
@@ -55,7 +58,12 @@ export function requirementRows(markdown: string): [string, string][] {
 /** What is wrong with one requirement sentence, each phrased with its fix. */
 export function requirementProblems(text: string): string[] {
   const problems: string[] = [];
-  if (!EARS.test(text)) {
+  const [beforeShall = ""] = text.split(SHALL);
+  if (!EARS.test(text) && LIST_COMMA.test(beforeShall)) {
+    problems.push(
+      "is not one EARS sentence; a comma ends the WHEN, IF, WHILE or WHERE clause, so join a list inside one with `or` or `and`",
+    );
+  } else if (!EARS.test(text)) {
     problems.push(
       "is not one EARS sentence; write it as `WHEN <trigger> THE SYSTEM SHALL <response>` (or the ubiquitous, WHILE, IF … THEN or WHERE form)",
     );

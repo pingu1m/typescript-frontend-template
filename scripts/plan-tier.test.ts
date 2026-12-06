@@ -23,11 +23,11 @@ function cheapPlan(without: readonly string[] = []): string {
       "",
       "### Step 1: parse",
       "",
-      "Done when: `pnpm test` → 1 passed",
+      "Done when: `pnpm test` → 1 passed, and `pnpm typecheck` exits 0",
       "",
       "### Step 2: render",
       "",
-      "Done when: `pnpm test` → 2 passed",
+      "Done when: `pnpm gate` ends with every gate `ok`",
     ].join("\n"),
   };
   return [
@@ -65,10 +65,23 @@ test("a cheap-tier plan with no steps fails", () => {
 });
 
 test("a step without a Done when line fails and is named", () => {
-  const plan = cheapPlan().replace("Done when: `pnpm test` → 2 passed", "Run the tests.");
+  const plan = cheapPlan().replace(
+    "Done when: `pnpm gate` ends with every gate `ok`",
+    "Run the tests.",
+  );
   expect(cheapPlanProblems(plan)).toEqual([
     "step `### Step 2: render` has no Done when line; add the command and its expected output",
   ]);
+});
+
+test("a step whose Done when runs only Vitest fails, because Vitest strips types", () => {
+  const plan = cheapPlan().replace(", and `pnpm typecheck` exits 0", "");
+  expect(cheapPlanProblems(plan)).toEqual([
+    "step `### Step 1: parse` has no type check in its Done when line; Vitest strips types, so add `pnpm typecheck` (or end with `pnpm gate`)",
+  ]);
+  expect(
+    cheapPlanProblems(plan.replace("`pnpm test`", "`pnpm exec tsc --noEmit -p tsconfig.json`")),
+  ).toEqual([]);
 });
 
 test("every plan file but the README is checked, and problems name the file", () => {

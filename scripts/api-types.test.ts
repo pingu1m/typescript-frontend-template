@@ -155,6 +155,16 @@ test("an edited, missing or unlocked-format scenario copy fails", async () => {
   ]);
 });
 
+test("a locked copy renamed to `.pending` fails with the backend-first route", async () => {
+  const renamed = repository({
+    "contracts/inventory/basic.scenario.pending": SCENARIO,
+    "contracts/inventory/basic.lock.json": SCENARIO_LOCK,
+  });
+  expect(await contractProblems(renamed, false)).toEqual([
+    "contracts/inventory/basic.lock.json: `contracts/inventory/basic.scenario` was renamed to `.pending`; a locked copy stays as the backend ships it, so rename it back and write the new rule as your own `.scenario.pending` file (docs/spec-governance.md, Rule changes the backend owns)",
+  ]);
+});
+
 test("scenario locks are found at any depth, and the API lock is left to its own check", () => {
   const root = repository({
     "contracts/api/booking.openapi.lock.json": JSON.stringify(LOCKED),

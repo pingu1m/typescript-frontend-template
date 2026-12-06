@@ -2,7 +2,8 @@
  * Every row of an evidence table in `specs/` must name evidence that exists, and only its own.
  *
  * In each spec package, a table whose header has an `Evidence` column lists invariants or
- * requirements; messages call either a "row". Every row
+ * requirements, a `Pinned by` column lists edge cases and a `Check` column non-functional rows;
+ * messages call any of them a "row". Every row
  * names at least one piece of evidence in backticks: a test title (which must exist as
  * `test("title", ...)` in a test file) or a path (which must exist in the repository). Every spec
  * must also contain a `replay-matches` invariant, because every domain here is event-sourced.
@@ -98,7 +99,13 @@ function testTitles(root: string): ReadonlyMap<string, number> {
   return titles;
 }
 
-/** The `[row id, evidence cell]` pairs from tables that have an `Evidence` column. */
+/**
+ * Headers of a column that cites evidence: requirements and invariants (`Evidence`), the edge-case
+ * table (`Pinned by`) and non-functional rows (`Check`).
+ */
+const EVIDENCE_COLUMNS = ["Evidence", "Pinned by", "Check"];
+
+/** The `[row id, evidence cell]` pairs from tables that have an evidence column. */
 export function evidenceRows(markdown: string): [string, string][] {
   const rows: [string, string][] = [];
   let column: number | undefined;
@@ -113,7 +120,7 @@ export function evidenceRows(markdown: string): [string, string][] {
       .map((cell) => cell.trim());
     if (cells.every((cell) => /^[-: ]*$/.test(cell))) continue;
     if (column === undefined) {
-      const index = cells.indexOf("Evidence");
+      const index = cells.findIndex((cell) => EVIDENCE_COLUMNS.includes(cell));
       column = index >= 0 ? index : undefined;
     } else {
       rows.push([(cells[0] ?? "").replaceAll("`", ""), cells[column] ?? ""]);

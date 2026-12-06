@@ -33,9 +33,18 @@ You are implementing this plan literally.
 <Each a fact the planner checked by running it: a function's signature, a type's fields, a test
 title, a command's output. Mark anything unchecked UNVERIFIED; step 1 checks it first.>
 
+## Creates
+
+<Each file a step creates, one backticked path per bullet. `pnpm tidy` accepts these paths in this
+plan before they exist; any other missing path fails. Write "none" if no step creates a file.>
+
+## Deletes
+
+<Each file a step deletes, one backticked path per bullet, or "none".>
+
 ## Allowed files
 
-<Every file a step may create or change, in backticks. Anything else is a deviation.>
+<Every file a step may create, change or delete, in backticks. Anything else is a deviation.>
 
 ## Forbidden
 
@@ -66,7 +75,13 @@ Stop, write what happened under Deviations, and hand back when:
 **Change:** <the exact function, component or type to add or change. For fragile logic (parsing,
 ids, retries, state transitions) give the code itself, with the reason in one clause.>
 
-**Done when:** `pnpm exec vitest run <test file>` prints `<N> passed`, 0 failed.
+**Interfaces:** consumes <functions, types, events it calls or reads>; produces <exports, events,
+props a later step uses>. Export only what a later step or existing code imports: knip fails the
+gate on any other export.
+
+**Done when:** `pnpm typecheck` exits 0 and `pnpm exec vitest run <test file>` prints `<N> passed`.
+Vitest strips types, so it passes code `tsc` rejects; `pnpm tidy` fails a step whose Done when line
+has no type check. Order the steps so the project type-checks after each one.
 
 ### Step 2: <short name>
 
@@ -77,7 +92,14 @@ ids, retries, state transitions) give the code itself, with the reason in one cl
 
 **Change:** <...>
 
+**Interfaces:** consumes <...>; produces <...>.
+
 **Done when:** `pnpm gate` ends with every gate `ok`.
+
+## Review focus
+
+<Up to five inputs the tests don't cover that are most likely to bite (the largest amount, an
+empty history, a retry after a conflict, a closed account), so the reviewer knows where to look.>
 
 ## Deviations
 

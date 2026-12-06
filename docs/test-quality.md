@@ -96,6 +96,10 @@ the mutator and the reason a reader can check, in this form:
 // Stryker disable next-line ConditionalExpression: <why no input can tell the two versions apart>
 ```
 
+Put the comment on its own line directly above the line that holds the mutant. Placed between two
+calls of a method chain (after `.filter(...)`, before `.sort(...)`), it did not apply in a test
+drive; extract the callback into a named function and put the comment above the line in it.
+
 Shapes that come up again and again in this code (examples are in `src/`, search for
 `Stryker disable`):
 

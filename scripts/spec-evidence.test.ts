@@ -65,6 +65,22 @@ test("only tables with an Evidence column yield invariants", () => {
   ]);
 });
 
+test("an edge case's Pinned by cell and a non-functional row's Check cell are evidence too", () => {
+  const markdown = [
+    "| Case | Expected | Pinned by |",
+    "|---|---|---|",
+    "| zero minutes | rejected | test `a zero-length slot is rejected` |",
+    "",
+    "| Target | Number | Check |",
+    "|---|---|---|",
+    "| bundle | 200 kB | `scripts/bundle-budget.ts` |",
+  ].join("\n");
+  expect(evidenceRows(markdown)).toEqual([
+    ["zero minutes", "test `a zero-length slot is rejected`"],
+    ["bundle", "`scripts/bundle-budget.ts`"],
+  ]);
+});
+
 test.each([
   ["ledger.md", true],
   ["README.md", false],

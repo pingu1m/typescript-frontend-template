@@ -11,7 +11,7 @@ one-line change needs none; a heavy or wrong plan does worse than no plan.
   Steps · Progress · Surprises and discoveries · Decision log · Outcome.
 - **Tier:** every plan starts with a `Tier:` line (below). A `Tier: cheap` plan starts from
   [_template-cheap.md](_template-cheap.md); `pnpm tidy` fails one without Allowed files, Stop
-  conditions, or a Done when line in each step (`scripts/plan-tier.ts`).
+  conditions, or a Done when line in each step that runs a type check (`scripts/plan-tier.ts`).
 - **Before compaction or a handoff,** bring Progress up to date with what is done, the next step
   and the open questions, so a fresh session can continue from the file alone.
 - **At the end,** check the diff against the plan and fill in Outcome.
@@ -20,7 +20,9 @@ one-line change needs none; a heavy or wrong plan does worse than no plan.
 - Every backticked repository path in a plan must exist; `pnpm tidy` checks it, as it does for
   `docs/`. A merged plan is a record of what was done: when a later PR removes a path one names,
   that PR moves the plan into a `done/` folder here (create it then), which the check skips,
-  instead of editing it.
+  instead of editing it. A plan lists the files its own work creates or deletes, one backticked
+  path per bullet, in `## Creates` and `## Deletes` sections; the check skips those paths in that
+  plan only. Every other path in a plan, and every other page, stays strict.
 
 ## Tier
 

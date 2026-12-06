@@ -17,6 +17,11 @@ missing, vague or contradict `specs/` (the triage in `docs/spec-governance.md`).
 of guessing: the answers become the spec's requirement rows. Skip it for equivalence, same-contract
 and bug-fix work, and for an issue whose EARS lines already answer every question.
 
+**With a backend,** read the backend's spec and its scenarios first
+([spec-governance.md](../../../docs/spec-governance.md#one-contract-two-repositories)): the
+backend owns the domain's rules. Ask only about screens and workflows; the frontend spec's rule
+rows cite the copied scenarios, and a rule question goes to the backend owner as an issue there.
+
 ## The interview
 
 Interview the issue author until you reach a shared understanding. Map this as a **design tree**:
@@ -64,7 +69,7 @@ shared understanding.
 2. Copy `specs/_template.md` to `specs/<domain>.md` (or edit the existing domain's spec) with
    `Status: draft`. Write each settled behavior as one EARS row in Requirements, with the test
    title or scenario that will check it in the Evidence column; every rejectable command gets an
-   `IF … THEN` row. Record a decision the author left to you as an assumption marked **guess**;
+   `IF … THEN` row (with a backend, that row cites the copied scenario). Record a decision the author left to you as an assumption marked **guess**;
    leave at most three `[NEEDS CLARIFICATION: …]` markers for the owner.
 3. Run `pnpm spec-ears` and `pnpm spec-evidence`; the draft's missing tests are listed as pending.
 4. Open a spec-only PR (`specs/` and `contracts/`), linking the issue, for the owner's review.

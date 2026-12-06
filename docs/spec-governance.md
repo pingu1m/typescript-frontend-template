@@ -105,7 +105,9 @@ Anything else on the `Status:` line fails. Both statuses still need a `replay-ma
 evidence named in every row, and a test title a spec cites must belong to exactly one test and one
 spec: two specs citing the same title fail, so a new domain's spec can't pass on the example's (or
 another domain's) same-named tests, and a title two tests share fails as ambiguous. The backticked
-repository paths on the `Implemented by` line are checked the same way (pending in a draft). When a
+repository paths on the `Implemented by` line are checked the same way (pending in a draft). An
+evidence cell is any cell under an `Evidence`, `Pinned by` (edge cases) or `Check` (non-functional
+rows) header, so a test an edge case names must exist too. When a
 draft's evidence all exists, the gate says so: set `Status: approved` in that PR. A spec that stays
 draft keeps `main` green but lists its pending evidence on every run, so it is visible, not hidden.
 
@@ -131,11 +133,26 @@ corpus tests keep running every existing scenario and history. The spec PR (`spe
 - **A changed row:** keep the approved row as it is and add the new wording as a new pending row
   with its own id; the implementation PR deletes the old row and drops the marker. The approved row
   stays enforced until then.
+- **The contract table and Terms:** they have no pending form, so a spec PR doesn't edit an
+  existing row in them. Add the new version's row below the old one with `(pending)` at the start of
+  its first cell (`` | (pending) `reserve` | … | `slot-taken`, `slot-too-short` | ``) and leave the
+  old row as it is; the implementation PR deletes the old row and the marker. Nothing checks these
+  tables, so the Changes section names each such row.
 - **New scenarios:** name them `contracts/<domain>/<name>.scenario.pending` and cite them by that
   path from a pending row; a `.pending` path counts as missing evidence, so an unmarked row can't
   lean on it. The contract test doesn't run them as contracts, and fails once the core satisfies
   one, so the implementation PR renames it to `.scenario` (and its citation). Never rename an
   existing scenario to `.pending`: it holds, so the same test fails.
+- **Check the new rule against every existing scenario by hand.** The contract test only checks
+  that a pending scenario does not hold yet; it cannot tell whether the new rule contradicts an
+  existing scenario, because the rule has no code yet. In a test drive a new rejection code placed
+  before `slot-taken` in the Rejected with order turned an existing line (`5 reserve 3 599 601 =>
+  error slot-taken`) into `slot-too-short`, and only the implementation PR found it. So in the spec
+  PR, for each new rejection code, `git grep` every scenario line with the same command and an
+  `error` result, and check that the new code's place in the order keeps that line's expected
+  result; for a new limit, check that no accepted line in an existing scenario breaks it. A conflict
+  is a spec question: change the new rule or its place in the order, never an existing scenario
+  (and never a locked copy). `spec-review` checks this too.
 - **A new corpus folder** (`contracts/events/<domain>/v2/`) lands in the implementation PR, with the
   codec change that reads it ([persistence.md](persistence.md#golden-corpus)).
 
@@ -216,8 +233,14 @@ time units, which states exist, where a boundary is strict). So for a frontend w
 1. **The backend owns the domain's spec.** Write `specs/<domain>.md` and
    `contracts/<domain>/*.scenario` there first; the frontend spec PR comes after and refers to it.
    Copy from a commit merged on the backend's `main`. A backend spec still in `Status: draft` is
-   fine for the frontend's own draft spec PR; copy again when the backend approves it, and set the
-   frontend spec to `approved` only after that copy.
+   fine for the frontend's spec PR.
+   **Two approvals, and only one waits.** The frontend's own spec is approved in its implementation
+   PR like any other: that PR adds the event corpus, and the gate fails a draft with a corpus. That
+   holds while the backend's spec is still draft, because the frontend's rule rows point at the
+   locked copies, which pin exactly the rules it implements. What waits for the backend's approval
+   is the copy: when the backend approves, copy again from that merged commit. If nothing changed,
+   that PR only updates the locks' `commit`; if scenarios changed, it is a spec change of the
+   frontend's (below).
 2. **The frontend copies the backend's scenarios with a lock,** the same mechanism as
    `contracts/api/`: each file goes into `contracts/<domain>/` unchanged, with one lock per file,
    `contracts/<domain>/<name>.lock.json` (a lock records one `path`), holding `source` (the backend
@@ -269,6 +292,24 @@ done
 ```
 
 A line means: read the backend's change, then copy again with the loop above.
+
+### Rule changes the backend owns
+
+A rule change in a domain the backend owns starts in the backend: its spec PR, then its
+implementation PR. The frontend follows, with its own two PRs:
+
+1. **Spec PR (frontend):** pending rows for the new rule and, for each new or changed backend
+   scenario, a `.scenario.pending` file the frontend writes itself: the backend's new file's
+   contents under a name with no lock, or the changed lines as a new scenario. Locked copies stay
+   exactly as the backend shipped them: never edit one, and never rename one to `.pending`, which
+   breaks its lock (the `api-contract` gate says so). Leave the old rows strict.
+2. **Implementation PR (frontend):** the code, then copy again from the backend's merged commit
+   with the loop above (new copies and new locks), delete each frontend-written `.pending` file the
+   copies now cover, point the rows at the copies and drop the `pending:` markers.
+
+A changed backend scenario can't be copied in the spec PR, because the current code fails it; it
+lands with the code. The frontend never writes a rule the backend hasn't written: a rule change
+the frontend wants is an issue on the backend.
 
 ## Two certificates
 

@@ -58,6 +58,7 @@ result: nobody has tested the same task with frontier and exact plans across imp
 | `specs/`, `contracts/`, workflow models (`src/ui/close-dialog.ts`), the reference rules, new behavior | frontier | frontier plan |
 | Same contract, more than one module | mid (Sonnet 5.5 / GPT-6.2 Sol) | mid plan |
 | Equivalence refactor, codemod, single-file fix with a failing test, docs | cheap (Haiku 5.5 / GPT-6 Luna / DeepSeek V4.1 Flash) | cheap plan written by a frontier or mid model |
+| A slice of new behavior that is one pure module (a wording table, a date helper) whose behavior the approved spec rows and the plan's tests fully pin | cheap | cheap plan written by a frontier or mid model, after the spec is approved |
 | Read-only exploration | cheap subagent | none |
 
 The plan shapes are in [plans/README.md](../plans/README.md#tier); the implementer subagents are
