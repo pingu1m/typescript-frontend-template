@@ -25,6 +25,12 @@ file. The recipe works from both starting points: the template's ledger copy sti
 [repository-setup.md](../../docs/repository-setup.md#starting-a-new-project), where only this README
 is left.
 
+**The switch lands in the implementation PR, with the example's removal**, not in the spec PR and
+not before. While the example is still here, the template's own docs name
+*ledger.openapi.json* by its path (the doc-path check fails once it is gone) and the ledger's
+adapter no longer type-checks against the new routes. Removing `specs/ledger.md` in the same PR
+lifts the first, and that PR rewrites the adapter anyway.
+
 ```bash
 src=OWNER/booking-api
 file=contracts/api/booking.openapi.json   # the path in the backend repository
@@ -67,8 +73,8 @@ pointing at each misfit). Rename each to your domain and rewrite it as follows:
 
 | File | Keep | Rewrite |
 |---|---|---|
-| *src/app/ledger-service.ts* (rename to `<domain>-service.ts`) | the port's shape: `read` and `send` returning `Result`, the `ServiceError` kinds `rejected`, `conflict`, `failed`, and the local implementation through `submit` | the view type, the failure codes from your contract, the names |
-| *src/api/http-store.ts* | one `createHttpStore` returning the port, the 409 to `conflict` and 422 to `rejected` mapping, Zod parsing of every response body, the decimal-id check before any request | the routes, the request body built from your commands, the response schemas, the domain code list |
+| *src/app/ledger-service.ts* (rename to `<domain>-service.ts`) | the port's shape: `read` and `send` returning `Result` (they may take the resource id per call, as in `read(door)` and `send(door, command)`, when the screens pick it at run time), the `ServiceError` kinds `rejected`, `conflict`, `failed`, and the local implementation through `submit` | the view type, the failure codes from your contract, the names |
+| *src/api/http-store.ts* | one `createHttpStore` returning the port (fixing one resource in its options or not, matching the port), the 409 to `conflict` and 422 to `rejected` mapping, Zod parsing of every response body, the decimal-id check before any request | the routes, the request body built from your commands, the response schemas, the domain code list |
 | *src/testing/ledger-server.ts* (rename to `<domain>-server.ts`) | a function from the local port to a `fetch` handler, so the adapter test needs no network | the routes and the request parsing, matching your contract |
 | *src/api/http-store.test.ts* | the `describe.each` behavior suite run on both the local service and the adapter over the stand-in, and the tests for ids, contract shapes, errors and an unreachable server | each test's commands, values and expected codes |
 

@@ -46,7 +46,9 @@ plans, apply these rules, each because a smaller model follows the plan literall
    `pnpm typecheck` exits 0 and `pnpm exec vitest run <file>` prints `3 passed`, or `pnpm gate`.
    Vitest strips types, so a step finished on Vitest alone can leave `tsc` red; `pnpm tidy` fails
    a cheap step whose Done when line has none. Order the steps so the project type-checks after
-   each one.
+   each one. While replacing the example, stub the screens first (delete the example's `src/ui/`
+   files and leave `App.tsx` and `main.tsx` rendering a placeholder), so `tsc` is green before a
+   cheap slice starts.
 4. **Exact code for fragile logic** (parsing, ids, retries, state transitions, the store's
    version check). Prose is fine for wiring.
 5. **A reason for every non-obvious rule**, in one clause, so conflicts are resolved by reason
@@ -62,7 +64,11 @@ plans, apply these rules, each because a smaller model follows the plan literall
 10. **Review focus:** end with up to five inputs the tests don't cover that are most likely to
     bite (the largest amount, an empty history, a retry after a conflict, a closed account), so
     the reviewer knows where to look.
-11. **Creates and Deletes:** list every file a step creates under `## Creates` and every file it
+11. **A rule the backend changed:** when the plan follows a backend rule change, add a step that
+    runs `git grep` on the old rule's constants, numbers and words in `src/ui/` and updates the
+    approved wording with the code (docs/spec-governance.md, Rule changes the backend owns); the
+    wording's own test pins the old text, so the gate stays green on a stale message.
+12. **Creates and Deletes:** list every file a step creates under `## Creates` and every file it
     deletes under `## Deletes`, one backticked path per bullet, so `pnpm tidy` accepts them.
 
 Frontier plans hold only the goal, spec ids, area and the gate command: no step list, no emphasis

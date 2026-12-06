@@ -1,7 +1,8 @@
 /**
  * Every backticked repository path in the docs exists, so a rename can't leave them pointing at
  * nothing. A token counts as a path when it has a `/`, no spaces and no pattern characters, sits
- * outside a code block, and its first segment is a folder in the repository. The docs are
+ * outside a code block, and its first segment is a folder in the repository (never `.` or `..`, so
+ * a relative import in a plan is not a path). The docs are
  * `README.md`, `ARCHITECTURE.md`, `AGENTS.md`, `docs/` (ADRs included), `plans/` and every
  * `README.md` under `contracts/`. A plan under `plans/done/` is a record of finished work and is
  * not checked: a later PR that removes a path it names moves the plan there instead of editing it.

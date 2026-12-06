@@ -273,6 +273,42 @@ test("a draft spec with an event corpus fails, so a released spec can't go back 
   ]);
 });
 
+test("a cited scenario counts only when a test globs its folder", () => {
+  const root = repository({
+    "specs/x.md": spec("approved", "src", [
+      replayRow("x replays"),
+      "| `a` | a | contract `contracts/x/a.scenario` |",
+      "| `b` | b | contract `contracts/y/b.scenario` |",
+    ]),
+    "src/x.test.ts": 'test("x replays", () => {});',
+    "src/domain/contracts.test.ts": 'import.meta.glob("../../contracts/x/*.scenario");',
+    "contracts/x/a.scenario": "",
+    "contracts/y/b.scenario": "",
+  });
+  expect(specEvidence(root).problems).toEqual([
+    "/specs/x.md: row `b` cites `contracts/y/b.scenario`, which no test runs; add its folder to a contract test's `import.meta.glob`",
+  ]);
+});
+
+test("a test.each or it.each title can be cited", () => {
+  const root = repository({
+    "specs/x.md": spec("approved", "src", [
+      replayRow("x replays"),
+      "| `a` | a | `status %i maps to %s` |",
+      "| `b` | b | `case %s holds` |",
+    ]),
+    "src/x.test.ts": [
+      'test("x replays", () => {});',
+      "test.each([",
+      '  [409, "conflict"],',
+      '  [422, "invalid"],',
+      '])("status %i maps to %s", () => {});',
+      'it.each(["a"])(`case %s holds`, () => {});',
+    ].join("\n"),
+  });
+  expect(specEvidence(root).problems).toEqual([]);
+});
+
 test("every spec in this repository resolves", () => {
   expect(specEvidence(ROOT).problems).toEqual([]);
 });

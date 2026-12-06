@@ -21,9 +21,11 @@ expert-found issues and raise many false flags (study), so it never blocks a mer
   quotes the row id or exact sentence, says what is wrong, and gives the concrete input or case
   that shows it. Drop any finding you cannot tie to a quoted line. Fewer than 10 is fine, and so
   is none: never pad the list. A finding may quote several places (a row, a non-goal and an
-  interview answer) in one cell.
-- **Read the whole spec first,** the issue it answers, the domain's `contracts/` scenarios, and
-  the other specs it touches. Check claims against the repository; an unverifiable claim is
+  interview answer) in one cell. For something missing, quote the row or section that should own
+  it (the contract table's row for the command, or the Edge cases table) and name what it lacks.
+- **Read the whole spec first,** the issue it answers (the spec links it; the spec-interview's
+  questions and the owner's answers are that issue's comments), the domain's `contracts/`
+  scenarios, and the other specs it touches. Check claims against the repository; an unverifiable claim is
   unproven, not true.
 
 ## Part 1: the premise
@@ -47,7 +49,9 @@ expert-found issues and raise many false flags (study), so it never blocks a mer
   clarity (one reading only; a term used two ways), consistency, and edge cases (0, max, empty,
   duplicates, retries, after a terminal state).
 - **Template questions:** does every error code in the contract table have a counterexample in
-  a scenario or an `IF … THEN` row? Is every invariant one that would hurt if broken?
+  a scenario or an `IF … THEN` row? For a contract given by reference (rule rows that cite the
+  backend's copied scenarios), look for it in those copies; a code no copy exercises is a finding
+  for the backend owner, not a scenario the frontend should write. Is every invariant one that would hurt if broken?
 - **Interview answers:** an answer on the issue that reached no row, non-goal or assumption is a
   finding; quote the answer.
 - **A pending rule against existing scenarios:** for each new rejection code or limit, find every
@@ -57,6 +61,15 @@ expert-found issues and raise many false flags (study), so it never blocks a mer
 - **With a backend:** compare the spec's rule rows and the copied scenarios in `contracts/<domain>/`
   with the backend's spec at the commit the locks name. A rule the frontend states that the backend
   spec doesn't, or states differently, is a finding.
+- **With a backend, the copies:** check each copy's SHA-256 against its lock
+  (`shasum -a 256 <copy>`), and byte-compare it with the backend's file at the lock's `commit`
+  (`gh api "repos/<source>/contents/<path>?ref=<commit>" -H 'Accept: application/vnd.github.raw'
+  | diff - <copy>`). A copy that differs is a finding.
+- **With a backend, the OpenAPI file** in `contracts/api/` (or the backend's, at the locks'
+  commit): a frontend's main risks sit there, outside every scenario. Check that a row or
+  assumption owns each of: the command id the client must send (and what a retry with the same id
+  returns), every response status the client can get (400, 409, 422, 500, and a 200 whose outcome
+  is a no-op), and 64-bit integer fields that a JavaScript `number` or `Date` can't hold exactly.
 
 ## The comment
 
@@ -69,6 +82,9 @@ expert-found issues and raise many false flags (study), so it never blocks a mer
 |---|---|---|---|
 | 1 | `R3` | ... | ... |
 | 2 | `R5`, non-goal 2, interview Q4 | ... | ... |
+
+Verified: <each check that found nothing, in one line, such as "lock hashes and copies match the
+backend at <commit>">.
 
 Not reviewed: <anything you could not verify>.
 ```

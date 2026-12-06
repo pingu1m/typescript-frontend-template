@@ -11,6 +11,7 @@
  * Run directly by Node 24 (`node scripts/gate.ts`), which strips the types; no build step.
  */
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
@@ -92,8 +93,16 @@ function runProgram(root: string, [program = "", ...args]: readonly string[]): r
     : [`\`${[program, ...args].join(" ")}\` exited with ${String(outcome.status)}`];
 }
 
+/** Without an install, `PATH` could reach a global tool of another version and fail on style alone. */
+const MISSING_INSTALL = "node_modules/.bin is missing; run `pnpm install --frozen-lockfile` first";
+
 /** Runs the gates and returns the result of every gate that ran. */
 export function runGates(root: string, shouldStopAtFirstFailure: boolean): GateResult[] {
+  if (!existsSync(join(root, "node_modules", ".bin"))) {
+    console.log("== install");
+    console.log(`!! ${MISSING_INSTALL}`);
+    return [{ name: "install", passed: false, seconds: 0 }];
+  }
   const results: GateResult[] = [];
   for (const { name, check } of GATES) {
     console.log(`== ${name}`);
