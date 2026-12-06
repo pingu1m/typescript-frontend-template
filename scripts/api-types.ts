@@ -33,6 +33,8 @@ export const API_DIR = "contracts/api";
 const LOCK_SUFFIX = ".openapi.lock.json";
 /** The ending of every other copy's lock under `contracts/`. */
 const COPY_LOCK_SUFFIX = ".lock.json";
+/** The ending that marks a scenario of a spec change not implemented yet. */
+const PENDING_SUFFIX = ".pending";
 /** The generated types. */
 export const TYPES = "src/api/schema.d.ts";
 
@@ -160,6 +162,11 @@ export function copyProblems(root: string): string[] {
     const lock = parseLock(lockText);
     if (lock === undefined) return lockProblems(lockPath, lockText, "");
     const copy = copyPath(lockPath, lock);
+    if (existsSync(join(root, `${copy}${PENDING_SUFFIX}`))) {
+      return [
+        `${lockPath}: \`${copy}\` was renamed to \`${PENDING_SUFFIX}\`; a locked copy stays as the backend ships it, so rename it back and write the new rule as your own \`.scenario${PENDING_SUFFIX}\` file (docs/spec-governance.md, Rule changes the backend owns)`,
+      ];
+    }
     if (!existsSync(join(root, copy))) {
       return [`${lockPath}: names \`${lock.path}\`, but \`${copy}\` is missing`];
     }

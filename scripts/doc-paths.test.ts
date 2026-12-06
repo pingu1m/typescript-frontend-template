@@ -58,6 +58,29 @@ test("a plan moved to plans/done/ is history and may name removed paths; other p
   }
 });
 
+test("a plan may name a file it will create, marked `(new)`; nothing else may", () => {
+  const root = mkdtempSync(join(tmpdir(), "tidy-docs-"));
+  try {
+    mkdirSync(join(root, "plans", "done"), { recursive: true });
+    mkdirSync(join(root, "docs"));
+    mkdirSync(join(root, "src"));
+    writeFileSync(
+      join(root, "plans", "3-a.md"),
+      "- `src/clock.ts` (new)\n- `src/ghost.ts`\n- `src/later.ts`, (new) is not right after it\n",
+    );
+    writeFileSync(join(root, "docs", "page.md"), "`src/clock.ts` (new)\n");
+    writeFileSync(join(root, "AGENTS.md"), "`src/clock.ts` (new)\n");
+    expect(checkDocPaths(root).sort()).toEqual([
+      "/AGENTS.md: `src/clock.ts` does not exist; fix or drop the reference",
+      "/docs/page.md: `src/clock.ts` does not exist; fix or drop the reference",
+      "/plans/3-a.md: `src/ghost.ts` does not exist; fix or drop the reference",
+      "/plans/3-a.md: `src/later.ts` does not exist; fix or drop the reference",
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 /** A checklist like `docs/repository-setup.md`'s, naming the example's spec, files and folders. */
 const CHECKLIST = [
   "# Repository setup",

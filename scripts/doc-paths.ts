@@ -5,6 +5,8 @@
  * `README.md`, `ARCHITECTURE.md`, `AGENTS.md`, `docs/` (ADRs included), `plans/` and every
  * `README.md` under `contracts/`. A plan under `plans/done/` is a record of finished work and is
  * not checked: a later PR that removes a path it names moves the plan there instead of editing it.
+ * A plan not yet done may name a file its work creates by writing `(new)` right after the path; on
+ * every other page, and for every unmarked path in a plan, a missing path fails.
  *
  * The example domain is the one exception. The template's own manual (`AGENTS.md` and `docs/`,
  * which `copier update` keeps in sync) shows the example's files by name; a project that replaced
@@ -24,8 +26,14 @@ const PATTERN_CHARACTERS = /[*<>{}$]/;
 /** A code fence: paths inside are commands or examples, not references. */
 const FENCE = "```";
 
-/** Backticked tokens outside code blocks that look like one path. */
-export function docPaths(text: string): string[] {
+/** What follows a path in a plan that the plan's work will create: `` `src/clock.ts` (new) ``. */
+const NEW_MARKER = " (new)";
+
+/**
+ * Backticked tokens outside code blocks that look like one path. With `shouldSkipNew`, a token directly
+ * followed by {@link NEW_MARKER} is left out.
+ */
+export function docPaths(text: string, shouldSkipNew = false): string[] {
   let isInCodeBlock = false;
   const paths: string[] = [];
   for (const line of text.split("\n")) {
@@ -34,7 +42,10 @@ export function docPaths(text: string): string[] {
       continue;
     }
     if (isInCodeBlock) continue;
-    const tokens = line.split("`").filter((_, index) => index % 2 === 1);
+    const parts = line.split("`");
+    const tokens = parts.filter(
+      (_, index) => index % 2 === 1 && !(shouldSkipNew && parts[index + 1]?.startsWith(NEW_MARKER)),
+    );
     paths.push(
       ...tokens.filter(
         (token) => token.includes("/") && !/\s/.test(token) && !PATTERN_CHARACTERS.test(token),
@@ -44,11 +55,14 @@ export function docPaths(text: string): string[] {
   return paths;
 }
 
+/** The folder of implementation plans. */
+const PLANS = "plans";
+
 /** Folders whose Markdown files are checked, every level down. */
-const DOC_DIRS = ["docs", "plans"];
+const DOC_DIRS = ["docs", PLANS];
 
 /** Where finished plans go; they record what was done, so the paths they name may be gone. */
-const DONE_PLANS = join("plans", "done");
+const DONE_PLANS = join(PLANS, "done");
 
 /** Root pages that are checked. */
 const ROOT_DOCS = ["README.md", "ARCHITECTURE.md", "AGENTS.md"];
@@ -119,7 +133,7 @@ export function checkDocPaths(root: string): string[] {
   ];
   const isReplacedExample = replacedExample(root);
   return docs.flatMap((doc) =>
-    docPaths(readFileSync(doc, "utf8"))
+    docPaths(readFileSync(doc, "utf8"), relativePath(root, doc).startsWith(`${PLANS}/`))
       .filter((path) => {
         const relative = path.replace(/^\.\//, "");
         const top = relative.split("/")[0] ?? "";

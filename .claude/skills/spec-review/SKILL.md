@@ -19,7 +19,9 @@ expert-found issues and raise many false flags (study), so it never blocks a mer
   (`gh pr comment <number> --body-file <file>`); never request changes or fail a check.
 - **At most 10 findings, correctness only.** No style, wording or formatting notes. Each finding
   quotes the row id or exact sentence, says what is wrong, and gives the concrete input or case
-  that shows it. Drop any finding you cannot tie to a quoted line.
+  that shows it. Drop any finding you cannot tie to a quoted line. Fewer than 10 is fine, and so
+  is none: never pad the list. A finding may quote several places (a row, a non-goal and an
+  interview answer) in one cell.
 - **Read the whole spec first,** the issue it answers, the domain's `contracts/` scenarios, and
   the other specs it touches. Check claims against the repository; an unverifiable claim is
   unproven, not true.
@@ -46,6 +48,15 @@ expert-found issues and raise many false flags (study), so it never blocks a mer
   duplicates, retries, after a terminal state).
 - **Template questions:** does every error code in the contract table have a counterexample in
   a scenario or an `IF … THEN` row? Is every invariant one that would hurt if broken?
+- **Interview answers:** an answer on the issue that reached no row, non-goal or assumption is a
+  finding; quote the answer.
+- **A pending rule against existing scenarios:** for each new rejection code or limit, find every
+  existing scenario line with the same command (`git grep`) and check that the new code's place
+  in the Rejected with order keeps its expected result. The contract test can't see this until
+  the code exists ([spec-governance.md](../../../docs/spec-governance.md#changing-an-approved-spec)).
+- **With a backend:** compare the spec's rule rows and the copied scenarios in `contracts/<domain>/`
+  with the backend's spec at the commit the locks name. A rule the frontend states that the backend
+  spec doesn't, or states differently, is a finding.
 
 ## The comment
 
@@ -57,6 +68,7 @@ expert-found issues and raise many false flags (study), so it never blocks a mer
 | # | Row or sentence | Problem | Case that shows it |
 |---|---|---|---|
 | 1 | `R3` | ... | ... |
+| 2 | `R5`, non-goal 2, interview Q4 | ... | ... |
 
 Not reviewed: <anything you could not verify>.
 ```

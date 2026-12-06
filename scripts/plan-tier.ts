@@ -3,7 +3,8 @@
  *
  * A plan whose `Tier:` line says `cheap` must have an `## Allowed files` section, a
  * `## Stop conditions` section and at least one `### Step` heading, and every step must hold a
- * "Done when" line (plans/README.md, research sp-02). Cheap models follow a plan literally and
+ * "Done when" line that runs a type check (`pnpm typecheck`, `tsc` or `pnpm gate`) (plans/README.md,
+ * research sp-02). Cheap models follow a plan literally and
  * rarely ask when it is ambiguous, so a missing stop rule or finish line is filled by a guess.
  * Plans for other tiers are not checked. Every Markdown file in `plans/` but its README is a plan,
  * `_template-cheap.md` included.
@@ -26,6 +27,9 @@ const STEP_HEADING = "### Step";
 
 /** The finish line every step of a cheap-tier plan names. */
 const DONE_WHEN = /done when/i;
+
+/** A command that type-checks: Vitest strips types, so a step finished on Vitest alone can leave `tsc` red. */
+const TYPE_CHECK = /pnpm typecheck|\btsc\b|pnpm gate/;
 
 /** Each step's heading and the lines up to the next heading of level 2 or 3. */
 function steps(lines: readonly string[]): { heading: string; body: string }[] {
@@ -53,13 +57,18 @@ export function cheapPlanProblems(markdown: string): string[] {
       `\`Tier: cheap\` plan has no \`${STEP_HEADING}\` headings; write each step with its own Done when line, or plan for a higher tier`,
     );
   }
-  found
-    .filter(({ body }) => !DONE_WHEN.test(body))
-    .forEach(({ heading }) => {
+  found.forEach(({ heading, body }) => {
+    const doneWhen = body.split("\n").filter((line) => DONE_WHEN.test(line));
+    if (doneWhen.length === 0) {
       problems.push(
         `step \`${heading}\` has no Done when line; add the command and its expected output`,
       );
-    });
+    } else if (!doneWhen.some((line) => TYPE_CHECK.test(line))) {
+      problems.push(
+        `step \`${heading}\` has no type check in its Done when line; Vitest strips types, so add \`pnpm typecheck\` (or end with \`pnpm gate\`)`,
+      );
+    }
+  });
   return problems;
 }
 

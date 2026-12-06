@@ -71,6 +71,16 @@ test("a row that is not an EARS sentence fails with the forms to use", () => {
   ]);
 });
 
+test("a trigger that lists things with commas fails and says the comma is the problem", () => {
+  expect(
+    requirementProblems(
+      "IF a door number, booking id or length is invalid THEN THE SYSTEM SHALL reject it",
+    ),
+  ).toEqual([
+    "is not one EARS sentence; a comma ends the WHEN, IF, WHILE or WHERE clause, so join a list inside one with `or` or `and`",
+  ]);
+});
+
 test("a row with two SHALL clauses fails and asks for a split", () => {
   expect(
     requirementProblems("WHEN close arrives THE SYSTEM SHALL ask and THE SYSTEM SHALL wait"),

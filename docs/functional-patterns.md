@@ -173,11 +173,24 @@ Escape closes, focus returns):
   then makes the rest of the page inert (no element behind the dialog can take focus) and turns
   Escape into a `cancel` event (official: HTML standard, MDN). Send the workflow's cancel event from
   `onCancel`, so the XState model stays the only place that decides what closing means.
+- **Keep it mounted, and style only the open state.** The `<dialog>` stays in the DOM while closed
+  so the ref keeps working; the browser hides it with `display: none`. A rule that sets `display` on
+  `dialog` itself overrides that and shows every closed dialog, in the accessibility tree too, so
+  style `dialog[open]` (as `src/ui/app.css` does). jsdom ignores the stylesheet, so only the
+  Playwright journey sees this (a test drive's journey found one closed dialog per row).
 - **Close it before anything else, then return focus.** Every handler that ends the dialog (each
   button and `onCancel`) first calls `close()` on the `<dialog>` (kept in a ref), then sends the
   workflow event, then calls `focus()` on the button that opened it (kept in a ref too). While the
   modal is open the trigger is inert, so `focus()` does nothing; if React removes the still-open
   dialog, focus falls to `body`. Seen in Chromium in a test drive.
+- **The trigger must be focusable when `focus()` runs.** The modal already makes the trigger
+  inert, so don't also disable it while confirming. If it is disabled (the example's non-modal
+  `CloseAccount.tsx` does, with `disabled={isConfirming}`), the workflow event has not re-rendered
+  it yet when `focus()` runs and the call does nothing; send that event inside
+  `flushSync(() => actor.send(...))` (from `react-dom`) so React commits before `focus()`.
+- **When the confirmed action removes the trigger** (the row leaves the list), focus a stable
+  element that stays: the list's heading or container, given `tabIndex={-1}` and kept in a ref.
+  Otherwise focus falls to `body`. Check it in the journey with `toBeFocused()`.
 - **Test it in two places.** In Vitest, assert that Escape sends `cancel` and that every way out
   leaves the dialog closed (`open` is false). jsdom has neither `showModal()` nor `close()`, so stub
   both, and make the stubs set `open`, so a handler that forgets `close()` fails:
