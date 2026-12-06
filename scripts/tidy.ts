@@ -15,14 +15,14 @@
  * - no test assertion that cannot fail ({@link isTautologicalAssertion});
  * - the config that keeps the core pure and the types strict is still in place (see
  *   {@link REQUIRED});
- * - every backticked repository path in the docs exists (`doc-paths.ts`);
- * - a `Tier: cheap` plan has allowed files, stop conditions and a Done when line per step
- *   (`plan-tier.ts`);
- * - the golden event corpus is append-only (`append-only.ts`);
- * - no tracked file holds a zero-width or bidirectional control character (`hidden-chars.ts`).
+ * - docs name only paths that exist (`doc-paths.ts`); a `Tier: cheap` plan has allowed files, stop
+ *   conditions and a Done when line per step (`plan-tier.ts`); the event corpus is append-only;
+ * - no tracked file holds a zero-width, bidirectional control or tag character (`hidden-chars.ts`);
+ * - git hooks, agent hooks and editor tasks run only what the allow-list names (`agent-config.ts`).
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { checkAgentConfig } from "./agent-config.ts";
 import { appendOnlyProblems } from "./append-only.ts";
 import { checkDocPaths } from "./doc-paths.ts";
 import { checkHiddenCharacters } from "./hidden-chars.ts";
@@ -387,6 +387,7 @@ export function checkTidy(root: string): string[] {
     ...checkPlanTiers(root),
     ...checkHiddenCharacters(root),
     ...appendOnlyProblems(root),
+    ...checkAgentConfig(root),
   ];
 }
 

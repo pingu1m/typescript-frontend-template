@@ -3,7 +3,9 @@ import { ROOT } from "./gate.ts";
 import { checkHiddenCharacters, hiddenCharacterProblems } from "./hidden-chars.ts";
 
 /** One character from each refused range, built from code points so this file stays clean. */
-const REFUSED = [0x200b, 0x200f, 0x202a, 0x202e, 0x2066, 0x2069, 0xfeff];
+const REFUSED = [
+  0x200b, 0x200f, 0x202a, 0x202e, 0x2060, 0x2064, 0x2066, 0x2069, 0xfeff, 0xe0000, 0xe0041, 0xe007f,
+];
 
 test.each(REFUSED)("the character U+%s in a text file is refused", (codePoint) => {
   const text = `# Rules\nAlways run the gate.${String.fromCodePoint(codePoint)}\n`;

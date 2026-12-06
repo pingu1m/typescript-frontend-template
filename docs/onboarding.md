@@ -16,14 +16,20 @@ model and the browser journey), own the gates, and read the evidence when someth
 | typos | The spelling gate calls `typos` | `brew install typos-cli` or `cargo install --locked typos-cli` |
 | osv-scanner 2.7.1 | The vulnerability gate calls `osv-scanner` | The GitHub release binary, checked against its `SHA256SUMS` ([repository-setup.md](repository-setup.md#local-tools)) |
 | Chromium for Playwright | `pnpm e2e` | `pnpm exec playwright install chromium` |
+| gitleaks 8.30.1 | The pre-commit git hook scans staged changes for secrets | `brew install gitleaks` or the GitHub release binary |
 | git and the GitHub CLI (`gh`) | Branches, PRs, CI status | Your package manager |
 
 Then, in a clone:
 
 ```bash
 pnpm install --frozen-lockfile   # exact versions from pnpm-lock.yaml, install scripts blocked
+pnpm hooks                       # git hooks, once per clone (prek, from package.json)
 pnpm gate                        # every gate, about 20 seconds
 ```
+
+Git hooks (prek, `.pre-commit-config.yaml`): a human installs them once per clone with `pnpm hooks`. Agents never install, skip or edit hooks, and never use `--no-verify`; CI is the gate either way. The pre-commit hook checks staged files in about a second (merge markers,
+large files, private keys, secrets, format, spelling, the lockfile when it changed); the pre-push
+hook runs `pnpm gate:fast`.
 
 ## 2. Run the gate
 

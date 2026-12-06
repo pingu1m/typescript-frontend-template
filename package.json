@@ -12,6 +12,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "gate": "node scripts/gate.ts ci",
+    "gate:fast": "node scripts/gate.ts fast",
+    "hooks": "prek install",
     "evidence": "node scripts/gate.ts evidence",
     "tidy": "node scripts/gate.ts tidy",
     "spec-evidence": "node scripts/gate.ts spec-evidence",
@@ -36,6 +38,7 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@eslint/js": "10.0.1",
+    "@j178/prek": "0.6.0",
     "@playwright/test": "1.65.1",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",

@@ -1,6 +1,6 @@
 /**
- * No tracked text file holds a zero-width or bidirectional control character. They are invisible
- * in an editor and in a diff, so instructions hidden with them in an agent's rules file reach the
+ * No tracked text file holds a zero-width, bidirectional control or Unicode tag character. They are
+ * invisible in an editor and in a diff, so instructions hidden with them in an agent's rules file reach the
  * agent while the reviewer sees nothing (the "Rules File Backdoor"; docs/security.md).
  */
 import { execFileSync } from "node:child_process";
@@ -9,9 +9,11 @@ import { join } from "node:path";
 
 /**
  * Zero-width space to right-to-left mark (U+200B–U+200F), the bidi embeddings and overrides
- * (U+202A–U+202E), the bidi isolates (U+2066–U+2069) and the byte-order mark (U+FEFF).
+ * (U+202A–U+202E), the word joiner and invisible operators (U+2060–U+2064), the bidi isolates
+ * (U+2066–U+2069), the byte-order mark (U+FEFF) and the Tags block (U+E0000–U+E007F), which spells
+ * out hidden ASCII text.
  */
-const HIDDEN = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/u;
+const HIDDEN = /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF\u{E0000}-\u{E007F}]/u;
 
 /** A NUL byte marks a binary file, which has no lines to read. */
 const BINARY = "\u0000";

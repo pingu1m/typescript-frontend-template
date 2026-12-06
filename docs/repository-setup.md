@@ -194,7 +194,12 @@ corepack enable
 pnpm install --frozen-lockfile
 pnpm exec playwright install chromium     # for pnpm e2e
 cargo install --locked typos-cli          # or brew install typos-cli; the gate calls `typos`
+brew install gitleaks                     # 8.30.1, as CI; the pre-commit git hook calls `gitleaks`
+pnpm hooks                                # once per clone: prek (pinned in package.json) installs the git hooks
 ```
+
+The git hooks are fast feedback only; the required `gate` check in CI is the gate. Nothing installs
+them for you: no `prepare` script, because pnpm runs it on every install, CI included.
 
 The gate also calls `osv-scanner` (2.7.1): download it from the project's GitHub release, check it
 against the release's `osv-scanner_SHA256SUMS`, and put it on `PATH`. CI installs the same version

@@ -18,7 +18,11 @@ pnpm e2e         # the browser journey with axe-core (needs `pnpm exec playwrigh
 ```
 
 Run the full gate once per feature or milestone, not after every edit. The hooks in `.claude/`
-already format, type-check and lint each edited file, and run lint, types and tests before you stop.
+already format, type-check and lint each edited file, and run `pnpm gate:fast` (the gate without
+the network and the build) before you stop. After three red runs in a row the Stop hook lets you
+stop: write the handoff in the plan.
+
+Git hooks (prek, `.pre-commit-config.yaml`): a human installs them once per clone with `pnpm hooks`. Agents never install, skip or edit hooks, and never use `--no-verify`; CI is the gate either way.
 
 ## While iterating
 
@@ -106,7 +110,8 @@ weakens a tool or gate. Only a human accepts it.
   when line per step; no change-history comments; no commented-out code; no `vi.mock`,
   `vi.fn`, `vi.spyOn` or `vi.stubGlobal` in `src/domain` tests; no assertion that cannot fail
   (`expect(x).toBe(x)`, `expect(true)…`); no zero-width or bidi control character in any tracked
-  file; the guard config is still there; JSON files in `contracts/events/` are only added, never
+  file (Unicode tag characters included); git hooks, agent hooks and editor tasks run only what
+  `scripts/agent-config.ts` allows; the guard config is still there; JSON files in `contracts/events/` are only added, never
   changed or deleted (`expected-state.json` may gain keys; only files the owner lists in
   `append-only-bootstrap.txt` under `.github/` may be deleted, see
   [docs/repository-setup.md](docs/repository-setup.md#starting-a-new-project)).
@@ -209,7 +214,8 @@ How merged work is judged: [docs/delivery-metrics.md](docs/delivery-metrics.md).
   `stryker.config.json`, `renovate.json`, `osv-scanner.toml`, `.node-version`, `.npmrc`, and the
   secret scan's exceptions `.gitleaks.toml` and `.gitleaksignore`. Edits ask the owner first.
 - Agent config (a hook or MCP entry here runs code next session): `AGENTS.md`, `CLAUDE.md`,
-  `.claude/`, `.mcp.json`, `.codex/`, `.gemini/`, `.cursor/`, `.vscode/`. Edits ask the owner first.
+  `.claude/`, `.mcp.json`, `.codex/`, `.gemini/`, `.cursor/`, `.vscode/`, and the git hook config
+  `.pre-commit-config.yaml`. Edits ask the owner first.
 
 ## No-go zones (only a human changes these)
 
