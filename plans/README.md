@@ -20,9 +20,9 @@ one-line change needs none; a heavy or wrong plan does worse than no plan.
 - Every backticked repository path in a plan must exist; `pnpm tidy` checks it, as it does for
   `docs/`. A merged plan is a record of what was done: when a later PR removes a path one names,
   that PR moves the plan into a `done/` folder here (create it then), which the check skips,
-  instead of editing it. A plan names a file its own work will create by writing `(new)` right
-  after the path (`` `src/ui/clock.ts` (new) ``); the check accepts that path while it is missing.
-  Only plans may do this: every other page stays strict.
+  instead of editing it. A plan lists the files its own work creates or deletes, one backticked
+  path per bullet, in `## Creates` and `## Deletes` sections; the check skips those paths in that
+  plan only. Every other path in a plan, and every other page, stays strict.
 
 ## Tier
 

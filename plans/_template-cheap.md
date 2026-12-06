@@ -33,11 +33,18 @@ You are implementing this plan literally.
 <Each a fact the planner checked by running it: a function's signature, a type's fields, a test
 title, a command's output. Mark anything unchecked UNVERIFIED; step 1 checks it first.>
 
+## Creates
+
+<Each file a step creates, one backticked path per bullet. `pnpm tidy` accepts these paths in this
+plan before they exist; any other missing path fails. Write "none" if no step creates a file.>
+
+## Deletes
+
+<Each file a step deletes, one backticked path per bullet, or "none".>
+
 ## Allowed files
 
-<Every file a step may create or change, in backticks; write `(new)` right after a file a step
-creates, as in `` `src/ui/clock.ts` (new) ``, so `pnpm tidy` accepts it before it exists. Anything
-else is a deviation.>
+<Every file a step may create, change or delete, in backticks. Anything else is a deviation.>
 
 ## Forbidden
 

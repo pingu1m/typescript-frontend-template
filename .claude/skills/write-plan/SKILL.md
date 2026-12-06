@@ -62,14 +62,17 @@ plans, apply these rules, each because a smaller model follows the plan literall
 10. **Review focus:** end with up to five inputs the tests don't cover that are most likely to
     bite (the largest amount, an empty history, a retry after a conflict, a closed account), so
     the reviewer knows where to look.
+11. **Creates and Deletes:** list every file a step creates under `## Creates` and every file it
+    deletes under `## Deletes`, one backticked path per bullet, so `pnpm tidy` accepts them.
 
 Frontier plans hold only the goal, spec ids, area and the gate command: no step list, no emphasis
 words, no rules the spec already states.
 
 ## 4. Check before handing off
 
-- [ ] `pnpm tidy` passes: every path in the plan exists, or is a file a step creates and is
-      marked `(new)` right after it (`` `src/ui/clock.ts` (new) ``); a cheap plan is complete.
+- [ ] `pnpm tidy` passes: every path in the plan exists, except the files listed in its
+      `## Creates` and `## Deletes` sections (one backticked path per bullet); a cheap plan is
+      complete.
 - [ ] No two instructions conflict; where they could, the plan says which wins.
 - [ ] The completion report asks for each step's Done-when output, each deviation and each test
       weakened or skipped.

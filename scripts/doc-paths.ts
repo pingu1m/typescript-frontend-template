@@ -5,8 +5,9 @@
  * `README.md`, `ARCHITECTURE.md`, `AGENTS.md`, `docs/` (ADRs included), `plans/` and every
  * `README.md` under `contracts/`. A plan under `plans/done/` is a record of finished work and is
  * not checked: a later PR that removes a path it names moves the plan there instead of editing it.
- * A plan not yet done may name a file its work creates by writing `(new)` right after the path; on
- * every other page, and for every unmarked path in a plan, a missing path fails.
+ * A plan not yet done may list the files its work creates or deletes, as backticked paths in its
+ * `## Creates` and `## Deletes` sections; those paths may be missing anywhere in that plan. Every
+ * other path in a plan, and every path on every other page, must exist.
  *
  * The example domain is the one exception. The template's own manual (`AGENTS.md` and `docs/`,
  * which `copier update` keeps in sync) shows the example's files by name; a project that replaced
@@ -26,14 +27,8 @@ const PATTERN_CHARACTERS = /[*<>{}$]/;
 /** A code fence: paths inside are commands or examples, not references. */
 const FENCE = "```";
 
-/** What follows a path in a plan that the plan's work will create: `` `src/clock.ts` (new) ``. */
-const NEW_MARKER = " (new)";
-
-/**
- * Backticked tokens outside code blocks that look like one path. With `shouldSkipNew`, a token directly
- * followed by {@link NEW_MARKER} is left out.
- */
-export function docPaths(text: string, shouldSkipNew = false): string[] {
+/** Backticked tokens outside code blocks that look like one path. */
+export function docPaths(text: string): string[] {
   let isInCodeBlock = false;
   const paths: string[] = [];
   for (const line of text.split("\n")) {
@@ -42,10 +37,7 @@ export function docPaths(text: string, shouldSkipNew = false): string[] {
       continue;
     }
     if (isInCodeBlock) continue;
-    const parts = line.split("`");
-    const tokens = parts.filter(
-      (_, index) => index % 2 === 1 && !(shouldSkipNew && parts[index + 1]?.startsWith(NEW_MARKER)),
-    );
+    const tokens = line.split("`").filter((_, index) => index % 2 === 1);
     paths.push(
       ...tokens.filter(
         (token) => token.includes("/") && !/\s/.test(token) && !PATTERN_CHARACTERS.test(token),
@@ -78,6 +70,27 @@ const CHECKLIST_HEADING = "## Starting a new project";
 
 /** The checklist's column of example paths. */
 const WHERE = "Where";
+
+/** Sections of a plan listing files its work creates or deletes, which may not exist yet or any more. */
+const PLANNED_SECTIONS = ["## Creates", "## Deletes"];
+
+/** The backticked paths in a plan's {@link PLANNED_SECTIONS}. */
+function plannedPaths(plan: string): string[] {
+  let isPlanned = false;
+  const lines = plan.split("\n").filter((line) => {
+    if (line.startsWith("## ")) isPlanned = PLANNED_SECTIONS.includes(line.trim());
+    return isPlanned;
+  });
+  return docPaths(lines.join("\n"));
+}
+
+/** The paths a doc names, minus a plan's own Creates and Deletes paths. */
+function planned(relative: string, text: string): string[] {
+  const paths = docPaths(text);
+  if (!relative.startsWith(`${PLANS}/`)) return paths;
+  const exempt = new Set(plannedPaths(text));
+  return paths.filter((path) => !exempt.has(path));
+}
 
 /** The template's own manual: pages that may name the example's files after it is replaced. */
 function isTemplatePage(relative: string): boolean {
@@ -133,7 +146,7 @@ export function checkDocPaths(root: string): string[] {
   ];
   const isReplacedExample = replacedExample(root);
   return docs.flatMap((doc) =>
-    docPaths(readFileSync(doc, "utf8"), relativePath(root, doc).startsWith(`${PLANS}/`))
+    planned(relativePath(root, doc), readFileSync(doc, "utf8"))
       .filter((path) => {
         const relative = path.replace(/^\.\//, "");
         const top = relative.split("/")[0] ?? "";
