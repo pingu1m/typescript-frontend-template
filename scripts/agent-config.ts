@@ -12,7 +12,6 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import * as z from "zod";
 
 /** The git hook config prek reads. */
 const HOOK_CONFIG = ".pre-commit-config.yaml";
@@ -47,19 +46,20 @@ const SETTINGS_FILES = [".claude/settings.json", ".claude/settings.local.json"];
 /** An editor task that runs by itself when the folder opens. */
 const FOLDER_OPEN = /"runOn"\s*:\s*"folderOpen"/;
 
-/** The part of a Claude Code settings file that registers hooks. */
-const SETTINGS = z.object({
-  hooks: z
-    .record(
-      z.string(),
-      z.array(
-        z.object({
-          hooks: z.array(z.object({ type: z.string(), command: z.string().optional() }).loose()),
-        }),
-      ),
-    )
-    .optional(),
-});
+/**
+ * The fields of a parsed JSON object. Read by hand, not with zod: `scripts/gate.ts bundle` loads
+ * this file in a CI job that installs no packages.
+ */
+function fields(value: unknown): ReadonlyMap<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? new Map<string, unknown>(Object.entries(value))
+    : new Map<string, unknown>();
+}
+
+/** The items of a parsed JSON array; anything else has none. */
+function items(value: unknown): readonly unknown[] {
+  return Array.isArray(value) ? value.map((item: unknown) => item) : [];
+}
 
 /** Strips one pair of matching quotes around a YAML scalar. */
 function unquote(value: string): string {
@@ -90,25 +90,26 @@ export function hookConfigProblems(text: string): string[] {
 
 /** Problems with the hooks one agent settings file registers. */
 export function settingsHookProblems(file: string, text: string): string[] {
-  const parsed = SETTINGS.safeParse(JSON.parse(text));
-  if (!parsed.success) return [`${file}: hooks are not in the documented shape`];
-  return Object.entries(parsed.data.hooks ?? {}).flatMap(([event, groups]) => {
+  const hooks = fields(fields(JSON.parse(text)).get("hooks"));
+  return [...hooks].flatMap(([event, groups]) => {
     if (!HOOK_EVENTS.includes(event)) {
       return [
         `${file}: hook event \`${event}\` is not one the template uses (${HOOK_EVENTS.join(", ")})`,
       ];
     }
-    return groups.flatMap((group) =>
-      group.hooks.flatMap(({ type, command }) => {
+    return items(groups).flatMap((group) =>
+      items(fields(group).get("hooks")).flatMap((hook) => {
+        const type = fields(hook).get("type");
+        const command = fields(hook).get("command");
         if (type !== "command") {
           return [
-            `${file}: hook type \`${type}\` is not allowed; use a command under .claude/hooks/`,
+            `${file}: hook type \`${String(type)}\` is not allowed; use a command under .claude/hooks/`,
           ];
         }
-        return HOOK_COMMAND.test(command ?? "")
+        return typeof command === "string" && HOOK_COMMAND.test(command)
           ? []
           : [
-              `${file}: hook command \`${command ?? ""}\` must be one script under "$CLAUDE_PROJECT_DIR"/.claude/hooks/`,
+              `${file}: hook command \`${String(command)}\` must be one script under "$CLAUDE_PROJECT_DIR"/.claude/hooks/`,
             ];
       }),
     );
