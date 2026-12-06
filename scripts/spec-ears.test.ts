@@ -81,6 +81,14 @@ test("a trigger that lists things with commas fails and says the comma is the pr
   ]);
 });
 
+test("a comma inside a backticked code span is not a list comma", () => {
+  expect(
+    requirementProblems(
+      "IF the door id does not match `^[A-Za-z0-9_-]{1,64}$` THEN THE SYSTEM SHALL reject it with `invalid-door`",
+    ),
+  ).toEqual([]);
+});
+
 test("a row with two SHALL clauses fails and asks for a split", () => {
   expect(
     requirementProblems("WHEN close arrives THE SYSTEM SHALL ask and THE SYSTEM SHALL wait"),

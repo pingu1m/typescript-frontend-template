@@ -5,7 +5,9 @@
  * requirements, a `Pinned by` column lists edge cases and a `Check` column non-functional rows;
  * messages call any of them a "row". Every row
  * names at least one piece of evidence in backticks: a test title (which must exist as
- * `test("title", ...)` in a test file) or a path (which must exist in the repository). Every spec
+ * `test("title", ...)`, `it(...)` or `test.each(...)("title", ...)` in a test file) or a path
+ * (which must exist in the repository; a `.scenario` path also needs a test whose
+ * `import.meta.glob` runs its folder, or nothing runs it). Every spec
  * must also contain a `replay-matches` invariant, because every domain here is event-sourced.
  * The backticked repository paths on the `Implemented by` line must exist too.
  *
@@ -24,7 +26,7 @@
  * `README.md` and files starting with `_` (the `_template.md` for a new domain) are not packages.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 
 /** The invariant every spec package must contain: replaying the event log reproduces the state. */
 const REQUIRED_INVARIANT = "replay-matches";
@@ -35,8 +37,14 @@ const TEST_DIRS = ["src", "e2e", "scripts"];
 /** A test file: Vitest's `*.test.ts(x)` or Playwright's `*.spec.ts`. */
 const TEST_FILE = /\.(test|spec)\.tsx?$/;
 
-/** The title of a `test(...)` or `it(...)` call, in any quote style. */
-const TEST_TITLE = /\b(?:test|it)\(\s*(["'`])(.+?)\1/g;
+/** The title of a `test(...)`, `it(...)`, `test.each(...)(...)` or `it.each(...)(...)` call, in any quote style. */
+const TEST_TITLE = /\b(?:test|it)(?:\.each\b[\s\S]*?\))?\(\s*(["'`])(.+?)\1/g;
+
+/** The folder in a test's `import.meta.glob("<folder>/*.scenario")`, which runs every scenario in it. */
+const SCENARIO_GLOB = /["'`]([^"'`\s]+)\/\*\.scenario["'`]/g;
+
+/** Ends a contract scenario, which counts as evidence only when a test runs it. */
+const SCENARIO_SUFFIX = ".scenario";
 
 /** Opens the Evidence cell of a row the spec's next version adds; its missing evidence is pending. */
 const PENDING_MARK = "pending:";
@@ -47,6 +55,10 @@ const PENDING_SUFFIX = ".pending";
 /** What to do instead of setting a released spec back to draft. */
 const DRAFT_CORPUS_HINT =
   "keep a released spec approved and mark its new rows `pending:` (docs/spec-governance.md#changing-an-approved-spec)";
+
+/** Why a cited scenario that exists still counts as missing. */
+const SCENARIO_NOT_RUN =
+  "which no test runs; add its folder to a contract test's `import.meta.glob`";
 
 /** The spec's status line; its value decides whether missing evidence fails or is pending. */
 const STATUS_LINE = /^- \*\*Status:\*\* *(.*)$/m;
@@ -63,6 +75,9 @@ const GENERATED_DIRS = new Set([
   "playwright-report",
   "test-results",
 ]);
+
+/** Names that resolve to a folder but are not one of the checkout's: a relative import starts with them. */
+const NOT_FOLDERS = new Set(["", ".", ".."]);
 
 /** A spec's status: missing evidence fails an approved spec and is pending in a draft. */
 type Status = "draft" | "approved";
@@ -82,21 +97,40 @@ export function listFiles(dir: string, keep: (name: string) => boolean): string[
 export function isRepositoryFolder(root: string, name: string): boolean {
   const path = join(root, name);
   return (
-    name !== "" && !GENERATED_DIRS.has(name) && existsSync(path) && statSync(path).isDirectory()
+    !NOT_FOLDERS.has(name) &&
+    !GENERATED_DIRS.has(name) &&
+    existsSync(path) &&
+    statSync(path).isDirectory()
+  );
+}
+
+/** Every test file and its text. */
+function testFiles(root: string): [string, string][] {
+  return TEST_DIRS.flatMap((dir) => listFiles(join(root, dir), (name) => TEST_FILE.test(name))).map(
+    (file) => [file, readFileSync(file, "utf8")],
   );
 }
 
 /** How many tests carry each title. */
-function testTitles(root: string): ReadonlyMap<string, number> {
+function testTitles(files: readonly [string, string][]): ReadonlyMap<string, number> {
   const titles = new Map<string, number>();
-  for (const file of TEST_DIRS.flatMap((dir) =>
-    listFiles(join(root, dir), (name) => TEST_FILE.test(name)),
-  )) {
-    for (const match of readFileSync(file, "utf8").matchAll(TEST_TITLE)) {
+  for (const [, text] of files) {
+    for (const match of text.matchAll(TEST_TITLE)) {
       if (match[2] !== undefined) titles.set(match[2], (titles.get(match[2]) ?? 0) + 1);
     }
   }
   return titles;
+}
+
+/** The repository folders whose scenarios some test globs, relative to `root`. */
+function scenarioFolders(root: string, files: readonly [string, string][]): ReadonlySet<string> {
+  return new Set(
+    files.flatMap(([file, text]) =>
+      [...text.matchAll(SCENARIO_GLOB)].map(([, folder = ""]) =>
+        relative(root, folder.startsWith("/") ? join(root, folder) : join(dirname(file), folder)),
+      ),
+    ),
+  );
 }
 
 /**
@@ -175,6 +209,7 @@ function citations(root: string, specs: readonly string[]): ReadonlyMap<string, 
 type Context = {
   readonly root: string;
   readonly titles: ReadonlyMap<string, number>;
+  readonly scenarioFolders: ReadonlySet<string>;
   readonly cited: ReadonlyMap<string, Set<string>>;
 };
 
@@ -188,7 +223,11 @@ function judge(context: Context, shown: string, name: string): Verdict {
   if (name.includes("/") && name.endsWith(PENDING_SUFFIX))
     return { kind: "missing", why: "which waits for the next version" };
   if (name.includes("/")) {
-    return existsSync(join(context.root, name)) ? { kind: "ok" } : { kind: "missing" };
+    if (!existsSync(join(context.root, name))) return { kind: "missing" };
+    if (name.endsWith(SCENARIO_SUFFIX) && !context.scenarioFolders.has(dirname(name))) {
+      return { kind: "missing", why: SCENARIO_NOT_RUN };
+    }
+    return { kind: "ok" };
   }
   const others = [...(context.cited.get(name) ?? [])].filter((other) => other !== shown);
   const count = context.titles.get(name) ?? 0;
@@ -290,7 +329,13 @@ export function specEvidence(root: string): SpecEvidence {
   const pending: string[] = [];
   const specs = listFiles(join(root, "specs"), isSpecPackage);
   if (specs.length === 0) problems.push("specs/: no spec package found");
-  const context = { root, titles: testTitles(root), cited: citations(root, specs) };
+  const files = testFiles(root);
+  const context = {
+    root,
+    titles: testTitles(files),
+    scenarioFolders: scenarioFolders(root, files),
+    cited: citations(root, specs),
+  };
   for (const spec of specs) {
     const result = checkPackage(context, spec);
     problems.push(...result.problems);

@@ -111,6 +111,14 @@ Oxlint's JS plugin support leaves alpha.
 - **`as` and `!` are both banned.** `consistent-type-assertions: never` bans `as` (not `as const`);
   `no-non-null-assertion` is in `strictTypeChecked`. `no-unsafe-type-assertion` would add nothing
   on top.
+- **`expect.any(String)` inside `toEqual` fails lint:** the matcher's type is `any`, so
+  `no-unsafe-assignment` flags it as a property value, and `as` is banned. Check the field on its
+  own and replace it before comparing: `expect(event.id).toMatch(/^\d+$/)`, then
+  `expect({ ...event, id: "id" }).toEqual({ id: "id", ... })`.
+- **A submit handler takes `SubmitEvent`, not `FormEvent`.** React 19's types mark `FormEvent` and
+  `FormEventHandler` `@deprecated` (the event doesn't exist), so `no-deprecated` fails a handler
+  pulled out of the JSX; type it `(event: SubmitEvent<HTMLFormElement>)` with `SubmitEvent`
+  imported from `react`, or keep it inline, where the type is inferred.
 - **Do not set `allowDefaultCaseForExhaustiveSwitch: false`.** It would flag the `default:` that
   holds the `never` check.
 - **`bigint` for amounts and counters** that may exceed 2^53 − 1; decimal strings on the wire.

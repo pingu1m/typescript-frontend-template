@@ -151,8 +151,12 @@ corpus tests keep running every existing scenario and history. The spec PR (`spe
   PR, for each new rejection code, `git grep` every scenario line with the same command and an
   `error` result, and check that the new code's place in the order keeps that line's expected
   result; for a new limit, check that no accepted line in an existing scenario breaks it. A conflict
-  is a spec question: change the new rule or its place in the order, never an existing scenario
-  (and never a locked copy). `spec-review` checks this too.
+  with a scenario this repository owns is a spec question: change the new rule or its place in the
+  order, never an existing scenario. A conflict with a locked copy of a backend scenario is the
+  backend's to resolve: its spec PR names the changed line, its implementation PR changes it, and
+  this repository copies it again in its own implementation PR
+  ([rule changes the backend owns](#rule-changes-the-backend-owns)); the locked copy itself is never
+  edited here. `spec-review` checks this too.
 - **A new corpus folder** (`contracts/events/<domain>/v2/`) lands in the implementation PR, with the
   codec change that reads it ([persistence.md](persistence.md#golden-corpus)).
 
@@ -207,10 +211,17 @@ with the evidence that checks it; screen and workflow invariants; examples and c
 assumptions. `contracts/` holds the executable examples. `pnpm spec-evidence` fails if an approved
 spec's invariant names a test title or path that doesn't exist, if a cited title is shared, or if
 the `replay-matches` invariant is missing; for a draft it lists the missing evidence as pending.
+A title is the first string of a `test(...)` or `it(...)` call, or of the call after
+`test.each(...)` or `it.each(...)`; cite a table test by its title as written, placeholders
+included (`` `status %i maps to %s` ``). A cited `.scenario` counts only when some test's
+`import.meta.glob` runs its folder (`src/domain/contracts.test.ts` for the domain's scenarios), so
+copied scenarios in a folder no test reads stay missing.
 
 `spec-ears` fails if a requirement row is not one EARS sentence (`WHEN <trigger> THE SYSTEM SHALL
 <response>`, or the WHILE, IF … THEN and WHERE forms) with exactly one SHALL, or if it uses a weak
-word (ISO/IEC/IEEE 29148 terms to avoid). Split a requirement with two SHALL clauses into two rows. It
+word (ISO/IEC/IEEE 29148 terms to avoid). Split a requirement with two SHALL clauses into two rows.
+A comma inside a backticked code span (a pattern such as `` `^[a-z]{1,64}$` ``) is not read as a
+clause comma. It
 also fails an approved spec that still has a `[NEEDS CLARIFICATION` marker, and any spec with more
 than three (`scripts/spec-ears.ts`).
 
@@ -279,16 +290,21 @@ edited scenario copy fails with the commit to copy from again.
 **Has the backend moved on?** The gate checks each copy against its lock, never the lock against the
 backend, so a backend spec change merged after your copy goes unnoticed (in a test drive, 25
 minutes after the copy). The gate stays offline on purpose. Run this by hand before a spec PR or a
-release; it prints every file under `contracts/` or `specs/` that changed on the backend's `main`
-since the commit each lock names, and prints nothing when the copies are current:
+release. For each lock it prints the files that changed on the backend's `main` since the lock's
+commit in the copied file's own folder there, plus `specs/` for a scenario lock, and it prints
+nothing when the copies are current. Each lock is compared only against its own folder, so a copy
+that did not need to move (an OpenAPI file the rule change left alone) stays quiet after the
+scenarios are copied again:
 
 ```bash
 for lock in $(git ls-files 'contracts/*.lock.json'); do
-  node -p "const l = require('./$lock'); l.source + ' ' + l.commit"
-done | sort -u | while read -r src commit; do
+  node -p "const l = require('./$lock'); [l.source, l.commit, l.path].join(' ')"
+done | while read -r src commit file; do
+  dir=$(dirname "$file")
+  case "$file" in *.scenario) also=specs/ ;; *) also="$dir/" ;; esac
   gh api "repos/$src/compare/$commit...main" --jq ".files[].filename
-    | select(startswith(\"contracts/\") or startswith(\"specs/\")) | \"$src: \" + ."
-done
+    | select(startswith(\"$dir/\") or startswith(\"$also\")) | \"$src: \" + ."
+done | sort -u
 ```
 
 A line means: read the backend's change, then copy again with the loop above.
@@ -305,7 +321,12 @@ implementation PR. The frontend follows, with its own two PRs:
    breaks its lock (the `api-contract` gate says so). Leave the old rows strict.
 2. **Implementation PR (frontend):** the code, then copy again from the backend's merged commit
    with the loop above (new copies and new locks), delete each frontend-written `.pending` file the
-   copies now cover, point the rows at the copies and drop the `pending:` markers.
+   copies now cover, point the rows at the copies and drop the `pending:` markers. Then search the
+   wording for the old rule: `git grep` the changed constants, numbers and words in `src/ui/` (the
+   wording table and the screens), and update the approved wording with the code. The gate can't
+   see stale wording, because the wording's own test pins the old text; in a test drive a message
+   still stated the old rule after gate, mutants and the journey all passed. Wording that names the
+   outcome rather than restating the backend's numbers goes stale less often.
 
 A changed backend scenario can't be copied in the spec PR, because the current code fails it; it
 lands with the code. The frontend never writes a rule the backend hasn't written: a rule change

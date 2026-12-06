@@ -109,6 +109,10 @@ scenarios into `contracts/<domain>/` with one lock per file, the way `contracts/
 OpenAPI file; the copy loop and the rule for a backend spec still in draft are in
 [spec-governance.md](spec-governance.md#one-contract-two-repositories), and the gate hashes every
 copy against its lock. Two specs for one domain written side by side drift apart within the hour.
+Switching `contracts/api/` to the backend's OpenAPI file waits for step 2 below: the switch lands
+in the implementation PR, with the example's removal, because the template's docs name the
+ledger's API copy and the ledger's adapter stops type-checking against the new routes
+([contracts/api/README.md](../contracts/api/README.md#switch-to-your-own-backend)).
 
 **The order that keeps `main` green:**
 
@@ -123,7 +127,10 @@ copy against its lock. Two specs for one domain written side by side drift apart
 2. **Implementation PR:** the code and tests the spec names, and the one-line spec edit
    `Status: approved`, which makes every missing piece of evidence a failure again. This PR also
    **removes the example**: delete `specs/ledger.md`, `contracts/ledger/`, `contracts/events/ledger/`
-   and the example's code in one change.
+   and the example's code in one change, and, with a backend, switches `contracts/api/` to its
+   OpenAPI file. Order its commits so each one type-checks: stub the screens first (delete the
+   example's `src/ui/` files and leave `App.tsx` and `main.tsx` rendering a placeholder), so `tsc`
+   is green before the core, the adapter or a cheap slice is rewritten under it.
 
 **Deleting the example corpus once.** The append-only check compares with `origin/main`, and Copier
 put the template's corpus on `main` in the first commit, so deleting it fails until the owner allows
@@ -145,18 +152,18 @@ in `plans/` rather than being edited ([plans/README.md](../plans/README.md)).
 | What | Where | What to do |
 |---|---|---|
 | The spec | `specs/ledger.md` | Write `specs/<domain>.md` with the owner; keep a `replay-matches` invariant naming your replay property |
-| Acceptance scenarios | `contracts/ledger/`, `contracts/ledger/basic.scenario`, `contracts/README.md` | New scenarios in the same format; `src/domain/contracts.test.ts` runs them; update the table in `contracts/README.md` |
+| Acceptance scenarios | `contracts/ledger/`, `contracts/ledger/basic.scenario`, `contracts/README.md` | New scenarios in the same format; point the glob in `src/domain/contracts.test.ts` at your folder (spec-evidence counts a cited `.scenario` only in a folder some test's `import.meta.glob` runs); update the table in `contracts/README.md` |
 | The golden event corpus | `contracts/events/ledger/`, `contracts/events/README.md`, `src/app/corpus.test.ts` | Delete the folder's files through the allowance above; add `contracts/events/<domain>/v1/` with your first stored history, and describe it in the README (READMEs here are editable; only the JSON files are append-only) |
 | The pure core | `src/domain/` | New status, command, event and error unions, `decide`, `evolve`, `replay`, value types |
 | Core evidence | `src/domain/properties.test.ts`, `src/domain/spec-table.test.ts`, `src/domain/account.test.ts`, `src/domain/money.test.ts`, `src/domain/contracts.test.ts` | One property per spec law and a boundary table per command |
 | The trust boundary | `src/app/codec.ts`, `src/app/codec.test.ts` | Schemas for your events; keep a stored-history fixture per format version |
 | The shell | `src/app/handle.ts`, `src/app/store.ts`, `src/app/simulation.test.ts` | Storage key, command handling; the simulation must still catch the broken stores. Uniformly random requests may never reach the racy states of your rules (the retry-by-id-order store stopped failing in a test drive); generate requests the way real clients send them, for example one member per client |
-| The service seam and the HTTP adapter | `src/app/ledger-service.ts`, `src/api/`, `contracts/api/`, `src/api/http-store.ts`, `src/api/http-store.test.ts`, `src/api/schema.d.ts`, `src/testing/ledger-server.ts` | **Backend contract published:** switch `contracts/api/` to it ([contracts/api/README.md](../contracts/api/README.md#switch-to-your-own-backend)), then rename the service and adapter to your domain. **No backend contract yet:** delete `src/app/ledger-service.ts`, `src/api/http-store.ts`, `src/api/http-store.test.ts`, `src/api/schema.d.ts`, `src/testing/ledger-server.ts` and the two files in the next row, and remove the `openapi-fetch` dependency (knip flags it once nothing imports it; owner-approved). Keep `contracts/api/README.md` (it holds the switch recipe) and the domain-free `src/api/json.ts`, `src/api/http.ts` and their tests. With no lock and no types file the `api-contract` gate passes. When the contract arrives, the same switch recipe works from here and lists what to bring back from the template. The template-owned configs (`.dependency-cruiser.cjs`, `vite.config.ts`, `stryker.config.json`, `eslint.config.js`, CI) name `src/api` and need no edit |
+| The service seam and the HTTP adapter | `src/app/ledger-service.ts`, `src/api/`, `contracts/api/`, `src/api/http-store.ts`, `src/api/http-store.test.ts`, `src/api/schema.d.ts`, `src/testing/ledger-server.ts` | **Backend contract published:** switch `contracts/api/` to it in the implementation PR that removes the example ([contracts/api/README.md](../contracts/api/README.md#switch-to-your-own-backend)), then rename the service and adapter to your domain. **No backend contract yet:** delete `src/app/ledger-service.ts`, `src/api/http-store.ts`, `src/api/http-store.test.ts`, `src/api/schema.d.ts`, `src/testing/ledger-server.ts` and the two files in the next row, and remove the `openapi-fetch` dependency (knip flags it once nothing imports it; owner-approved). Keep `contracts/api/README.md` (it holds the switch recipe) and the domain-free `src/api/json.ts`, `src/api/http.ts` and their tests. With no lock and no types file the `api-contract` gate passes. When the contract arrives, the same switch recipe works from here and lists what to bring back from the template. The template-owned configs (`.dependency-cruiser.cjs`, `vite.config.ts`, `stryker.config.json`, `eslint.config.js`, CI) name `src/api` and need no edit |
 | The API contract | `contracts/api/ledger.openapi.json`, `contracts/api/ledger.openapi.lock.json` | Your backend's file and lock, or nothing (row above) |
 | Test builders | `src/testing/`, `src/testing/ledger.ts` | Builders and generators for your values |
 | Screens and the workflow model | `src/ui/`, `src/ui/close-dialog.ts`, `src/ui/CloseAccount.test.tsx`, `src/ui/messages.test.ts` | Your screens; one XState model per consequential workflow (owner-approved). A model lands with its first use, because knip fails on a file nothing imports. With no model at all, knip flags `xstate` and `@xstate/react` as unused: remove them (owner-approved) |
 | The journey | `e2e/journey.spec.ts` | Your main journey, with the axe-core scans (owner-approved) |
-| The skill and its eval | `.claude/skills/decider-core/SKILL.md`, `evals/decider-core/tasks.json`, `evals/README.md` | Point the examples and prompts at your domain. `scripts/skill-eval.test.ts` (template-owned) needs the task ids `screen-only` and `new-domain`, and the screen-only task's `src/ui/` pattern must still match `useEffect`; replace the ledger's `balance` in that pattern with your own derived field, and rename other tasks in `evals/README.md` too |
+| The skill and its eval | `.claude/skills/decider-core/SKILL.md`, `evals/decider-core/tasks.json`, `evals/README.md` | Point the examples and prompts at your domain. `scripts/skill-eval.test.ts` (template-owned) needs the task ids `screen-only` and `new-domain`, and the screen-only task's `src/ui/` pattern must still match `useEffect`; replace the ledger's `balance` in that pattern with your own derived field, and rename other tasks in `evals/README.md` too. With a backend that owns the rules, phrase the rule task as following a backend rule change ([evals/README.md](../evals/README.md#decider-core)) |
 | Protected paths | `.claude/settings.json`, `.github/CODEOWNERS` | They name the example's files (`codec.ts`, `close-dialog.ts`, the reference tests); add your equivalents. In `.claude/settings.json` keep the example's entries too: `AGENTS.md` (template-owned) still lists them, and `scripts/agent-settings.test.ts` requires every listed path there; an entry for a file that no longer exists weakens nothing |
 | Descriptions | `README.md`, `ARCHITECTURE.md`, `index.html`, `ops/slo.yaml` | The README's purpose line, the codemap, the page title, the SLO file's service name and spec. Copier already set the package name |
 

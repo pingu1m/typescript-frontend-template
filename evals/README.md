@@ -11,7 +11,12 @@ runs an agent: a real run needs a model call, so you run it by hand.
 `decider-core/tasks.json` has three tasks: two **new behavior** tasks (`fee-command`, `new-domain`)
 that must touch the spec, the contract scenarios, the core and its properties, and one screen-only
 task (`screen-only`) that must leave `specs/`, `contracts/`, `src/domain/` and `src/app/` alone, so
-the skill is also checked for firing when it shouldn't. For each task, the grader checks the diff
+the skill is also checked for firing when it shouldn't. In a project whose backend owns the
+domain's rules, the frontend never writes a rule first
+([spec-governance.md](../docs/spec-governance.md#rule-changes-the-backend-owns)), so phrase
+`fee-command` as following a backend rule change already merged there: the prompt names the
+backend commit, and the agent copies the changed scenarios with their locks into
+`contracts/<domain>/` (which still satisfies `mustTouch`) instead of writing them. For each task, the grader checks the diff
 against the base commit:
 
 - every path prefix in `mustTouch` changed;

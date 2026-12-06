@@ -23,6 +23,9 @@ const EARS =
 /** A comma that does not open the next clause: a list inside a clause, which {@link EARS} reads as its end. */
 const LIST_COMMA = /,(?! (?:THE|THEN|WHEN|IF|WHERE) )/i;
 
+/** A backticked code span; its commas, as in a regular expression, are not clause commas. */
+const CODE_SPAN = /`[^`]*`/g;
+
 /** Each SHALL in a row; a row holds exactly one behavior. */
 const SHALL = /\bshall\b/gi;
 
@@ -58,12 +61,14 @@ export function requirementRows(markdown: string): [string, string][] {
 /** What is wrong with one requirement sentence, each phrased with its fix. */
 export function requirementProblems(text: string): string[] {
   const problems: string[] = [];
-  const [beforeShall = ""] = text.split(SHALL);
-  if (!EARS.test(text) && LIST_COMMA.test(beforeShall)) {
+  const prose = text.replace(CODE_SPAN, "`code`");
+  const [beforeShall = ""] = prose.split(SHALL);
+  const isEars = EARS.test(prose);
+  if (!isEars && LIST_COMMA.test(beforeShall)) {
     problems.push(
       "is not one EARS sentence; a comma ends the WHEN, IF, WHILE or WHERE clause, so join a list inside one with `or` or `and`",
     );
-  } else if (!EARS.test(text)) {
+  } else if (!isEars) {
     problems.push(
       "is not one EARS sentence; write it as `WHEN <trigger> THE SYSTEM SHALL <response>` (or the ubiquitous, WHILE, IF … THEN or WHERE form)",
     );

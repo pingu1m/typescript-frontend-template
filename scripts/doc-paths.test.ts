@@ -41,6 +41,23 @@ test("a doc naming a missing path fails", () => {
   }
 });
 
+test("a relative import in a plan is not a repository path", () => {
+  const root = mkdtempSync(join(tmpdir(), "tidy-docs-"));
+  try {
+    mkdirSync(join(root, "plans"));
+    mkdirSync(join(root, "src"));
+    writeFileSync(
+      join(root, "plans", "1-x.md"),
+      "Import from `../domain/index.ts` and `./messages.ts`; touches `src/gone.ts`\n",
+    );
+    expect(checkDocPaths(root)).toEqual([
+      "/plans/1-x.md: `src/gone.ts` does not exist; fix or drop the reference",
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("a plan moved to plans/done/ is history and may name removed paths; other plans stay strict", () => {
   const root = mkdtempSync(join(tmpdir(), "tidy-docs-"));
   try {
