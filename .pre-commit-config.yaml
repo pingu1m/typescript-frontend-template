@@ -1,0 +1,43 @@
+# Git hooks, run by prek (https://prek.j178.dev); `repo: builtin` needs prek, not pre-commit.
+# Thin triggers: every check here is also in `pnpm gate`, and CI runs the gate. A hook is fast
+# feedback, never the gate. Check only: hooks never rewrite files (the agent's after-edit hook
+# formats). Install once per clone: `pnpm hooks`. Agents never install, skip or edit these.
+minimum_prek_version: "0.6.0"
+default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit]
+repos:
+  - repo: builtin
+    hooks:
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=512]
+      - id: detect-private-key
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: secrets in staged changes (gitleaks)
+        entry: gitleaks git --pre-commit --staged --redact --no-banner
+        language: system
+        pass_filenames: false
+      - id: prettier
+        name: format check (prettier)
+        entry: node_modules/.bin/prettier --check --log-level warn --ignore-unknown
+        language: system
+        types_or: [ts, tsx, javascript, json, css, html, yaml, markdown]
+      - id: typos
+        name: spelling (typos)
+        entry: typos --force-exclude
+        language: system
+      - id: lockfile
+        name: pnpm-lock.yaml matches package.json
+        entry: pnpm install --frozen-lockfile --lockfile-only --ignore-scripts
+        language: system
+        files: ^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml)$
+        pass_filenames: false
+      - id: gate-fast
+        name: lint, types, tests, dead code, boundaries (gate fast)
+        entry: node scripts/gate.ts fast
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

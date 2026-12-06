@@ -3,6 +3,9 @@
  *
  * - `ci` runs every gate in order and stops at the first failure. It must pass before anyone
  *   says "done".
+ * - `fast` runs the {@link FAST} subset the same way, with ESLint's cache: the Stop hook and the
+ *   pre-push git hook both call it. A cache is not merge evidence, so `ci` and `evidence` lint
+ *   uncached.
  * - `evidence` runs every gate without stopping and writes `target/evidence/evidence.json`.
  * - `bundle` wraps that file and every CI job's result (the JSON of CI's `needs` context, in the
  *   `NEEDS` environment variable) into `target/evidence/bundle.json`.
@@ -63,11 +66,49 @@ const GATES: readonly { readonly name: string; readonly check: Check }[] = [
   { name: "release-files", check: checkReleaseFiles },
 ];
 
+/**
+ * The gates that need no network and no build, about 10 to 20 s warm: what the Stop hook and the
+ * pre-push hook run. Everything else (audit, licences, API contract, build, bundle budget, release
+ * files) runs only in `ci`.
+ */
+const FAST = new Set([
+  "format",
+  "tidy",
+  "spec-evidence",
+  "spec-ears",
+  "typos",
+  "types",
+  "types-tooling",
+  "types-e2e",
+  "core-purity",
+  "lint",
+  "boundaries",
+  "knip",
+  "test",
+]);
+
+/** The `lint` gate with ESLint's cache, used only by `fast`. */
+const CACHED_LINT: Check = [
+  "eslint",
+  "--max-warnings",
+  "0",
+  "--cache",
+  "--cache-location",
+  "node_modules/.cache/eslint/",
+  ".",
+];
+
+/** The fast subset of {@link GATES}, in the same order, with the cached lint. */
+export const FAST_GATES = GATES.filter(({ name }) => FAST.has(name)).map((gate) =>
+  gate.name === "lint" ? { name: gate.name, check: CACHED_LINT } : gate,
+);
+
 /** The usage text for `--help` and unknown commands. */
 const HELP = `usage: node scripts/gate.ts <command>
 
 commands:
   ci             run every gate, stop at the first failure
+  fast           run the no-network, no-build gates (what the Stop and pre-push hooks run)
   evidence       run every gate, write target/evidence/evidence.json
   bundle         add every CI job's result (NEEDS) to it, write target/evidence/bundle.json
   spec-evidence  check every invariant in specs/ names its own evidence; list what drafts and pending rows still owe
@@ -97,14 +138,18 @@ function runProgram(root: string, [program = "", ...args]: readonly string[]): r
 const MISSING_INSTALL = "node_modules/.bin is missing; run `pnpm install --frozen-lockfile` first";
 
 /** Runs the gates and returns the result of every gate that ran. */
-export function runGates(root: string, shouldStopAtFirstFailure: boolean): GateResult[] {
+export function runGates(
+  root: string,
+  shouldStopAtFirstFailure: boolean,
+  gates: typeof GATES = GATES,
+): GateResult[] {
   if (!existsSync(join(root, "node_modules", ".bin"))) {
     console.log("== install");
     console.log(`!! ${MISSING_INSTALL}`);
     return [{ name: "install", passed: false, seconds: 0 }];
   }
   const results: GateResult[] = [];
-  for (const { name, check } of GATES) {
+  for (const { name, check } of gates) {
     console.log(`== ${name}`);
     const started = performance.now();
     const problems = typeof check === "function" ? check(root) : runProgram(root, check);
@@ -144,6 +189,8 @@ function main(command: string): number {
   switch (command) {
     case "ci":
       return report(runGates(ROOT, true));
+    case "fast":
+      return report(runGates(ROOT, true, FAST_GATES));
     case "evidence": {
       const results = runGates(ROOT, false);
       console.log(`evidence: wrote ${writeEvidence(ROOT, results)}`);

@@ -48,7 +48,18 @@ Meta's rule (guideline): in one session an agent holds at most two of (A) untrus
   `scripts/agent-settings.test.ts` checks the settings match `AGENTS.md`. Their git ids are in
   the evidence file.
 - **Hidden characters fail tidy** (`scripts/hidden-chars.ts`): U+200B–U+200F, U+202A–U+202E,
-  U+2066–U+2069 and U+FEFF, in every tracked text file.
+  U+2060–U+2064, U+2066–U+2069, U+FEFF and the Tags block U+E0000–U+E007F (hidden ASCII text), in
+  every tracked text file.
+- **Config that runs code is allow-listed in tidy** (`scripts/agent-config.ts`): `.claude/settings.json`
+  registers only `PreToolUse`, `PostToolUse` and `Stop` hooks, each one script under
+  `.claude/hooks/`; no `.vscode/tasks.json` task runs on folder open; every git hook `entry` in
+  `.pre-commit-config.yaml` is the gate, gitleaks, typos or a tool the gate runs, and any `rev:` is
+  a full commit id.
+- **Git hooks are fast feedback, not a control.** `--no-verify`, `SKIP=`, `core.hooksPath` or never
+  installing them skips them, and some agent tools skip them by default. The required `gate` check
+  in CI is the gate. `.claude/hooks/before-bash.sh` refuses the easy skips (`--no-verify`, `-n`,
+  `HUSKY=0`, `SKIP=`, `core.hooksPath`, `.git/hooks`); it is a speed bump, since a deny rule or a
+  guard matches text, not intent.
 - **Secrets:** gitleaks 8.30.1 (binary checked by SHA-256) scans the commits each CI run adds;
   `.claude/settings.json` denies reading `.env*`. Push protection is a repository setting
   ([repository-setup.md](repository-setup.md#checklist-for-a-new-project)). A false positive is

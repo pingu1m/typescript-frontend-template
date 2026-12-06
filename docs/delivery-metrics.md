@@ -99,5 +99,9 @@ Three event streams are enough:
 - Google's Four Keys reference implementation is **archived** (January 2024). Apache DevLake is
   maintained but **does not compute rework rate**, so every deploy needs your own planned or
   unplanned flag (official project docs).
+- Collecting them: count agent commits by Claude Code's `Co-Authored-By` trailer (match the name
+  ignoring case), reverts by git's own "This reverts commit" text, and the agent and lane from PR
+  labels set by the harness, never from a trailer the model writes. CI checks the PR title, which a
+  squash merge makes the commit subject.
 - Start with a short script over these events or DevLake's webhook ingest; don't build a dashboard
   first.

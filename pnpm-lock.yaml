@@ -36,6 +36,9 @@ importers:
       '@eslint/js':
         specifier: 10.0.1
         version: 10.0.1(eslint@10.16.0(jiti@2.7.0))
+      '@j178/prek':
+        specifier: 0.6.0
+        version: 0.6.0
       '@playwright/test':
         specifier: 1.65.1
         version: 1.65.1
@@ -605,6 +608,76 @@ packages:
 
   '@isaacs/nonrecursive-glob-match@1.1.0':
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
+
+  '@j178/prek-android-arm64@0.6.0':
+    resolution: {integrity: sha512-/biJ3KU9Pi/vq3rkyCDoI5h+W1CtzYGL2XdKRr6gjuP5h3OmXWBhIaPNylApv7sg0vXANZRlfEjkwystIhWwMg==}
+    engines: {node: '>=18'}
+    cpu: [arm64]
+    os: [android]
+
+  '@j178/prek-darwin-arm64@0.6.0':
+    resolution: {integrity: sha512-AiM3wtwmantM8CX9QGdJuJyS/t52EnGhtYp1ZinJRz7na+8HPd9PXFgExzAsyMnjx6dnWbMHMAaFaU7jSmsxMw==}
+    engines: {node: '>=18'}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@j178/prek-darwin-x64@0.6.0':
+    resolution: {integrity: sha512-BQDr9lNSxPBHiPbVv1U6UYkZOOl9DoAzs0rnkMATA7tqkw7w+yyvk4e88bBQRMU672yzeIHTo6Fd6cx3QO2TZw==}
+    engines: {node: '>=18'}
+    cpu: [x64]
+    os: [darwin]
+
+  '@j178/prek-linux-arm64-gnu@0.6.0':
+    resolution: {integrity: sha512-pErZDC0o62JEwlsS79vsIP7hlW8xc1axtQK44NAYmefvMlK0UTLcUoqJb9G+0FM3Jgbo87bX1DNzr6wBtj6k8A==}
+    engines: {node: '>=18'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@j178/prek-linux-arm64-musl@0.6.0':
+    resolution: {integrity: sha512-FVzHlVGu5bNrPJeejkkMaeBfvICV6D1VdtWC4OjcqDdCOPwahpLgnyxyFudJOtUGol/IcVz0/yK/q8KY00S/KA==}
+    engines: {node: '>=18'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  '@j178/prek-linux-riscv64-gnu@0.6.0':
+    resolution: {integrity: sha512-J59ki8wY03c8y4m6KIZOFE4VMmqmS7tO8mbRj29k/4jug3PRU8Ge6RizpJXWhre5x1X9xoYFS0eDdAGFjmausg==}
+    engines: {node: '>=18'}
+    cpu: [riscv64]
+    os: [linux]
+    libc: [glibc]
+
+  '@j178/prek-linux-x64-gnu@0.6.0':
+    resolution: {integrity: sha512-wFYNH8RAtioKrIAc6Zoo5XnYzbKbJRi1NPR79/HYzP7SRC54g/oNRuePQaDAA2/bY2PogYPYrjn7gO+dZAUjhA==}
+    engines: {node: '>=18'}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@j178/prek-linux-x64-musl@0.6.0':
+    resolution: {integrity: sha512-Yrpmh9egnX044E7ct2rj5EHbpkBREzB4wSaYevkiH0o1I5jx3qy+q9xrBC5N3EVs7PmKQVY6U5S3aOL1rrcNQA==}
+    engines: {node: '>=18'}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@j178/prek-win32-arm64-msvc@0.6.0':
+    resolution: {integrity: sha512-Rj+YM4n6ProlsJ/WNoOM9xoh+kA1pN7mV3AKo16U18bLHS34yTZ9r5D5hzdliPKbdxmgY6H10VoC0XVBMAGsAA==}
+    engines: {node: '>=18'}
+    cpu: [arm64]
+    os: [win32]
+
+  '@j178/prek-win32-x64-msvc@0.6.0':
+    resolution: {integrity: sha512-m7ngGfpVyz4eWDwr8Jlrq5zqcqXfq0XOI/Dgy7sV9Pd5ZlUqZdb+oeFaXUaihL/WUMOygind07HsRRS9pGkExA==}
+    engines: {node: '>=18'}
+    cpu: [x64]
+    os: [win32]
+
+  '@j178/prek@0.6.0':
+    resolution: {integrity: sha512-mLwS0GwnfvtBchuI2OnuNtg028DZvqSqSq5TQuCn2ck6AtTJ/UcAvvwhgmlYS1NtynGl+U5Xskr66o6mOVfN3w==}
+    engines: {node: '>=18'}
+    hasBin: true
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -3452,6 +3525,49 @@ snapshots:
       '@types/node': 24.19.4
 
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
+
+  '@j178/prek-android-arm64@0.6.0':
+    optional: true
+
+  '@j178/prek-darwin-arm64@0.6.0':
+    optional: true
+
+  '@j178/prek-darwin-x64@0.6.0':
+    optional: true
+
+  '@j178/prek-linux-arm64-gnu@0.6.0':
+    optional: true
+
+  '@j178/prek-linux-arm64-musl@0.6.0':
+    optional: true
+
+  '@j178/prek-linux-riscv64-gnu@0.6.0':
+    optional: true
+
+  '@j178/prek-linux-x64-gnu@0.6.0':
+    optional: true
+
+  '@j178/prek-linux-x64-musl@0.6.0':
+    optional: true
+
+  '@j178/prek-win32-arm64-msvc@0.6.0':
+    optional: true
+
+  '@j178/prek-win32-x64-msvc@0.6.0':
+    optional: true
+
+  '@j178/prek@0.6.0':
+    optionalDependencies:
+      '@j178/prek-android-arm64': 0.6.0
+      '@j178/prek-darwin-arm64': 0.6.0
+      '@j178/prek-darwin-x64': 0.6.0
+      '@j178/prek-linux-arm64-gnu': 0.6.0
+      '@j178/prek-linux-arm64-musl': 0.6.0
+      '@j178/prek-linux-riscv64-gnu': 0.6.0
+      '@j178/prek-linux-x64-gnu': 0.6.0
+      '@j178/prek-linux-x64-musl': 0.6.0
+      '@j178/prek-win32-arm64-msvc': 0.6.0
+      '@j178/prek-win32-x64-msvc': 0.6.0
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

@@ -92,6 +92,7 @@ corepack enable
 pnpm install --frozen-lockfile
 pnpm exec playwright install chromium   # once, for pnpm e2e
 cargo install --locked typos-cli        # or: brew install typos-cli
+pnpm hooks                              # once per clone: git hooks (humans only; agents never install them)
 ```
 
 ## Commands
@@ -99,6 +100,7 @@ cargo install --locked typos-cli        # or: brew install typos-cli
 ```bash
 pnpm dev             # the app at http://localhost:5173
 pnpm gate            # every gate; stop at the first failure
+pnpm gate:fast       # the gate without the network and the build (Stop and pre-push hooks)
 pnpm evidence        # every gate; write target/evidence/evidence.json
 pnpm test            # Vitest: core (node) and ui (jsdom) projects
 pnpm e2e             # build, serve and run the Playwright journey with axe-core

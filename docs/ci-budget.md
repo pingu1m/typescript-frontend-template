@@ -16,7 +16,8 @@ not CI, are the larger machine cost per PR: [agent-cost.md](agent-cost.md).
 | `pnpm e2e`: build, serve, one journey with 3 axe scans | about 3 s | `e2e`: 1 min 22 s job; 57 s installing Chromium and its system packages, 8 s the journey |
 | Stryker on two changed core files | about 7 s | `mutants`: PRs only; skipped when no source file changed |
 | Stryker on every source file | about 40 s | `mutants-full`: after each merge to `main`, weekly and by hand; not per PR |
-| After-edit hook / before-stop hook | 2 s / 4.5 s | — |
+| After-edit hook / before-stop hook (`pnpm gate:fast`) | 2 s / about 10–20 s | — |
+| Git pre-commit hook / pre-push hook (`pnpm gate:fast`) | about 1 s / about 10–20 s | — |
 
 The easiest CI saving left is the browser install: running the `e2e` job in Playwright's container
 image (`mcr.microsoft.com/playwright`, pinned to the same version as `@playwright/test`) skips the
@@ -52,6 +53,8 @@ Runner-minutes include parallel jobs and are not wall time.
 
 ## Never count these as merge evidence
 
+- A git hook run. Hooks are fast feedback only: `--no-verify` skips them, some agent tools never
+  run them, and `gate:fast` lints with a cache. The required `gate` check in CI is the gate.
 - Watch-mode or `--changed` test runs: they select by import graph and miss shared CSS, global
   state and configuration.
 - A cached result whose key doesn't include the lockfile, the config files and the browser version.

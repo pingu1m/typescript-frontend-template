@@ -26,6 +26,7 @@
 /.gemini/                  @pingu1m
 /.cursor/                  @pingu1m
 /.vscode/                  @pingu1m
+/.pre-commit-config.yaml   @pingu1m
 # Supply-chain and toolchain policy.
 /renovate.json             @pingu1m
 /osv-scanner.toml          @pingu1m

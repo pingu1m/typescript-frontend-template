@@ -26,16 +26,18 @@ The codemap is in [ARCHITECTURE.md](ARCHITECTURE.md); agents start at [AGENTS.md
 corepack enable
 pnpm install --frozen-lockfile
 pnpm exec playwright install chromium   # once, for pnpm e2e
+pnpm hooks                              # once per clone: git hooks (humans only; agents never install them)
 ```
 
-`pnpm gate` also calls `typos` and `osv-scanner`; install both as described in
-[docs/repository-setup.md](docs/repository-setup.md#local-tools).
+`pnpm gate` also calls `typos` and `osv-scanner`, and the git hooks call `gitleaks`; install them
+as described in [docs/repository-setup.md](docs/repository-setup.md#local-tools).
 
 ## Commands
 
 ```bash
 pnpm dev             # the app at http://localhost:5173
 pnpm gate            # every gate CI runs; stop at the first failure
+pnpm gate:fast       # the gate without the network and the build (Stop and pre-push hooks)
 pnpm evidence        # every gate; write target/evidence/evidence.json
 pnpm test            # Vitest: core (node) and ui (jsdom) projects
 pnpm e2e             # build, serve and run the Playwright journey with axe-core
