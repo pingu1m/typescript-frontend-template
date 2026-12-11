@@ -3,7 +3,7 @@
 This template uses eight functional programming techniques. Each one turns a kind of agent mistake
 into something a machine catches: the compiler, a lint, a property test, a contract scenario, a
 state model or a browser journey. Keep them when you replace the example ledger with your own
-domain.
+domain; [domain-modeling.md](domain-modeling.md) is how to model that domain.
 
 ## 1. Pure functional core, imperative shell
 
@@ -66,7 +66,9 @@ might miss.
   shows it, and amounts are stored as decimal strings because JSON numbers lose the same precision.
 - `CommandId` is a branded string, so it can't be mixed up with any other string.
 - Brands are made with type guards (`units is Amount`), not `as`: type assertions are banned by
-  lint, so an agent can't cast its way past a check.
+  lint, so an agent can't cast its way past a check. A brand is erased at runtime, so a guard that
+  checks nothing or a `z.custom<Amount>()` would make one too; `scripts/brands.test.ts` allows
+  `as`, `is` and `custom<` with a brand's name only in the file that declares it.
 
 **Why it helps:** the compiler rejects the quick shortcut; a value that exists is a valid value.
 
@@ -234,7 +236,7 @@ and before an agent stops (`.claude/hooks/`), and in CI.
 | 1. Pure core | `tsconfig.domain.json` (no DOM or Node types: compile error); dependency-cruiser `domain-is-pure`; ESLint `domain/purity` (no `Date`, `Math.random`, `throw`, browser globals) |
 | 2. Event sourcing | `pnpm spec-evidence` requires a `replay-matches` invariant backed by a real test in every spec; the screen reads only the store (no copy to check, by construction) |
 | 3. Illegal states unrepresentable | `never` checks plus `switch-exhaustiveness-check` (missing case fails, `default` doesn't count); whether the types are well designed is judged when the spec is approved |
-| 4. Branded types | the brand makes raw arithmetic a type error; `consistent-type-assertions: never` bans `as`; `noUncheckedIndexedAccess` makes index reads `T \| undefined` |
+| 4. Branded types | the brand makes raw arithmetic a type error; `consistent-type-assertions: never` bans `as`; `scripts/brands.test.ts` refuses `as`, `is` and `custom<` with a brand outside its file; `noUncheckedIndexedAccess` makes index reads `T \| undefined` |
 | 5. Errors as values | `throw` banned in the core; contract scenarios pin the error codes; `messages.test.ts` pins the copy |
 | 6. Total functions | exhaustive switches; `noImplicitReturns`; `evolve` tests for impossible events; the simulation for retries |
 | 7. Laws as properties | `pnpm spec-evidence`: every invariant in `specs/` names a test title or path that exists; Stryker shows whether the tests notice broken code |
@@ -259,6 +261,13 @@ Add these when a project needs them.
   network boundary with retries, cancellation and several concurrent requests; confine it to
   `src/app` and convert its errors to the closed `StoreError` vocabulary at the edge. This app's
   store is synchronous, so it stays out.
+- **Process managers and sagas** for workflows that span aggregates or wait on the outside world:
+  a saga maps an event to the next command (and a compensation on failure); a process manager is
+  another decider whose outputs are commands, idempotent by causation id, with a timeout for a step
+  that never completes. In a frontend these usually belong to the backend
+  ([domain-modeling.md](domain-modeling.md#6-not-in-the-template-yet-process-managers-and-sagas)).
+- **Typestate** (a phantom type parameter per protocol step) for an in-process builder, never for
+  aggregate state: that state is rebuilt from stored events at runtime, so it stays a union.
 - **Relational checks between old and new code** for refactors that claim to change nothing: run
   both versions on the same generated inputs and compare.
 - **A Lean reference model as an oracle** (the Cedar pattern). `rust-template` has one for this

@@ -9,6 +9,16 @@ The core is checked by machines, not by reading. Keep every change in this shape
 working. The why is in `docs/functional-patterns.md`; the worked example is the ledger in
 `src/domain`, `src/app` and `src/ui`.
 
+## 0. Model before code
+
+For a new domain or workflow, follow `docs/domain-modeling.md`: write the domain as text (AND =
+object type, OR = discriminated union), cut it into slices (command, view, automation,
+translation), and check every field has an origin and a destination. A view slice is a projection
+the screen renders from replayed state. Make illegal states unrepresentable, but keep *unwanted*
+states that the outside world can produce representable and resolve them in rules. Brands are made
+only by their smart constructor. No effect library, Reader-style threading or typestate for
+aggregate state.
+
 ## 1. Spec first (a human approves this part)
 
 New behavior starts as a spec change, not code.
