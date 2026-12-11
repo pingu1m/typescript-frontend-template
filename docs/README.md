@@ -14,6 +14,7 @@ Every page says what is **in the template today** and what you **build or config
 | [onboarding.md](onboarding.md) | For a person joining: tools, the gate, approving a spec change, reading the evidence |
 | [verification-stack.md](verification-stack.md) | The guardrail pyramid: every check, what it stops, when it runs, how it is enforced |
 | [functional-patterns.md](functional-patterns.md) | The eight functional techniques that make agent changes checkable, what enforces each, and the Effect rules for React |
+| [domain-modeling.md](domain-modeling.md) | How to model a new domain: domain text, Event Modeling slices, choosing types, the three kinds of error, the sandwich, where to stop |
 | [code-quality.md](code-quality.md) | Naming, lint presets, the typing policy, React and agent smells, comments |
 | [test-quality.md](test-quality.md) | Which test goes where, jsdom vs a real browser, query priority, Playwright, Stryker, deferred visual regression and Storybook, what LLM-written tests get wrong, with evidence grades |
 | [spec-governance.md](spec-governance.md) | Humans own meaning: from request to PR, specs, contracts, workflow models, ADRs |
@@ -49,7 +50,7 @@ the status names what runs and what doesn't. The three sibling templates carry t
 | 2a | Spec format and governance | [spec-governance.md](spec-governance.md), `specs/`, `specs/_template.md`, `contracts/`, `spec-interview` and `spec-review` skills | Covered: spec-evidence and spec-ears gates; the spec-adequacy gate is documented only; the spec skills have no eval |
 | 2b | Request → spec → plan | [spec-governance.md](spec-governance.md#from-request-to-pr), `.github/ISSUE_TEMPLATE/`, [plans/README.md](../plans/README.md), `write-plan` skill | Covered: issue form, triage table, plan convention with a path check and plan tiers (a completeness check for cheap-tier plans); the spec/core split check is not built yet |
 | 3a | ADRs | [spec-governance.md](spec-governance.md#architecture-decision-records), [adr/](adr/) | Covered: template, triggers, CODEOWNERS; the ADR shape and immutability checks are not built yet |
-| 3b | Domain modeling | [functional-patterns.md](functional-patterns.md), `decider-core` skill, [ARCHITECTURE.md](../ARCHITECTURE.md#where-non-event-sourced-code-goes) | Covered; UI workflows as XState models |
+| 3b | Domain modeling | [domain-modeling.md](domain-modeling.md), [functional-patterns.md](functional-patterns.md), `decider-core` skill, [ARCHITECTURE.md](../ARCHITECTURE.md#where-non-event-sourced-code-goes) | Covered; UI workflows as XState models |
 | 3c | Event-sourcing evolution (versioning, upcasting, snapshots, projections) | [persistence.md](persistence.md#event-versioning-and-upcasters), [functional-patterns.md](functional-patterns.md#event-sourcing-pitfalls-reported-from-production) | Covered: a versioned stored history, a version-1 load test and an append-only golden corpus |
 | 4a | Agent rules, hooks, permissions, skills | `AGENTS.md`, [agent-setup.md](agent-setup.md), [../evals/README.md](../evals/README.md) | Covered; the skill eval runs by hand; `incident-rca`, `spec-interview`, `spec-review` and `write-plan` have no eval; one implementer subagent per tier in `.claude/agents/` |
 | 4b | Parallel agents / worktrees | [agent-setup.md](agent-setup.md#parallel-agents) | Documented only: no overlap check |

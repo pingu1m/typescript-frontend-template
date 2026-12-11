@@ -95,6 +95,8 @@ weakens a tool or gate. Only a human accepts it.
   the one importer of `web-vitals`; only tests import `src/testing`; `scripts/` never imports
   `src/`; no cycles.
 - Purity: `src/domain` may not use `Date`, `Math.random`, `throw`, or browser and Node globals.
+- Brands: `as`, `is` or `custom<` with a branded type's name appears only in the file that declares
+  it (`scripts/brands.test.ts`), so its smart constructor is the only way to make one.
 - Spec evidence: every invariant row in `specs/*.md` names a test title or path, and every spec has
   `replay-matches`. In a `Status: approved` spec all of it must exist; in a `Status: draft` spec,
   or a row whose Evidence cell starts with `pending:`, what is not written yet is listed as pending.
@@ -152,7 +154,9 @@ How merged work is judged: [docs/delivery-metrics.md](docs/delivery-metrics.md).
 - `src/domain` stays pure: `decide(state, command) -> Result<events>`, `evolve(state, event) -> Result<state>`.
   Time, ids and randomness come in as inputs.
 - Make wrong states unrepresentable: discriminated unions for states, branded types for ids and
-  money, `bigint` for amounts, `readonly` everywhere.
+  money, `bigint` for amounts, `readonly` everywhere. A brand is made only by its smart
+  constructor, in the file that declares it. Modeling a new domain:
+  [docs/domain-modeling.md](docs/domain-modeling.md).
 - Errors are values with stable codes. Never throw in the core; never `parse` untrusted data
   without `safeParse` and a rejection test.
 - Screens derive state during render from the replayed history. No `useEffect` to compute or copy
